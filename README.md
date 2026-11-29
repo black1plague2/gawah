@@ -2,7 +2,9 @@
 
 **Say it once. It is logged.**
 
-Bolo Line is a voice logbook for small factory floors. A line operator holds one button and says a batch record in Hindi or Hinglish: "Batch chaudah, oven do, ek sau assi degree, teen reject". The app reads it back, the operator says "haan", and the row appears on the owner's English dashboard. A value outside its limit is saved and flagged in the same shift.
+Bolo Line is a voice logbook for frontline work. A worker holds one button and says a record in Hindi or Hinglish. The app reads it back, the worker says "haan", and the row appears on the owner's English dashboard. A value outside its limit is saved and flagged in the same shift.
+
+The demo shows one use case, the oven line of a bakery: "Batch chaudah, oven do, ek sau assi degree, teen reject". A second station, the moulding line of a plastics unit, runs from a settings entry with no change to the parser.
 
 Built for the Scaler x Wispr Flow hackathon "India Runs on Voice", Round 2. Theme: Livelihoods and small business.
 
@@ -26,6 +28,7 @@ Then open **http://localhost:8000/demo**. It shows the operator's phone on the l
 | Address | Screen |
 |---|---|
 | http://localhost:8000/ | The product website, with a guided tour |
+| http://localhost:8000/use-cases | Use cases, with what is live and what is on the roadmap |
 | http://localhost:8000/operator | The operator's phone |
 | http://localhost:8000/dashboard | The owner's dashboard |
 | http://localhost:8000/audit | The day's production record, ready to print |
@@ -35,6 +38,19 @@ If `docker compose up` stops with `ports are not available` and `bind: address a
 To start again with the five starting rows: `docker compose down -v`, then `docker compose up`.
 
 **The website.** `http://localhost:8000/` is the product website. Its first button starts a guided tour of the real app; `/try` lists every way to try it.
+
+## One logbook, many registers
+
+A station is a settings entry in `server/stations.json`: its name, its machines, the words people say for them, and its limits. Languages are data packs in `server/lang/`.
+
+| | Today |
+|---|---|
+| A new station with the same four values (batch, machine, temperature, rejects) | Settings only. See the second entry in `server/stations.json`, and open `http://localhost:8000/operator?station=moulding-line&tester=1`. |
+| A new language | A data pack. See `server/lang/`. |
+| A station with other values (for example litres and fat) | Needs code: the four fields are fixed in `server/contracts.py`, the parser and both screens. Field templates are next on the roadmap. |
+| A set-up screen, long item lists, photos, logging with no internet | Not built. |
+
+Use cases and what each still needs: `http://localhost:8000/use-cases`.
 
 ## Try it in one minute, with no Hindi and no microphone
 
@@ -85,10 +101,10 @@ Nothing else changes. The key stays on the server; the browser never sees it.
 
 https://bolo-line.onrender.com/demo runs the same code with a Sarvam key set.
 
-- **It is on free hosting.** After 15 minutes with no visitors it sleeps, and the next visit waits about a minute on the host's loading page. Please wait; it does start. Until 3 Dec 2026, a scheduled request keeps it awake from 07:30 to 00:30 IST, so a daytime visit should rarely meet that page.
+- **It is on free hosting.** After 15 minutes with no visitors it sleeps, and the next visit waits about a minute on the host's loading page. Please wait; it does start. Until 3 Dec 2026, a scheduled request asks to keep it awake from 07:30 to 00:30 IST, but scheduled runs are often delayed or skipped, so a visit can still meet that page.
 - **The data is shared and temporary.** Everyone who opens the link writes to the same log. A restart brings back the five starting rows. The service sleeps at night, so each day starts with the five starting rows.
 - **If Sarvam stops answering** (an outage, used-up credit or a daily limit), the operator screen says so and switches to the browser's speech.
-- **Recordings.** A sentence spoken through the Sarvam engine is recorded and stored on the server until the next reset, and its row keeps a link to the recording. Do not say anything private.
+- **Recordings.** Every clip spoken through the Sarvam engine is stored on the server until the next reset: sentences, follow-up answers, the spoken "haan" or "nahi", and tries that were thrown away. A row keeps a link to its first clip, and anyone who opens the dashboard can play it. Do not say anything private.
 
 ## What is in this build
 
@@ -104,7 +120,7 @@ https://bolo-line.onrender.com/demo runs the same code with a Sarvam key set.
 
 ## Languages
 
-Hindi and Hinglish are ready: Hindi number words in Latin or Devanagari script, English number words and digits, in any mix. Marathi is in **beta**: choose it with the language buttons at the top of the operator screen. Its words were written without a native speaker and have not been checked against real recordings; with Sarvam, its read-back uses the model's default voice. A language is a data pack in `server/lang/`; number words for 0 to 999 are generated from the Unicode CLDR 49 spell-out rules. Gujarati and Tamil are next; see the [roadmap](docs/ROADMAP.md).
+Hindi and Hinglish are ready: Hindi number words in Latin or Devanagari script, English number words and digits, in any mix. They were checked with a computer voice only; real recordings have not yet passed through either speech engine. Marathi, Gujarati and Tamil are in **beta**: choose one with the language buttons at the top of the operator screen. Their words were written without a native speaker and have not been checked against real recordings. A language is a data pack in `server/lang/`; for Marathi, Gujarati and Tamil, number words for 0 to 999 are generated from the Unicode CLDR 49 spell-out rules, and Hindi uses a hand-written list. Telugu, Kannada and Bengali are next; see the [roadmap](docs/ROADMAP.md).
 
 ## How it works
 
@@ -120,7 +136,7 @@ read-back ◀── /api/tts (Sarvam voice) or the browser's voice             /
 ```
 
 - **Understanding is ours.** The parser is plain rules over a fixed station vocabulary (`server/parser/`). There is no language model and no cost per request. Speech-to-text is the only rented part, and it can be swapped.
-- **One station.** "Oven Line" with Oven 1 and Oven 2, its limits and its words are in `server/stations.json`.
+- **Two stations.** "Oven Line" (Oven 1 and Oven 2) and "Moulding Line" (Machine 1 to 3), with their limits and their words, are in `server/stations.json`.
 - **Storage.** SQLite in a Docker volume. Postgres when `DATABASE_URL` is set.
 - **No build step.** The three screens are plain HTML, CSS and JavaScript modules in `web/`.
 - The API is listed at `/docs` on a running server.

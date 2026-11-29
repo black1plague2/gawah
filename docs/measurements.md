@@ -56,7 +56,7 @@ The deck's earlier figures came from a commit message (`2b04b1d`: 5 of 5 with ke
 
 ## What these clips are
 
-The five clips are the placeholders the first commit shipped: made with the macOS Hindi computer voice (`say -v Lekha`, then converted to AAC; PRD section 3.5). `git log -- web/samples` shows one commit, `bbb0cf0`, so nobody has replaced them. They are the same clips the mode and the key terms were chosen on (`2b04b1d`). The app's screens call them "Recorded sample" (task T9 relabels them). The repeats on s1 send identical audio, so they show that the answer is stable, not that it is right more often.
+The five clips are the placeholders the first commit shipped: made with the macOS Hindi computer voice (`say -v Lekha`, then converted to AAC; PRD section 3.5). `git log -- web/samples` shows one commit, `bbb0cf0`, so nobody has replaced them. They are the same clips the mode and the key terms were chosen on (`2b04b1d`). The app's screens label them "Sample clip (computer voice)" (`web/station/station.js`). The repeats on s1 send identical audio, so they show that the answer is stable, not that it is right more often.
 
 ## What was not measured
 

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bolo Line: a voice logbook for small factory floors</title>
-  <meta name="description" content="The operator says one sentence in Hindi or Hinglish, hears it read back and says &quot;haan&quot;. The row reaches the owner's English dashboard. Try it in a minute.">
+  <title>Bolo Line: a voice logbook for frontline work</title>
+  <meta name="description" content="A worker says one sentence in Hindi or Hinglish, hears it read back and says &quot;haan&quot;. The row reaches the owner's English dashboard. Shown on a bakery line; built for any register filled by hand.">
   <link rel="canonical" href="https://bolo-line.onrender.com/">
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bolo Line">
-  <meta property="og:title" content="Bolo Line: a voice logbook for small factory floors">
-  <meta property="og:description" content="The operator says one sentence in Hindi or Hinglish, hears it read back and says &quot;haan&quot;. The row reaches the owner's English dashboard. Try it in a minute.">
+  <meta property="og:title" content="Bolo Line: a voice logbook for frontline work">
+  <meta property="og:description" content="A worker says one sentence in Hindi or Hinglish, hears it read back and says &quot;haan&quot;. The row reaches the owner's English dashboard. Shown on a bakery line; built for any register filled by hand.">
   <meta property="og:url" content="https://bolo-line.onrender.com/">
   <meta property="og:image" content="https://bolo-line.onrender.com/shared/og.png">
   <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-head wrap">
     <a class="logo" href="/">Bolo Line</a>
-    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
-    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
+    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
     <a class="btn yellow" href="/try">Try the demo</a>
   </header>
 
@@ -35,9 +35,9 @@
     <section class="page-head">
       <div class="hero-grid">
         <div>
-          <p class="eyebrow">Voice logbook for small factory floors</p>
+          <p class="eyebrow">Voice logbook for frontline work</p>
           <h1 class="hero">Say it once. It is logged.</h1>
-          <p class="lede">A line operator holds one button and says the batch record in Hindi or Hinglish. Bolo Line reads it back, the operator says "haan", and the row is on the owner's English dashboard within about 2 seconds.</p>
+          <p class="lede">A worker holds one button and says the record in Hindi or Hinglish. Bolo Line reads it back, the worker says "haan", and the row is on the owner's English dashboard within about 2 seconds. The demo is one use case: the oven line of a bakery.</p>
           <div class="actions">
             <a class="btn yellow" href="/tour">Take the 60-second tour</a>
             <a class="btn" href="/demo">See both screens live</a>
@@ -80,7 +80,7 @@
         <div>
           <p class="banner">The problem</p>
           <h2 class="title">The person who knows the numbers has gloves on.</h2>
-          <p>In a small food, bakery or packaging unit, every batch needs a record: batch number, machine, temperature, rejects. The operator's hands are gloved, wet or holding product, and many operators do not type in English. So the record is written on paper at the end of the shift, from memory, or skipped.</p>
+          <p>In a small food, bakery or packaging unit, every batch needs a record: batch number, machine, temperature, rejects. The operator's hands are gloved, wet or holding product, and many operators do not type in English. So the record is written on paper at the end of the shift, from memory, or skipped. The same happens wherever a register is filled by hand: a moulding shop, a milk collection centre, a cold room.</p>
           <p>The owner then learns about a bad batch days later, from a customer or an auditor.</p>
         </div>
         <div>
@@ -120,9 +120,21 @@
     </section>
 
     <section>
+      <p class="banner">One logbook, many jobs</p>
+      <h2 class="title">The oven line is one use case.</h2>
+      <p>Any register filled by hand can be filled by voice. In Bolo Line a station is a settings entry: its name, its machines, the words its people say and its limits. The listening, the read-back, the "haan" and the dashboard stay the same.</p>
+      <div class="grid three">
+        <div class="card"><p class="eyebrow">Live in this demo</p><h3>Food factory line.</h3><p lang="hi-Latn">"Batch chaudah, oven do, ek sau assi degree, teen reject."</p><p>Batch, oven, temperature, rejects.</p></div>
+        <div class="card"><p class="eyebrow">Live in this demo</p><h3>Plastics moulding line.</h3><p lang="hi-Latn">"Batch baarah, machine do, do sau bees degree, chaar reject."</p><p>The same four values with other machines and other limits. Added from settings, with no change to the parser.</p></div>
+        <div class="card"><p class="eyebrow">Template on the roadmap</p><h3>Milk collection centre.</h3><p lang="hi-Latn">"Member ek sau barah, saat litre, fat chaar point paanch, SNF aath point paanch."</p><p>Other fields, so it needs the next step: field templates.</p></div>
+      </div>
+      <p><a href="/use-cases">See the use cases</a></p>
+    </section>
+
+    <section>
       <p class="banner">For owners</p>
       <h2 class="title">See a bad batch in the same shift, not next week.</h2>
-      <p>The dashboard is in English and fills in while the operator speaks. Out-of-limit values are marked with a word and a colour. One card sums up today's shift. The day's record downloads as a CSV file or prints with lines for a supervisor's signature.</p>
+      <p>The dashboard is in English and fills in as each batch is confirmed. Out-of-limit values are marked with a word and a colour. One card sums up today's shift. The day's record downloads as a CSV file or prints with lines for a supervisor's signature.</p>
       <a class="btn" href="/owners">See what the owner gets</a>
     </section>
 
@@ -134,19 +146,20 @@
         <li><span class="say"><span lang="hi">सही है?</span> · <span lang="hi-Latn">Sahi hai?</span></span><span class="gloss">Hear it read back.</span></li>
         <li><span class="say"><span lang="hi">हाँ</span> · <span lang="hi-Latn">Haan</span></span><span class="gloss">Say yes. It is saved: <span lang="hi">सेव हो गया</span>.</span></li>
       </ol>
-      <p class="note">Hindi number words, English number words and digits work in any mix. Marathi is in beta.</p>
+      <p class="note">Hindi number words, English number words and digits work in any mix. Marathi, Gujarati and Tamil are in beta.</p>
     </section>
 
     <section>
       <p class="banner">Try it</p>
-      <h2 class="title">Four ways to try it. None needs a sign-up.</h2>
+      <h2 class="title">Five ways to try it. None needs a sign-up.</h2>
       <div class="grid four">
         <div class="card option"><h3>Guided tour.</h3><p>One batch from voice to dashboard, with a hint at each step. About a minute.</p><div class="actions"><a class="btn yellow" href="/tour">Start the tour</a></div></div>
         <div class="card option"><h3>Operator screen.</h3><p>Speak a batch yourself, or play a sample.</p><div class="actions"><a class="btn" href="/operator">Open the operator screen</a></div></div>
         <div class="card option"><h3>Owner dashboard.</h3><p>Today's log, the shift card and the record export.</p><div class="actions"><a class="btn" href="/dashboard">Open the dashboard</a></div></div>
         <div class="card option"><h3>Both screens.</h3><p>Phone on the left, dashboard on the right. Best on a laptop.</p><div class="actions"><a class="btn" href="/demo">Open both screens</a></div></div>
+        <div class="card option"><h3>A second station.</h3><p>The Moulding Line of a plastics unit, added from settings.</p><div class="actions"><a class="btn" href="/operator?station=moulding-line&amp;tester=1">Open the Moulding Line</a></div></div>
       </div>
-      <p><a href="/try">Compare the four options</a></p>
+      <p><a href="/try">Compare the options</a></p>
     </section>
 
     <section>
@@ -154,9 +167,8 @@
       <h2 class="title">The operator speaks. The dashboard stays in English.</h2>
       <ul class="chips">
         <li class="chip"><b>Hindi and Hinglish</b> ready</li>
-        <li class="chip"><b>Marathi</b> beta</li>
-        <li class="chip"><b>Gujarati and Tamil</b> next</li>
-        <li class="chip"><b>Telugu, Kannada and Bengali</b> after that</li>
+        <li class="chip"><b>Marathi, Gujarati and Tamil</b> beta</li>
+        <li class="chip"><b>Telugu, Kannada and Bengali</b> next</li>
       </ul>
       <p><a href="/languages">How a language is added</a></p>
     </section>
@@ -183,9 +195,9 @@
   </main>
 
   <footer class="site-foot wrap">
-    <p>Bolo Line is a voice logbook for small factory floors. Say it once. It is logged.</p>
+    <p>Bolo Line is a voice logbook for frontline work. Say it once. It is logged.</p>
     <div class="foot-cols">
-      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
       <nav aria-label="Try it"><h2>Try it</h2><ul><li><a href="/tour">Guided tour</a></li><li><a href="/operator">Operator screen</a></li><li><a href="/dashboard">Owner dashboard</a></li><li><a href="/demo">Both screens</a></li></ul></nav>
       <nav aria-label="Code"><h2>Code</h2><ul><li><a href="https://github.com/vj-io/bolo-line">GitHub</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/measurements.md">What was measured</a></li><li><a href="/docs">API list</a></li></ul></nav>
     </div>

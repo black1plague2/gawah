@@ -26,10 +26,11 @@ def test_demo_points_at_operator():
 
 
 SITE_PAGES = {
-    "/": "Bolo Line: a voice logbook for small factory floors",
+    "/": "Bolo Line: a voice logbook for frontline work",
     "/how-it-works": "How Bolo Line works: one sentence, four fields, a clear yes",
-    "/owners": "Bolo Line for factory owners: see a bad batch in the same shift",
-    "/languages": "Bolo Line languages: Hindi and Hinglish ready, Marathi in beta",
+    "/use-cases": "Bolo Line use cases: one voice logbook, many registers",
+    "/owners": "Bolo Line for owners: see a bad batch in the same shift",
+    "/languages": "Bolo Line languages: Hindi and Hinglish ready; Marathi, Gujarati and Tamil in beta",
     "/try": "Try Bolo Line: guided tour, operator screen, dashboard",
     "/faq": "Bolo Line FAQ: accuracy, cost, privacy, offline",
 }
