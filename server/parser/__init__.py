@@ -246,6 +246,8 @@ def _bind(items, station, filled, expect):
     for i, it in enumerate(items):  # 2. machine: MACHINE NUM
         if it[0] == "MACHINE":
             j = num(i + 1)
+            if items[i + 2:i + 3] == [("KEY", "degree")]:
+                j = None  # "machine 220 degree": a number before a degree word is the temperature, not the machine
             machine = (it[1], items[j][1] if j is not None else None, it[2])
             if j is not None:
                 used.add(j)

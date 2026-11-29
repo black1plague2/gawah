@@ -360,3 +360,43 @@ def test_none_answer_keeps_a_rejects_value_from_the_draft():
 def test_none_answer_marathi():
     body = parser.parse("काही नाही", config.STATION, draft=D, expect="rejects", lang="mr")
     assert (body["status"], body["fields"]["rejects"]) == ("complete", 0)
+
+
+# B1's report: a number directly followed by a degree word is the temperature, never the machine's number, so
+# "batch 12, machine, 220 degree, 4 reject" asks for the machine and keeps 220. Checked on both stations' machine
+# words in every pack. MOULDING mirrors the Moulding Line in B1's server/stations.json.
+MOULDING = {
+    "id": "moulding-line", "name": "Moulding Line", "operator": "Imran",
+    "machines": [{"name": f"Machine {n}", "name_hi": f"मशीन {n}", "type": "machine", "number": n} for n in (1, 2, 3)],
+    "machine_aliases": {"machine": ["machine", "mashin", "masheen", "मशीन", "मशिन"]},
+    "limits": {"temperature_c": {"min": 200, "max": 240}, "rejects": {"max": 10}},
+}
+# (lang, batch, degree, reject, oven word, machine word): each pack's own keywords; Latin "machine" where the
+# pack's script is not Devanagari, since a station alias in another script would be refused as the wrong language.
+WORDS = [
+    ("hi", "batch", "degree", "reject", "oven", "machine"),
+    ("hi", "बैच", "डिग्री", "रिजेक्ट", "ओवन", "मशीन"),
+    ("mr", "बॅच", "अंश", "रिजेक्ट", "ओव्हन", "मशीन"),
+    ("gu", "બેચ", "ડિગ્રી", "રિજેક્ટ", "ઓવન", "machine"),
+    ("ta", "பேட்ச்", "டிகிரி", "ரிஜெக்ட்", "ஓவன்", "machine"),
+]
+
+
+@pytest.mark.parametrize("station", [config.STATION, MOULDING], ids=["oven", "machine"])
+@pytest.mark.parametrize("lang, batch, degree, reject, oven, machine", WORDS, ids=[f"{w[0]}-{w[1]}" for w in WORDS])
+@pytest.mark.parametrize("comma", [True, False], ids=["commas", "no-commas"])
+def test_number_before_degree_is_never_the_machine(station, lang, batch, degree, reject, oven, machine, comma):
+    word = oven if station is config.STATION else machine
+    sep = ", " if comma else " "
+    body = parser.parse(sep.join([f"{batch} 12", word, f"220 {degree}", f"4 {reject}"]), station, lang=lang)
+    assert (body["status"], body["ask"], body["suggest"], body["problems"]) == ("need_field", "machine", None, [])
+    assert body["fields"] == F(12, None, 220, 4)
+
+
+@pytest.mark.parametrize("text, station, fields", [
+    ("batch baarah, machine, do sau bees degree, chaar reject", MOULDING, F(12, None, 220, 4)),  # number words
+    ("batch 12 machine 2 220 degree 4 reject", MOULDING, F(12, "Machine 2", 220, 4)),  # a machine number before it still counts
+    ("batch 12 oven 2 180 degree 4 reject", config.STATION, F(12, "Oven 2", 180, 4)),
+])
+def test_machine_number_and_degree(text, station, fields):
+    assert parser.parse(text, station)["fields"] == fields
