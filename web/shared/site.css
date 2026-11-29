@@ -5,11 +5,12 @@ main:focus { outline: none; box-shadow: none; }
 
 a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 a.btn { text-decoration: none; color: var(--ink); text-align: center; }
-.btn.yellow:not(.sketched) { background: var(--yellow); }
+.yellow:not(.sketched) { background: var(--yellow); }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 .measure, .lede, section p, section li { max-width: 62ch; }
 .hero { overflow-wrap: break-word; }
 .eyebrow { font-family: var(--font-hand); font-weight: 700; color: var(--notes); font-size: var(--fs-note); }
+strong { font-family: var(--font-hand); font-weight: 700; }
 .ok { color: var(--green-tick); }
 .bad { color: var(--red-pen-ink); }
 code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; }
@@ -101,6 +102,17 @@ ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; }
 .hero-grid { display: grid; gap: 36px; align-items: center; width: 100%; }
 .hero-grid > div:first-child { display: grid; gap: 18px; justify-items: start; }
 @media (min-width: 1000px) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
+
+/* phone-to-dashboard diagram (How it works) */
+.pipeline { margin-bottom: 8px; }
+.station { display: grid; justify-items: center; align-content: center; gap: 6px; text-align: center; }
+.station .title { font-size: var(--fs-body); }
+.disc.small { width: 64px; height: 64px; }
+.disc.small .icon { width: 36px; height: 36px; }
+.mini { font-family: var(--font-hand); font-weight: 700; }
+.saved.small { font-size: var(--fs-body); }
+.saved.small .tick { width: 28px; height: 28px; }
+h3.title { font-size: var(--fs-body); }
 
 /* paper register (Home, the problem) */
 .split { display: grid; gap: 30px; width: 100%; align-items: center; }

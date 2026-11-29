@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Bolo Line works: one sentence, four fields, a clear yes</title>
+  <meta name="description" content="Hold one button, say the batch record, hear it back, say &quot;haan&quot;. See what the app does when speech is messy and which part is rented.">
+  <link rel="canonical" href="https://bolo-line.onrender.com/how-it-works">
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bolo Line">
+  <meta property="og:title" content="How Bolo Line works: one sentence, four fields, a clear yes">
+  <meta property="og:description" content="Hold one button, say the batch record, hear it back, say &quot;haan&quot;. See what the app does when speech is messy and which part is rented.">
+  <meta property="og:url" content="https://bolo-line.onrender.com/how-it-works">
+  <meta property="og:image" content="https://bolo-line.onrender.com/shared/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bolo Line. Say it once. It is logged. A spoken Hindi sentence becomes a row on an English dashboard.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/site.css">
+  <script type="module" src="/shared/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head wrap">
+    <a class="logo" href="/">Bolo Line</a>
+    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works" aria-current="page">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works" aria-current="page">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
+    <a class="btn yellow" href="/try">Try the demo</a>
+  </header>
+
+  <main id="main" tabindex="-1" class="wrap">
+    <section class="page-head">
+      <p class="eyebrow">How it works</p>
+      <h1 class="hero">One spoken sentence becomes one checked row.</h1>
+      <p class="lede">The operator never types. Each step below runs live in the demo.</p>
+    </section>
+
+    <section aria-label="The four steps">
+      <div class="drawing pipeline" role="img" aria-label="The operator's phone sends speech to a speech-to-text engine, Sarvam or the browser. Our rule-based parser turns the words into four values. After the operator says yes, the row is saved and shown on the owner's dashboard.">
+        <div class="flow" aria-hidden="true">
+          <div class="card station">
+            <span class="disc small" data-icon="mic"></span>
+            <p class="title">hold and speak</p>
+            <p class="note">reads it back: <span lang="hi-Latn">Sahi hai?</span></p>
+          </div>
+          <div class="gap"><i></i><i></i></div>
+          <div class="card station"><p class="title">speech to text</p><p class="note">Sarvam, or the browser</p></div>
+          <div class="gap"><i></i><i></i></div>
+          <div class="card station"><p class="title">our parser</p><p class="note">plain rules, fixed words</p></div>
+          <div class="gap"><i></i><i></i></div>
+          <div class="card station">
+            <p class="title">the dashboard</p>
+            <p class="mini">14 · Oven 2 · 180 °C · 3</p>
+            <p class="saved small"><span class="tick"></span><span class="ok">Saved</span></p>
+          </div>
+        </div>
+      </div>
+      <ol class="plain">
+        <li><strong>Hold and speak.</strong> The operator holds the yellow button and says the record in one sentence: <span lang="hi-Latn">"Batch chaudah, oven do, ek sau assi degree, teen reject."</span> Releasing the button ends the recording.</li>
+        <li><strong>Four fields.</strong> The app turns the sentence into batch number, machine, temperature and rejects: Batch 14, Oven 2, 180 °C, 3 rejects.</li>
+        <li><strong>Read back.</strong> The app says and shows what it understood: <span lang="hi-Latn">"Batch 14, Oven 2, 180 degree, 3 reject. Sahi hai?"</span> If the device has no Hindi voice, the read-back stays on screen.</li>
+        <li><strong>A clear yes.</strong> The operator says "haan" and the row is saved. "Nahi" throws it away. The row appears on the owner's dashboard within about 2 seconds.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2 class="title">What you can say</h2>
+      <table>
+        <thead><tr><th scope="col">Say</th><th scope="col">What happens</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Say"><span lang="hi-Latn">"Batch chaudah, oven do, ek sau assi degree, teen reject"</span></td><td data-label="What happens">Batch 14, Oven 2, 180 °C, 3 rejects</td></tr>
+          <tr><td data-label="Say"><span lang="hi-Latn">"Batch pandrah, oven ek, do sau das degree, do reject"</span></td><td data-label="What happens">Saved and flagged: 210 °C is outside 170 to 190</td></tr>
+          <tr><td data-label="Say"><span lang="hi-Latn">"Batch solah, oven do, chaar reject"</span></td><td data-label="What happens">It asks <span lang="hi-Latn">"Temperature kitna tha?"</span>; answer <span lang="hi-Latn">"ek sau pachattar"</span> (175)</td></tr>
+          <tr><td data-label="Say">"batch seventeen, oven two, one eighty five degree, <span lang="hi-Latn">saat</span> reject"</td><td data-label="What happens">Mixed Hindi and English works; 7 rejects is flagged</td></tr>
+          <tr><td data-label="Say"><span lang="hi-Latn">"nahi"</span> at the read-back</td><td data-label="What happens">Nothing is saved; say the record again</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2 class="title">What the app does when speech is messy</h2>
+      <ol class="plain">
+        <li><strong>A value is missing.</strong> It asks for that value alone.</li>
+        <li><strong>The machine name is unclear.</strong> It offers the closest match: <span lang="hi-Latn">"Oven 2 bola? Haan ya nahi?"</span> ("Did you say Oven 2? Yes or no?")</li>
+        <li><strong>The number is impossible.</strong> A temperature outside 0 to 400 °C, or more than 1000 rejects, is treated as misheard and asked again.</li>
+        <li><strong>The number is a real fault.</strong> A temperature outside 170 to 190 °C, or more than 5 rejects, is saved and flagged for the owner.</li>
+        <li><strong>The answer to "Sahi hai?" is unclear twice.</strong> The row is discarded and the operator speaks again.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2 class="title">Only speech is rented. The parser and the data are ours.</h2>
+      <div class="grid three">
+        <div class="card"><h3>Speech to text.</h3><p>With a Sarvam key: Sarvam speech-to-text, given the station's own words as key terms. With no key: the browser's own Hindi speech recognition, built for Chrome and Edge.</p></div>
+        <div class="card"><h3>Understanding.</h3><p>Plain rules over a fixed station vocabulary. No language model and no cost per request.</p></div>
+        <div class="card"><h3>Read-back voice.</h3><p>With a key: Sarvam's Hindi voice. With no key: the browser's Hindi voice, if the device has one.</p></div>
+      </div>
+      <h3 class="title">If Sarvam fails</h3>
+      <p>If Sarvam fails or has not answered in 12 seconds, the operator screen says "Sarvam is not available right now. Using the browser's speech." and carries on with the browser engine. If Sarvam's voice has not started in 5 seconds, the browser's voice speaks. Samples and typed text always work.</p>
+    </section>
+
+    <section>
+      <h2 class="title">What speech costs</h2>
+      <p>With the browser engine, nothing. At Sarvam's public prices on 27 Nov 2026, hearing a 15-second log costs about Rs 0.12 and reading it back about Rs 0.09, before GST. Two daily limits cap what one day can spend.</p>
+      <p><a href="/owners#cost">See the monthly figures</a></p>
+    </section>
+
+    <section>
+      <h2 class="title">Watch the four steps happen.</h2>
+      <div class="actions">
+        <a class="btn yellow" href="/tour">Take the 60-second tour</a>
+        <a class="btn" href="/demo">See both screens live</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot wrap">
+    <p>Bolo Line is a voice logbook for small factory floors. Say it once. It is logged.</p>
+    <div class="foot-cols">
+      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+      <nav aria-label="Try it"><h2>Try it</h2><ul><li><a href="/tour">Guided tour</a></li><li><a href="/operator">Operator screen</a></li><li><a href="/dashboard">Owner dashboard</a></li><li><a href="/demo">Both screens</a></li></ul></nav>
+      <nav aria-label="Code"><h2>Code</h2><ul><li><a href="https://github.com/vj-io/bolo-line">GitHub</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/measurements.md">What was measured</a></li><li><a href="/docs">API list</a></li></ul></nav>
+    </div>
+    <p class="note">Built by Team Rangoli for the Scaler x Wispr Flow hackathon "India Runs on Voice", Round 2. Theme: Livelihoods and small business.</p>
+    <p class="note">The live demo runs on free hosting. Its data is shared by every visitor and starts again each day.</p>
+  </footer>
+</body>
+</html>
