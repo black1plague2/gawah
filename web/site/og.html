@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Source of /shared/og.png (1200 by 630). No route serves this page. Render: open it through a static
+       server with reduced motion, wait for fonts and the sketch layers, screenshot at 1200x630, scale 1. -->
+  <title>Bolo Line share image</title>
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/site.css">
+  <style>
+    html, body { width: 1200px; height: 630px; overflow: hidden; }
+    .og { width: 1200px; height: 630px; padding: 56px 64px; display: grid; grid-template-columns: 440px 1fr; gap: 40px; align-items: center; }
+    .og-text { display: grid; gap: 26px; justify-items: start; }
+    .og h1 { font-size: 74px; line-height: 1.02; }
+    .og .lede { font-size: var(--fs-title); font-family: var(--font-hand); color: var(--notes); }
+    .og .banner { font-size: 34px; }
+  </style>
+  <script type="module" src="/shared/site.js"></script>
+</head>
+<body>
+  <main class="og">
+    <div class="og-text">
+      <p class="banner">Bolo Line</p>
+      <h1 class="hero">Say it once. It is logged.</h1>
+      <p class="lede">A voice logbook for small factory floors</p>
+    </div>
+    <div class="drawing hero-drawing" aria-hidden="true">
+      <div class="flow">
+        <div class="card phone">
+          <p class="said" lang="hi-Latn"><span class="swash">"Batch chaudah,</span> <span class="swash">oven do,</span> <span class="swash">ek sau assi degree,</span> <span class="swash">teen reject."</span></p>
+          <span class="disc" data-icon="mic"></span>
+        </div>
+        <div class="gap"><i></i><i></i></div>
+        <div class="card board">
+          <div class="boxes">
+            <div class="value-box"><span class="label" data-icon="batch">Batch</span><span class="value">14</span></div>
+            <div class="value-box"><span class="label" data-icon="machine">Machine</span><span class="value">Oven 2</span></div>
+            <div class="value-box"><span class="label" data-icon="temperature">Temp °C</span><span class="value">180</span></div>
+            <div class="value-box"><span class="label" data-icon="rejects">Rejects</span><span class="value">3</span></div>
+          </div>
+          <p class="saved"><span class="tick"></span><span class="ok">Saved</span></p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
