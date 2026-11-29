@@ -15,7 +15,8 @@ def health():
 def get_config():
     configured = bool(config.sarvam_key())
     return {
-        "station": config.STATION,
+        "station": config.STATION,  # the default station; the operator screen uses it without ?station=
+        "stations": list(config.STATIONS.values()),
         "engines": {
             "browser": {"label": "Browser speech (no key)"},
             "sarvam": {"configured": configured, "message": "ready" if configured else "key not set"},

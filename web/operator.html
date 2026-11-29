@@ -16,6 +16,7 @@
       <p class="note" id="operator"></p>
       <a class="note" id="home-link" href="/" target="_top">Bolo Line home</a>
       <script>if (self !== top) document.getElementById("home-link").hidden = true; /* inside /demo: no way out of the frame */</script>
+      <nav class="note" id="stations" aria-label="Stations"></nav>
       <div class="langs" id="langs" role="group" aria-label="Language"></div>
     </header>
 
@@ -49,7 +50,7 @@
           <button type="button" class="btn" id="yes"><span id="yes-label">Haan</span></button>
           <button type="button" class="btn" id="no"><span id="no-label">Nahi</span></button>
         </div>
-        <p class="saved" id="saved" hidden><span class="tick" id="tick"></span><span class="title ok write" id="saved-text"></span></p>
+        <div role="status"><p class="saved" id="saved" hidden><span class="tick" id="tick"></span><span class="title ok write" id="saved-text"></span></p></div>
         <a class="dash-link" id="dash-link" href="/dashboard" hidden>See it on the owner dashboard</a>
         <p class="note bad" id="error" role="alert" hidden></p>
       </div>
@@ -64,7 +65,7 @@
           <form class="typed" id="typed-form">
             <label for="typed">Type instead</label>
             <div class="typed-row">
-              <span class="input-wrap" id="typed-wrap"><input id="typed" type="text" autocomplete="off" spellcheck="false"></span>
+              <span class="input-wrap" id="typed-wrap"><input id="typed" type="text" maxlength="1000" autocomplete="off" spellcheck="false"></span>
               <button type="submit" class="btn" id="send">Send</button>
             </div>
           </form>

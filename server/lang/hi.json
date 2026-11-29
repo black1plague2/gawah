@@ -15,7 +15,7 @@
     "any": ["koi", "कोई"],
     "skip": ["nambar", "नंबर", "ka", "ki", "ke", "का", "की", "के", "hai", "है", "tha", "था", "thi", "थी", "par", "pe", "पर", "पे", "mein", "me", "में", "aur", "और", "wala", "wali", "वाला", "वाली", "hue", "hua", "हुए", "हुआ"]
   },
-  "machines": {"oven": {"name": "ओवन", "aliases": []}},
+  "machines": {"oven": {"name": "ओवन", "aliases": []}, "machine": {"name": "मशीन", "aliases": []}},
   "yes": ["haan", "han", "ha", "haa", "ji", "sahi", "theek", "thik", "हां", "हाँ", "हा", "जी", "सही", "ठीक", "यस", "ओके"],
   "no": ["nahi", "nahin", "nai", "na", "galat", "नहीं", "नही", "ना", "गलत", "नो"],
   "unsure": ["pata nahi", "pata nahin", "pata nai", "nahi pata", "nahin pata", "पता नहीं", "पता नही", "नहीं पता", "maloom nahi", "maloom nahin", "nahi maloom", "मालूम नहीं", "मालूम नही", "नहीं मालूम"],
