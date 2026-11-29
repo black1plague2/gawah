@@ -28,9 +28,9 @@ def fields_of(template):
 
 
 def test_languages_in_picker_order():
-    # The operator screen shows the buttons in this order: हिंदी, मराठी beta, ગુજરાતી beta.
-    assert IDS == ["hi", "mr", "gu"]
-    assert [config.LANGS[c]["status"] for c in IDS] == ["ready", "beta", "beta"]
+    # The operator screen shows the buttons in this order: हिंदी, मराठी beta, ગુજરાતી beta, தமிழ் beta.
+    assert IDS == ["hi", "mr", "gu", "ta"]
+    assert [config.LANGS[c]["status"] for c in IDS] == ["ready", "beta", "beta", "beta"]
 
 
 @pytest.mark.parametrize("pack", PACKS, ids=IDS)
@@ -103,7 +103,7 @@ def test_config_lists_languages_and_keeps_the_old_fields():
     assert body["prompts"] == config.PROMPTS and body["samples"] == config.SAMPLES
     assert [(l["code"], l["locale"], l["name"], l["name_en"], l["status"]) for l in body["languages"]] == [
         ("hi", "hi-IN", "हिंदी", "Hindi", "ready"), ("mr", "mr-IN", "मराठी", "Marathi", "beta"),
-        ("gu", "gu-IN", "ગુજરાતી", "Gujarati", "beta")]
+        ("gu", "gu-IN", "ગુજરાતી", "Gujarati", "beta"), ("ta", "ta-IN", "தமிழ்", "Tamil", "beta")]
     for entry in body["languages"]:
         assert set(entry) == {"code", "locale", "name", "name_en", "status", "labels", "prompts", "samples"}
         assert set(entry["labels"]) == LABEL_KEYS and set(entry["prompts"]) == PROMPT_KEYS
