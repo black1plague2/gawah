@@ -26,8 +26,8 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-head wrap">
     <a class="logo" href="/">Bolo Line</a>
-    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works" aria-current="page">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
-    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works" aria-current="page">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
+    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works" aria-current="page">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works" aria-current="page">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
     <a class="btn yellow" href="/try">Try the demo</a>
   </header>
 
@@ -35,7 +35,7 @@
     <section class="page-head">
       <p class="eyebrow">How it works</p>
       <h1 class="hero">One spoken sentence becomes one checked row.</h1>
-      <p class="lede">The operator never types. Each step below runs live in the demo.</p>
+      <p class="lede">The operator never types. Each step below runs live in the demo. The example is a bakery oven line; the steps are the same at every station.</p>
     </section>
 
     <section aria-label="The four steps">
@@ -103,6 +103,21 @@
     </section>
 
     <section>
+      <h2 class="title">A station is a settings entry.</h2>
+      <table>
+        <thead><tr><th scope="col">Set per station, with no code</th><th scope="col">The same for every station</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Set per station, with no code">Its name and its operator</td><td data-label="The same for every station">Hold to speak, read-back, "haan"</td></tr>
+          <tr><td data-label="Set per station, with no code">Its machines, and the words people say for them</td><td data-label="The same for every station">Number words in Hindi, English and digits</td></tr>
+          <tr><td data-label="Set per station, with no code">The limit for temperature and for rejects</td><td data-label="The same for every station">The follow-up questions and the misheard-number checks</td></tr>
+          <tr><td data-label="Set per station, with no code">The example sentence and the sample buttons</td><td data-label="The same for every station">The dashboard, the flags and the kept transcript</td></tr>
+        </tbody>
+      </table>
+      <p>Two stations run in this demo: the Oven Line and the Moulding Line. The four values themselves (batch, machine, temperature, rejects) are fixed in this build. A station that logs other values needs field templates, which are next on the roadmap.</p>
+      <p><a href="/use-cases">See the use cases</a></p>
+    </section>
+
+    <section>
       <h2 class="title">What speech costs</h2>
       <p>With the browser engine, nothing. At Sarvam's public prices on 27 Nov 2026, hearing a 15-second log costs about Rs 0.12 and reading it back about Rs 0.09, before GST. Two daily limits cap what one day can spend.</p>
       <p><a href="/owners#cost">See the monthly figures</a></p>
@@ -118,9 +133,9 @@
   </main>
 
   <footer class="site-foot wrap">
-    <p>Bolo Line is a voice logbook for small factory floors. Say it once. It is logged.</p>
+    <p>Bolo Line is a voice logbook for frontline work. Say it once. It is logged.</p>
     <div class="foot-cols">
-      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
       <nav aria-label="Try it"><h2>Try it</h2><ul><li><a href="/tour">Guided tour</a></li><li><a href="/operator">Operator screen</a></li><li><a href="/dashboard">Owner dashboard</a></li><li><a href="/demo">Both screens</a></li></ul></nav>
       <nav aria-label="Code"><h2>Code</h2><ul><li><a href="https://github.com/vj-io/bolo-line">GitHub</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/measurements.md">What was measured</a></li><li><a href="/docs">API list</a></li></ul></nav>
     </div>

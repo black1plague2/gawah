@@ -44,7 +44,7 @@ def _site_page(name: str):
     return lambda: FileResponse(WEB / "site" / f"{name}.html")
 
 
-for _name in ("how-it-works", "owners", "languages", "try", "faq"):
+for _name in ("how-it-works", "use-cases", "owners", "languages", "try", "faq"):
     app.add_api_route(f"/{_name}", _site_page(_name), methods=["GET"], include_in_schema=False)
 
 

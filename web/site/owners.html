@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bolo Line for factory owners: see a bad batch in the same shift</title>
-  <meta name="description" content="An English log that fills in while operators speak, with out-of-limit values marked, a shift summary and a record you can print.">
+  <title>Bolo Line for owners: see a bad batch in the same shift</title>
+  <meta name="description" content="An English log that fills in as each batch is confirmed, with out-of-limit values marked, a shift summary and a record you can print.">
   <link rel="canonical" href="https://bolo-line.onrender.com/owners">
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bolo Line">
-  <meta property="og:title" content="Bolo Line for factory owners: see a bad batch in the same shift">
-  <meta property="og:description" content="An English log that fills in while operators speak, with out-of-limit values marked, a shift summary and a record you can print.">
+  <meta property="og:title" content="Bolo Line for owners: see a bad batch in the same shift">
+  <meta property="og:description" content="An English log that fills in as each batch is confirmed, with out-of-limit values marked, a shift summary and a record you can print.">
   <meta property="og:url" content="https://bolo-line.onrender.com/owners">
   <meta property="og:image" content="https://bolo-line.onrender.com/shared/og.png">
   <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-head wrap">
     <a class="logo" href="/">Bolo Line</a>
-    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners" aria-current="page">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
-    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners" aria-current="page">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
+    <nav class="nav-wide" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners" aria-current="page">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><nav class="card flat" aria-label="Main"><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners" aria-current="page">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav></details>
     <a class="btn yellow" href="/try">Try the demo</a>
   </header>
 
@@ -35,7 +35,7 @@
     <section class="page-head">
       <p class="eyebrow">For owners</p>
       <h1 class="hero">See a bad batch in the same shift.</h1>
-      <p class="lede">Your operators speak in Hindi. You read an English log that fills in while they work, with every out-of-limit value marked.</p>
+      <p class="lede">Your operators speak in Hindi. You read an English log that fills in as each batch is confirmed, with every out-of-limit value marked.</p>
       <div class="actions">
         <a class="btn yellow" href="/dashboard">Open the owner dashboard</a>
         <a class="btn" href="/tour">Take the 60-second tour</a>
@@ -64,8 +64,8 @@
 
     <section aria-label="Shift and first-try count">
       <div class="grid">
-        <div class="card"><h2 class="title">One card for the shift</h2><p>Batches logged, the time of the last log, the list of out-of-limit values, and rejects per oven. A day is the India-time calendar day.</p></div>
-        <div class="card"><h2 class="title">A number for how well it hears</h2><p>The dashboard counts how many logs were saved from one sentence and one "haan", in total and per speech engine. The count is shown beside the percentage, so a small sample cannot pass for a result.</p></div>
+        <div class="card"><h2 class="title">One card for the shift</h2><p>Batches logged, the time of the last log, the list of out-of-limit values, and rejects per machine. A day is the India-time calendar day.</p></div>
+        <div class="card"><h2 class="title">A number for how well it hears</h2><p>The dashboard's "Heard right first time (speech only)" counts how many spoken logs, through the browser's speech or Sarvam, were saved from one sentence and one "haan". Sample clicks and typed lines are left out of it and listed by engine under it. The count is shown beside the percentage, so a small sample cannot pass for a result.</p></div>
       </div>
     </section>
 
@@ -88,14 +88,14 @@
           <tr><td data-label="Speech path">Sarvam voice for the read-back</td><td data-label="Cost a month">About Rs 540</td></tr>
         </tbody>
       </table>
-      <p class="note">Sarvam's public prices on 27 Nov 2026: Rs 0.49 a minute of audio, billed per second, and Rs 2 per 1,000 characters. A recording stops at 15 seconds. A phrase the server has already voiced is served from its cache and costs nothing.</p>
+      <p class="note">Sarvam's public prices on 27 Nov 2026: Rs 0.49 a minute of audio, billed per second, and Rs 2 per 1,000 characters. A recording from the app stops at 15 seconds. A phrase the server has already voiced is served from its cache and costs nothing.</p>
       <p>Understanding the sentence costs nothing: the parser is our own rules, with no language model behind it.</p>
     </section>
 
     <section>
       <h2 class="title">What you need</h2>
       <ul class="plain">
-        <li>A phone or tablet with a browser at the line.</li>
+        <li>A phone or tablet with a browser at the station.</li>
         <li>One computer or small server that runs Docker. The app starts with one command.</li>
         <li>Internet for speech: both speech engines send the audio to an outside service.</li>
       </ul>
@@ -103,10 +103,17 @@
     </section>
 
     <section>
+      <h2 class="title">Not a bakery? The same logbook, your register.</h2>
+      <p>If your register is a batch number, a machine, a temperature and a reject count, your station is a settings entry today. If it holds other values, see what each use case still needs.</p>
+      <p><a href="/use-cases">See the use cases</a></p>
+    </section>
+
+    <section>
       <h2 class="title">Where this stands</h2>
-      <p>Bolo Line is a working prototype with one station, the Oven Line. The first pilot is planned on two real lines in a food factory, measured against one week of paper records.</p>
-      <p>Pricing is not set. The pilot tests a monthly fee per station, paid by the owner.</p>
-      <p>Next on the roadmap: more stations with a set-up screen, a trend per machine, and an alert to the owner's phone.</p>
+      <p>Bolo Line is a working prototype with two stations: the Oven Line of a bakery and the Moulding Line of a plastics unit. Both write to the same log. The shift card and the record export cover the Oven Line only.</p>
+      <p>The first pilot is planned on two real lines in a food factory, measured against one week of paper records.</p>
+      <p>Pricing is not set. The pilot tests a monthly fee per station, paid by the owner. A fee per station grows with the number of registers a business replaces, not with its headcount.</p>
+      <p>Next on the roadmap: field templates so a station can log other values, a set-up screen, a trend per machine, and an alert to the owner's phone.</p>
     </section>
 
     <section>
@@ -119,9 +126,9 @@
   </main>
 
   <footer class="site-foot wrap">
-    <p>Bolo Line is a voice logbook for small factory floors. Say it once. It is logged.</p>
+    <p>Bolo Line is a voice logbook for frontline work. Say it once. It is logged.</p>
     <div class="foot-cols">
-      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
+      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/use-cases">Use cases</a></li><li><a href="/owners">For owners</a></li><li><a href="/languages">Languages</a></li><li><a href="/faq">FAQ</a></li></ul></nav>
       <nav aria-label="Try it"><h2>Try it</h2><ul><li><a href="/tour">Guided tour</a></li><li><a href="/operator">Operator screen</a></li><li><a href="/dashboard">Owner dashboard</a></li><li><a href="/demo">Both screens</a></li></ul></nav>
       <nav aria-label="Code"><h2>Code</h2><ul><li><a href="https://github.com/vj-io/bolo-line">GitHub</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/vj-io/bolo-line/blob/main/docs/measurements.md">What was measured</a></li><li><a href="/docs">API list</a></li></ul></nav>
     </div>
