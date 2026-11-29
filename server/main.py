@@ -2,7 +2,7 @@ import mimetypes
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, routes_config, routes_events, routes_export, routes_parse, routes_rows, routes_stt, routes_tts
@@ -23,8 +23,29 @@ WEB = config.WEB_DIR
 
 
 @app.get("/", include_in_schema=False)
+def home_page(request: Request):
+    # Old operator links (/?tester=1) keep working: the operator screen moved to /operator.
+    if "tester" in request.query_params:
+        return RedirectResponse("/operator?tester=1", status_code=307)
+    return FileResponse(WEB / "site" / "home.html")
+
+
+@app.get("/operator", include_in_schema=False)
 def operator_page():
-    return FileResponse(WEB / "index.html")
+    return FileResponse(WEB / "operator.html")
+
+
+@app.get("/tour", include_in_schema=False)
+def tour_start():
+    return RedirectResponse("/operator?tour=1", status_code=307)
+
+
+def _site_page(name: str):
+    return lambda: FileResponse(WEB / "site" / f"{name}.html")
+
+
+for _name in ("how-it-works", "owners", "languages", "try", "faq"):
+    app.add_api_route(f"/{_name}", _site_page(_name), methods=["GET"], include_in_schema=False)
 
 
 @app.get("/dashboard", include_in_schema=False)
