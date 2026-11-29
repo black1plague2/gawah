@@ -118,7 +118,7 @@ h3.title { font-size: var(--fs-body); }
 .split { display: grid; gap: 30px; width: 100%; align-items: center; }
 .split > div { display: grid; gap: 18px; justify-items: start; }
 @media (min-width: 900px) { .split { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
-.register { transform: rotate(2deg); width: min(100%, 300px); }
+.register { transform: rotate(2deg); width: min(100%, 280px); } /* rotation plus the sketch layer's margin must stay inside 320 px */
 .register .line { border-bottom: 1px solid var(--marker-2); min-height: 38px; display: flex; align-items: flex-end; padding: 0 4px 2px; font-family: var(--font-hand); color: var(--notes); }
 .register .line span { display: inline-block; }
 .margin-note { font-family: var(--font-hand); color: var(--notes); font-size: var(--fs-note); max-width: 300px; }

@@ -23,7 +23,8 @@ const redraw = () => {
   for (const { arrow } of arrows) arrow.redraw();
 };
 redraw();
-new ResizeObserver(redraw).observe(document.body);
+// One frame later, so the kit's own redraws of resized boxes (also queued for the next frame) land first.
+new ResizeObserver(() => requestAnimationFrame(redraw)).observe(document.body);
 
 // Draw-on when a section first scrolls into view. The resting state is the finished drawing.
 const play = (section) => {
