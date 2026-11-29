@@ -50,6 +50,8 @@ let cur = 0;
 let marked = null;
 let lastState = document.body.dataset.state;
 let timer;
+let settleUntil = 0; // the screen may still be filling in above the control just after it is shown
+const SETTLE_MS = 2000;
 
 const pad = () => { document.body.style.paddingBottom = `${sheet.offsetHeight + 2 * GAP}px`; };
 const ro = new ResizeObserver(pad);
@@ -71,12 +73,18 @@ function setButtons(list) {
   for (const c of buttons.children) sketchBox(c, { fill: "primary" in c.dataset ? "yellow" : "paper", shadow: false });
 }
 
+function covered(el) {
+  const r = el.getBoundingClientRect();
+  const s = sheet.getBoundingClientRect();
+  return r.bottom > s.top - GAP && r.right > s.left && r.left < s.right;
+}
+
 // The control goes to the middle of the screen, then clear of the sheet if the two overlap.
 function reveal(el) {
   el.scrollIntoView({ block: "center" });
+  if (!covered(el)) return;
   const r = el.getBoundingClientRect();
-  const s = sheet.getBoundingClientRect();
-  if (r.bottom > s.top - GAP && r.right > s.left && r.left < s.right) scrollBy(0, Math.min(r.bottom - s.top + GAP, r.top - GAP));
+  scrollBy(0, Math.min(r.bottom - sheet.getBoundingClientRect().top + GAP, r.top - GAP)); // a tall one keeps its top in view
 }
 
 function show(i) {
@@ -146,13 +154,17 @@ function sync(force = false) {
     if (state === "idle" && STEPS[cur]?.backOnIdle) return show(1);
   }
   const el = STEPS[cur]?.target() ?? null;
-  if (el === marked && !force) return;
+  if (el === marked && !force) {
+    if (el && Date.now() < settleUntil && covered(el)) reveal(el); // content above it grew and pushed it down
+    return;
+  }
   const appeared = !marked;
   marked?.classList.remove("tour-target");
   marked = el;
   if (el) {
     el.classList.add("tour-target");
     if (force || appeared) {
+      settleUntil = Date.now() + SETTLE_MS;
       reveal(el);
       if (STEPS[cur].until) el.focus({ preventScroll: true });
     }
