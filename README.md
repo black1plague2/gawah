@@ -155,7 +155,7 @@ The tests need no key and no network: the Sarvam routes are tested against a sta
 
 - Accuracy on a real factory floor. The first-try figure exists so a pilot can measure it.
 - Sarvam on real voices. [docs/measurements.md](docs/measurements.md) records all four values right for 5 of 5 sample clips and for 10 of 10 repeats, with replies in 0.66 to 1.51 s. The clips are a computer voice and are the same clips the settings were chosen on, so that is a settings check, not accuracy for real speech.
-- Noise, accents and more than one station.
+- Noise, accents and more than one station on a real floor.
 
 ## Credits
 
