@@ -48,10 +48,15 @@ EN_SKIP = words("number", "no", "and", "the", "is", "was")
 EN_YES = words("yes", "yeah", "ok", "okay")
 EN_NO = words("no")
 EN_UNSURE = ["no idea"]  # "I don't know" phrases that hold a no-word
+# Hindi tag "na" ("haan na" = "yes, of course"). ponytail: in code because packs have no key for it;
+# a pack key ("tags") is the upgrade when a second language needs one.
+TAG_NA = words("na", "ना")
 
 DEVA_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")  # other scripts' digits need no table: int() reads them
 PUNCT = re.compile(r"[°,.;:!?।|/\\()\[\]\"'’‘“”\-–—]")
 PAUSE = re.compile(r"[,;.!?।]")  # a number is never joined across one of these
+THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")  # "1,250" is one number, not a pause
+DECIMAL = re.compile(r"(\d)\.\d+")  # "180.5" -> "180": every field is a whole number
 INDIC = (0x0900, 0x0DFF)  # Devanagari to Sinhala: the blocks of the scripts a pack can be written in
 
 
@@ -59,9 +64,9 @@ def _tokens(text):
     """PRD 4.1: digits, punctuation, digit-letter split, then `norm` on every token.
     Also returns the indexes of the tokens that start after a comma or a full stop."""
     toks, pauses = [], set()
-    for part in PAUSE.split(text.translate(DEVA_DIGITS)):
+    for part in PAUSE.split(DECIMAL.sub(r"\1", THOUSANDS.sub("", text.translate(DEVA_DIGITS)))):
         pauses.add(len(toks))
-        part = re.sub(r"(\d)(?=[^\d\s])", r"\1 ", PUNCT.sub(" ", part))  # "180c" -> "180 c"
+        part = re.sub(r"(?<=\d)(?=[^\d\s])|(?<=[^\d\s])(?=\d)", " ", PUNCT.sub(" ", part))  # "180c", "oven2"
         toks += [norm(t) for t in part.split()]
     return toks, pauses
 
@@ -241,6 +246,8 @@ def _bind(items, station, filled, expect):
     for i, it in enumerate(items):  # 2. machine: MACHINE NUM
         if it[0] == "MACHINE":
             j = num(i + 1)
+            if items[i + 2:i + 3] == [("KEY", "degree")]:
+                j = None  # "machine 220 degree": a number before a degree word is the temperature, not the machine
             machine = (it[1], items[j][1] if j is not None else None, it[2])
             if j is not None:
                 used.add(j)
@@ -263,6 +270,9 @@ def _bind(items, station, filled, expect):
             elif items[i + 1:i + 2] == [("KEY", "none")] or (i > 0 and items[i - 1] == ("KEY", "any")):
                 got["rejects"] = 0
     left = [i for i in range(len(items)) if num(i) is not None]
+    if expect == "rejects" and filled.get("rejects") is None and ("KEY", "none") in items \
+            and ("KEY", "reject") not in items and all(items[j][1] == 1 for j in left):
+        got["rejects"] = 0  # 4b. "koi nahi", "ek bhi nahi" answer "Kitne reject hue?"; "nahi teen" is still 3
     if expect and len(left) == 1:  # 5. follow-up answer
         if expect == "machine" and machine is None and filled.get("machine") is None:
             machine = (station["machines"][0]["type"], items[left[0]][1], False)
@@ -370,11 +380,14 @@ def _say(status, fields, ask, suggest, station, prompts, P):
 def confirm(text, lang="hi"):
     """PRD 4.4: any no-word wins, then any yes-word, else unclear. An "I don't know" phrase
     ("pata nahi") is unclear whatever else was said: its no-word is not a no, and a row is neither
-    saved nor thrown away on an unsure answer."""
+    saved nor thrown away on an unsure answer. A final "na" right after a yes-word ("haan na",
+    "sahi hai na") is a tag meaning "of course", not a no; after a comma or full stop it stays a no."""
     P = PACKS[lang]
-    toks = tokenize(text or "")
+    toks, pauses = _tokens(text or "")
     if any(toks[i:i + len(phrase)] == phrase for phrase in P.unsure for i in range(len(toks))):
         return "unclear"
+    if toks and toks[-1] in TAG_NA and len(toks) - 1 not in pauses and set(toks[:-1]) & P.yes:
+        toks = toks[:-1]
     toks = set(toks)
     if toks & P.no:
         return "no"

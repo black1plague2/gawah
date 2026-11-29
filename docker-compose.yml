@@ -5,6 +5,8 @@ services:
       - "8000:8000"
     environment:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_DAILY_STT_CALLS: ${SARVAM_DAILY_STT_CALLS:-}
+      SARVAM_DAILY_TTS_CHARS: ${SARVAM_DAILY_TTS_CHARS:-}
     volumes:
       - bolo-data:/data
     restart: unless-stopped

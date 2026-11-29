@@ -117,6 +117,19 @@ def test_confirm(text, answer):
     assert r.status_code == 200 and r.json() == {"answer": answer}
 
 
+# Audit PARSE-1: a final "na" after a yes is a tag ("haan na" = "yes, of course"), not a no.
+@pytest.mark.parametrize("text, answer", [
+    ("haan na", "yes"), ("sahi hai na", "yes"), ("theek hai na", "yes"), ("हाँ ना", "yes"), ("ठीक है ना।", "yes"),
+    ("na", "no"), ("nahi na", "no"), ("ना", "no"),
+    ("haan nahi na", "no"),   # another no-word before the tag still wins
+    ("na haan", "no"),        # only a final "na" is a tag
+    ("haan, na", "no"),       # a pause before it makes "na" an answer of its own
+    ("kya na", "no"),         # no yes-word before it: still a no
+])
+def test_confirm_tag_na(text, answer):
+    assert parser.confirm(text, "hi") == answer
+
+
 # PRD 4.2, every roman and Devanagari word, extracted from the PRD table.
 NUMBER_WORDS = [
     ("shunya", 0), ("zero", 0), ("शून्य", 0), ("ज़ीरो", 0), ("pachchis", 25), ("पच्चीस", 25),
@@ -245,10 +258,14 @@ def test_expect_ignored_when_two_numbers_left():
     ("batch ২৫", 25),       # another script's decimal digits
     ("batch 14c", 14),       # digit then letter
     ("batch ²", None),       # superscript: isdigit() but not a decimal, must not crash
-    ("batch 1" + "0" * 5000, None),  # over Python's int() digit limit, must not crash
+    ("batch 1" + "0" * 990, None),   # digit strings over 9 long are not numbers (the endpoint caps text at 1000)
 ])
 def test_digit_tokens(text, batch):
     assert post_parse(text)["fields"]["batch_no"] == batch
+
+
+def test_digits_over_int_limit_do_not_crash():  # over Python's 4300-digit int() limit, called directly
+    assert parser.parse("batch 1" + "0" * 5000, config.STATION)["fields"]["batch_no"] is None
 
 
 @pytest.mark.parametrize("text, batch", [
@@ -284,3 +301,102 @@ def test_out_of_range_batch_is_impossible():
     body = post_parse("batch 12345 oven 1 180 degree 2 reject")
     assert body["problems"] == [{"field": "batch_no", "value": 12345, "reason": "impossible"}]
     assert (body["status"], body["ask"]) == ("need_field", "batch_no")
+
+
+# Audit PARSE-2: a decimal point or a thousands comma must not split a number (every field is a whole number).
+@pytest.mark.parametrize("text, fields", [
+    ("batch 14 oven 2 180.5 degree 3 reject", F(14, "Oven 2", 180, 3)),     # decimal part is cut
+    ("batch 14 oven 2 180.25 degree 3 reject", F(14, "Oven 2", 180, 3)),    # all of it
+    ("batch 14 oven 2 १८०.५ डिग्री 3 reject", F(14, "Oven 2", 180, 3)),     # Devanagari digits too
+    ("batch 14 oven 2 180 degree 1,000 reject", F(14, "Oven 2", 180, 1000)),
+    ("batch 1,250 oven 2 180 degree 3 reject", F(1250, "Oven 2", 180, 3)),
+    ("batch 1,2500 oven 2 180 degree 3 reject", F(1, "Oven 2", 180, 3)),   # not a thousands group: the comma is a pause
+    ("batch 1,25 oven 2 180 degree 3 reject", F(1, "Oven 2", 180, 3)),
+    ("Batch 14. Oven 2, 180 degree, 3 reject.", F(14, "Oven 2", 180, 3)),  # a full stop before a space stays a pause
+])
+def test_decimal_and_thousands(text, fields):
+    assert post_parse(text)["fields"] == fields
+
+
+# Audit PARSE-3: a letter followed by a digit is split, as a digit followed by a letter already was.
+@pytest.mark.parametrize("text, fields", [
+    ("batch 14 oven2 180 degree 3 reject", F(14, "Oven 2", 180, 3)),
+    ("batch14 oven 2 180 degree 3 reject", F(14, "Oven 2", 180, 3)),
+    ("बैच 14 ओवन2 180 डिग्री 3 रिजेक्ट", F(14, "Oven 2", 180, 3)),
+])
+def test_letter_then_digit(text, fields):
+    body = post_parse(text)
+    assert (body["status"], body["fields"]) == ("complete", fields)
+
+
+# Audit PARSE-4: "none" answers to "Kitne reject hue?" mean 0.
+D = F(14, "Oven 2", 180, None)
+
+
+@pytest.mark.parametrize("text, rejects", [
+    ("ek bhi nahi", 0),     # "not even one"
+    ("koi nahi", 0),
+    ("nahi", 0),
+    ("ek bhi nahi hai", 0),
+    ("nahi teen", 3),       # another number is still the answer
+    ("do", 2),
+    ("ek", 1),              # "one" without a none-word is one
+    ("nahi, teen reject", 3),  # a reject count said with its keyword wins over the none-word
+])
+def test_none_answers_rejects(text, rejects):
+    body = post_parse(text, draft=D, expect="rejects")
+    assert (body["status"], body["fields"]["rejects"]) == ("complete", rejects)
+
+
+def test_none_answer_only_for_the_rejects_question():
+    body = post_parse("koi nahi", draft=F(14, "Oven 2", None, None), expect="temperature_c")
+    assert (body["status"], body["fields"]["temperature_c"], body["fields"]["rejects"]) == ("need_field", None, None)
+
+
+def test_none_answer_keeps_a_rejects_value_from_the_draft():
+    assert post_parse("koi nahi", draft=F(14, "Oven 2", 180, 5), expect="rejects")["fields"]["rejects"] == 5
+
+
+def test_none_answer_marathi():
+    body = parser.parse("काही नाही", config.STATION, draft=D, expect="rejects", lang="mr")
+    assert (body["status"], body["fields"]["rejects"]) == ("complete", 0)
+
+
+# B1's report: a number directly followed by a degree word is the temperature, never the machine's number, so
+# "batch 12, machine, 220 degree, 4 reject" asks for the machine and keeps 220. Checked on both stations' machine
+# words in every pack. MOULDING mirrors the Moulding Line in B1's server/stations.json.
+MOULDING = {
+    "id": "moulding-line", "name": "Moulding Line", "operator": "Imran",
+    "machines": [{"name": f"Machine {n}", "name_hi": f"मशीन {n}", "type": "machine", "number": n} for n in (1, 2, 3)],
+    "machine_aliases": {"machine": ["machine", "mashin", "masheen", "मशीन", "मशिन"]},
+    "limits": {"temperature_c": {"min": 200, "max": 240}, "rejects": {"max": 10}},
+}
+# (lang, batch, degree, reject, oven word, machine word): each pack's own keywords; Latin "machine" where the
+# pack's script is not Devanagari, since a station alias in another script would be refused as the wrong language.
+WORDS = [
+    ("hi", "batch", "degree", "reject", "oven", "machine"),
+    ("hi", "बैच", "डिग्री", "रिजेक्ट", "ओवन", "मशीन"),
+    ("mr", "बॅच", "अंश", "रिजेक्ट", "ओव्हन", "मशीन"),
+    ("gu", "બેચ", "ડિગ્રી", "રિજેક્ટ", "ઓવન", "machine"),
+    ("ta", "பேட்ச்", "டிகிரி", "ரிஜெக்ட்", "ஓவன்", "machine"),
+]
+
+
+@pytest.mark.parametrize("station", [config.STATION, MOULDING], ids=["oven", "machine"])
+@pytest.mark.parametrize("lang, batch, degree, reject, oven, machine", WORDS, ids=[f"{w[0]}-{w[1]}" for w in WORDS])
+@pytest.mark.parametrize("comma", [True, False], ids=["commas", "no-commas"])
+def test_number_before_degree_is_never_the_machine(station, lang, batch, degree, reject, oven, machine, comma):
+    word = oven if station is config.STATION else machine
+    sep = ", " if comma else " "
+    body = parser.parse(sep.join([f"{batch} 12", word, f"220 {degree}", f"4 {reject}"]), station, lang=lang)
+    assert (body["status"], body["ask"], body["suggest"], body["problems"]) == ("need_field", "machine", None, [])
+    assert body["fields"] == F(12, None, 220, 4)
+
+
+@pytest.mark.parametrize("text, station, fields", [
+    ("batch baarah, machine, do sau bees degree, chaar reject", MOULDING, F(12, None, 220, 4)),  # number words
+    ("batch 12 machine 2 220 degree 4 reject", MOULDING, F(12, "Machine 2", 220, 4)),  # a machine number before it still counts
+    ("batch 12 oven 2 180 degree 4 reject", config.STATION, F(12, "Oven 2", 180, 4)),
+])
+def test_machine_number_and_degree(text, station, fields):
+    assert parser.parse(text, station)["fields"] == fields
