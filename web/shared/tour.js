@@ -30,7 +30,7 @@ const STEPS = [
   { target: () => $("#log-body .log-row"), title: "The owner's log, in English",
     text: 'The newest row is at the top. Yours is batch 14. Tap it to see the words that were heard and its source, "Sample".' },
   { target: () => $("#shift"), next: "Finish", title: "The shift at a glance",
-    text: "Batches logged, out-of-limit values, rejects per oven, and how many logs were heard right the first time. The starting rows include batch 11 at 196 °C, flagged because the limit is 170 to 190 °C." },
+    text: "Batches logged, out-of-limit values, rejects per oven, and how many spoken logs were heard right first time. A fresh demo starts with batch 11 at 196 °C, flagged: the limit is 170 to 190 °C." },
 ];
 const END = [["Speak a batch yourself", "/operator"], ["See both screens", "/demo"], ["Back to the website", "/"]];
 
@@ -38,7 +38,7 @@ const sheet = document.createElement("aside");
 sheet.className = "tour card";
 sheet.setAttribute("role", "region");
 sheet.setAttribute("aria-label", "Guided tour");
-sheet.innerHTML = `<div class="tour-text" aria-live="polite">
+sheet.innerHTML = `<div class="tour-text" id="tour-text" aria-live="polite">
   <p class="note tour-count"></p><h2 class="title tour-title"></h2><p class="tour-body"></p>
   <p class="note tour-wait" hidden>Still waiting. Click the highlighted button, or end the tour and try the screen yourself.</p>
 </div><div class="tour-buttons"></div>`;
@@ -53,7 +53,13 @@ let timer;
 let settleUntil = 0; // the screen may still be filling in above the control just after it is shown
 const SETTLE_MS = 2000;
 
-const pad = () => { document.body.style.paddingBottom = `${sheet.offsetHeight + 2 * GAP}px`; };
+// The body padding lets the page scroll clear of the fixed sheet; the scroll padding keeps a control that gets
+// keyboard focus above the sheet instead of under it (WCAG 2.4.11).
+const pad = () => {
+  const px = `${sheet.offsetHeight + 2 * GAP}px`;
+  document.body.style.paddingBottom = px;
+  document.documentElement.style.scrollPaddingBottom = px;
+};
 const ro = new ResizeObserver(pad);
 ro.observe(sheet);
 
@@ -129,8 +135,15 @@ function stop() {
   ro.disconnect();
   document.removeEventListener("keydown", onKey);
   marked?.classList.remove("tour-target");
+  const hadFocus = sheet.contains(document.activeElement);
   sheet.remove();
   document.body.style.paddingBottom = "";
+  document.documentElement.style.scrollPaddingBottom = "";
+  if (hadFocus) { // the focused tour button is gone: keep keyboard focus in the page, not on the body
+    const main = $("main");
+    main.tabIndex = -1;
+    main.focus({ preventScroll: true });
+  }
   const url = new URL(location.href);
   url.searchParams.delete("tour");
   history.replaceState(history.state, "", url);
@@ -182,3 +195,6 @@ document.addEventListener("keydown", onKey);
 const onOperator = Boolean($("#mic"));
 if (onOperator && lastState && lastState !== "loading") setUp();
 show(onOperator ? 0 : 5); // steps 6 and 7 are on the dashboard
+// The live region is filled in the task that creates it, so a screen reader may skip the first step. The focused
+// Next button carries the step as its description; later steps are read out by the live region.
+buttons.firstElementChild.setAttribute("aria-describedby", "tour-text");
