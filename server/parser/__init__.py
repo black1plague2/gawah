@@ -48,6 +48,9 @@ EN_SKIP = words("number", "no", "and", "the", "is", "was")
 EN_YES = words("yes", "yeah", "ok", "okay")
 EN_NO = words("no")
 EN_UNSURE = ["no idea"]  # "I don't know" phrases that hold a no-word
+# Hindi tag "na" ("haan na" = "yes, of course"). ponytail: in code because packs have no key for it;
+# a pack key ("tags") is the upgrade when a second language needs one.
+TAG_NA = words("na", "ना")
 
 DEVA_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")  # other scripts' digits need no table: int() reads them
 PUNCT = re.compile(r"[°,.;:!?।|/\\()\[\]\"'’‘“”\-–—]")
@@ -370,11 +373,14 @@ def _say(status, fields, ask, suggest, station, prompts, P):
 def confirm(text, lang="hi"):
     """PRD 4.4: any no-word wins, then any yes-word, else unclear. An "I don't know" phrase
     ("pata nahi") is unclear whatever else was said: its no-word is not a no, and a row is neither
-    saved nor thrown away on an unsure answer."""
+    saved nor thrown away on an unsure answer. A final "na" right after a yes-word ("haan na",
+    "sahi hai na") is a tag meaning "of course", not a no; after a comma or full stop it stays a no."""
     P = PACKS[lang]
-    toks = tokenize(text or "")
+    toks, pauses = _tokens(text or "")
     if any(toks[i:i + len(phrase)] == phrase for phrase in P.unsure for i in range(len(toks))):
         return "unclear"
+    if toks and toks[-1] in TAG_NA and len(toks) - 1 not in pauses and set(toks[:-1]) & P.yes:
+        toks = toks[:-1]
     toks = set(toks)
     if toks & P.no:
         return "no"

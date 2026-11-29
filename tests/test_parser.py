@@ -117,6 +117,19 @@ def test_confirm(text, answer):
     assert r.status_code == 200 and r.json() == {"answer": answer}
 
 
+# Audit PARSE-1: a final "na" after a yes is a tag ("haan na" = "yes, of course"), not a no.
+@pytest.mark.parametrize("text, answer", [
+    ("haan na", "yes"), ("sahi hai na", "yes"), ("theek hai na", "yes"), ("हाँ ना", "yes"), ("ठीक है ना।", "yes"),
+    ("na", "no"), ("nahi na", "no"), ("ना", "no"),
+    ("haan nahi na", "no"),   # another no-word before the tag still wins
+    ("na haan", "no"),        # only a final "na" is a tag
+    ("haan, na", "no"),       # a pause before it makes "na" an answer of its own
+    ("kya na", "no"),         # no yes-word before it: still a no
+])
+def test_confirm_tag_na(text, answer):
+    assert parser.confirm(text, "hi") == answer
+
+
 # PRD 4.2, every roman and Devanagari word, extracted from the PRD table.
 NUMBER_WORDS = [
     ("shunya", 0), ("zero", 0), ("शून्य", 0), ("ज़ीरो", 0), ("pachchis", 25), ("पच्चीस", 25),
