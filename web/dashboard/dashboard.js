@@ -1,5 +1,5 @@
 // Owner dashboard: polls GET /api/rows every 2 seconds, draws new rows on at the top,
-// and computes the three counts from the rows it holds. No page reload.
+// and computes the three counts from today's rows it holds. No page reload, except after a server reset (poll()).
 import rough from "/vendor/rough.esm.js";
 import { sketchBox, drawOn, icon } from "/shared/sketch.js";
 
@@ -82,16 +82,21 @@ function decorate(rowEl) {
 
 function buildRow(row, write) {
   const w = write ? " write" : "";
+  // The box is one card (phone) or one table line; for assistive tech it is two rows, the eight values and the
+  // detail, both display: contents so their cells lay out in the box's own grid.
   const rowEl = el("div", "log-row");
   rowEl.id = `row-${row.id}`;
-  rowEl.setAttribute("role", "row");
+  rowEl.setAttribute("role", "none");
+  const line = el("div", "row-line");
+  line.setAttribute("role", "row");
+  rowEl.append(line);
   const cells = {};
   for (const [key, label] of COLUMNS) {
     const cell = el("div", `cell cell-${key}`);
     cell.setAttribute("role", "cell");
     cell.dataset.label = label;
     cells[key] = cell;
-    rowEl.append(cell);
+    line.append(cell);
   }
 
   const detailId = `detail-${row.id}`;
@@ -112,23 +117,26 @@ function buildRow(row, write) {
   if (row.rejects_over_limit) cells.status.append(el("span", `chip chip-warn${w}`, "Rejects high"));
   if (!row.temp_out_of_limit && !row.rejects_over_limit) cells.status.append(el("span", `v${w}`, "OK"));
 
-  const detail = el("div", "detail");
+  const detail = el("div", "row-line");
   detail.id = detailId;
   detail.hidden = true;
-  detail.setAttribute("role", "cell");
-  detail.setAttribute("aria-colspan", String(COLUMNS.length));
+  detail.setAttribute("role", "row");
+  const info = el("div", "detail");
+  info.setAttribute("role", "cell");
+  info.setAttribute("aria-colspan", String(COLUMNS.length));
+  detail.append(info);
   const heard = el("p");
   heard.append(el("span", "detail-k", "Heard: "), el("span", "detail-transcript", row.transcript || "No transcript"));
   const source = el("p");
   source.append(el("span", "detail-k", "Source: "), el("span", "detail-source", SOURCES[row.source] ?? row.source));
-  detail.append(heard, source);
+  info.append(heard, source);
   if (row.audio_url) {
     const audio = el("audio");
     audio.controls = true;
     audio.preload = "none";
     audio.src = row.audio_url;
     audio.setAttribute("aria-label", `Recording of batch ${row.batch_no}`);
-    detail.append(audio);
+    info.append(audio);
   }
   rowEl.append(detail);
 
@@ -140,11 +148,16 @@ function buildRow(row, write) {
   return rowEl;
 }
 
+// The banner says "today", and "Today's shift" counts the day in Asia/Kolkata on the server: count the same day.
+const istDay = (d) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
 function updateCounts(animate) {
+  const today = istDay(new Date());
+  const held = rows.filter((r) => istDay(new Date(r.created_at)) === today);
   const values = {
-    "count-all": rows.length,
-    "count-temp": rows.filter((r) => r.temp_out_of_limit).length,
-    "count-rejects": rows.filter((r) => r.rejects_over_limit).length,
+    "count-all": held.length,
+    "count-temp": held.filter((r) => r.temp_out_of_limit).length,
+    "count-rejects": held.filter((r) => r.rejects_over_limit).length,
   };
   for (const [id, value] of Object.entries(values)) {
     const n = $(id).querySelector(".count-n");
@@ -190,6 +203,9 @@ function take(newRows) {
   if (first) drawOn(document.querySelector("main"));
 }
 
+const RESET_EVERY = 10; // polls between checks for a server that restarted on an empty disk
+
+let polls = 0;
 async function poll() {
   try {
     const res = await fetch(`/api/rows?after_id=${maxId}&limit=200`, { cache: "no-store" });
@@ -197,6 +213,11 @@ async function poll() {
     const data = await res.json();
     $("offline").hidden = true;
     take(data.rows);
+    // A reset server numbers rows from 1 again, so after_id=maxId would hide every new row: start over.
+    if (++polls % RESET_EVERY === 0 && maxId) {
+      const top = await fetch("/api/rows?limit=1", { cache: "no-store" });
+      if (top.ok && ((await top.json()).rows[0]?.id ?? 0) < maxId) location.reload();
+    }
   } catch {
     $("offline").hidden = false;
   }
