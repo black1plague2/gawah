@@ -1,0 +1,20 @@
+/* Guided tour hint sheet and pointer ring. Loaded by tour.js only. Colours from tokens.css only. */
+.tour.card {
+  position: fixed; z-index: 10;
+  left: 12px; right: 20px; bottom: 16px; /* room on the right and below for the drawn shadow */
+  display: grid; gap: 12px;
+}
+.tour-text { display: grid; gap: 4px; }
+.tour-title { font-size: var(--fs-body); line-height: 1.2; }
+.tour-body { font-size: var(--fs-note); }
+.tour-wait { color: var(--red-pen-ink); }
+.tour-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.tour-buttons .btn { text-decoration: none; color: var(--ink); font-size: var(--fs-note); } /* keeps the 48 px minimum height from base.css */
+.tour [hidden] { display: none; }
+
+@media (min-width: 900px) {
+  .tour.card { left: auto; right: 32px; bottom: 28px; width: 440px; }
+}
+
+/* The control the step points at: the same yellow marker ring and ink outline as the focus ring. */
+.tour-target { outline: 2px solid var(--ink); outline-offset: 4px; box-shadow: 0 0 0 8px var(--yellow); border-radius: var(--radius); }

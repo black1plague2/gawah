@@ -20,7 +20,7 @@ def test_config_without_key(monkeypatch):
 
 
 def test_pages_and_assets():
-    for path in ("/", "/dashboard", "/demo", "/shared/tokens.css", "/shared/base.css",
+    for path in ("/operator", "/dashboard", "/demo", "/shared/tokens.css", "/shared/base.css",
                  "/shared/sketch.js", "/vendor/rough.esm.js", "/samples/s1.m4a"):
         assert client.get(path).status_code == 200, path
 
