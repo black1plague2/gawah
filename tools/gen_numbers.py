@@ -6,6 +6,11 @@ Development-time only: the server reads the committed tables and never runs this
     python tools/gen_numbers.py mr              # one language
     python tools/gen_numbers.py ta --sets spellout-numbering spellout-cardinal   # merge two rule sets
 
+The rule sets of each language are in SETS (default: `spellout-cardinal`), so a plain run rewrites every
+table exactly as committed. Tamil merges two sets: `spellout-numbering` has the counting forms (ஒன்று for
+1) and `spellout-cardinal` the forms said before a noun (ஒரு for 1, பதினொரு for 11); an operator may say
+either, so one value can have several phrases in that table.
+
 Output: server/lang/numbers_<code>.json. Never edit that file by hand; spoken forms that CLDR does
 not have go in the language pack's `numbers.colloquial` list.
 
@@ -29,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CLDR = ROOT / "tools" / "cldr" / "release-49"
 OUT = ROOT / "server" / "lang"
 LIMIT = 1000
+SETS = {"ta": ["spellout-numbering", "spellout-cardinal"]}  # every other language: spellout-cardinal
 SYNTAX = set("<>[]=%|")
 PART = re.compile(r"<<|>>|<(%%?[\w-]+)<|>(%%?[\w-]+)>|=(%%?[\w-]+)=")
 BRACKET = re.compile(r"\[([^\]|]*)(?:\|([^\]]*))?\]")
@@ -105,13 +111,13 @@ def write(code, set_names):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("codes", nargs="*", help="language codes; default: every file in tools/cldr/release-49")
-    ap.add_argument("--sets", nargs="+", default=["spellout-cardinal"], help="rule sets to expand and merge")
+    ap.add_argument("--sets", nargs="+", help="rule sets to expand and merge; default: SETS, else spellout-cardinal")
     args = ap.parse_args(argv)
     codes = args.codes or sorted(p.stem for p in CLDR.glob("*.xml"))
     if not codes:
         sys.exit(f"no CLDR files in {CLDR}")
     for code in codes:
-        write(code, args.sets)
+        write(code, args.sets or SETS.get(code, ["spellout-cardinal"]))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,75 @@
+{
+  "code": "ta",
+  "locale": "ta-IN",
+  "name": "தமிழ்",
+  "name_en": "Tamil",
+  "status": "beta",
+  "notes": "Written on 29 Nov 2026 without a native speaker, from the language research of 27 Nov 2026. Every keyword, yes and no word, prompt, read-back, label and sample sentence here still needs a Tamil speaker's check, and no spelling has been compared with real recogniser output yet. The number words in numbers_ta.json come from Unicode CLDR 49 (the counting forms and the forms said before a noun, merged). Spoken Tamil numbers differ most from the written ones: the colloquial list below holds the spoken forms the research names, each marked as not confirmed, and any other spoken compound (for example எம்பத்தி அஞ்சு for 85) is not understood yet. Digits are the dependable case. Keep status at beta until the gate in the research plan (A4) is met.",
+  "script": {"name": "Tamil", "first": "0B80", "last": "0BFF"},
+  "keywords": {
+    "batch": ["பேட்ச்"],
+    "degree": ["டிகிரி"],
+    "temperature": ["டெம்பரேச்சர்", "வெப்பநிலை"],
+    "reject": ["ரிஜெக்ட்", "ரிஜெக்ட்டு"],
+    "none": ["இல்லை", "இல்ல"],
+    "any": [],
+    "skip": ["நம்பர்", "எண்", "மற்றும்", "இல்", "ஆக", "ஆனது"]
+  },
+  "machines": {"oven": {"name": "ஓவன்", "aliases": ["ஓவன்", "அவன்"]}},
+  "yes": ["ஆமா", "ஆமாம்", "சரி"],
+  "no": ["இல்லை", "இல்ல", "வேண்டாம்", "தப்பு", "தவறு"],
+  "unsure": ["எனக்கு தெரியாது", "எனக்கு தெரியல", "தெரியல இல்ல"],
+  "numbers": {
+    "table": "numbers_ta.json",
+    "words": {},
+    "hundred": [],
+    "thousand": ["ஆயிரம்"],
+    "half_hundred": {},
+    "colloquial": [
+      {"phrase": "ஒண்ணு", "value": 1, "confirmed_by": null},
+      {"phrase": "ரெண்டு", "value": 2, "confirmed_by": null},
+      {"phrase": "மூணு", "value": 3, "confirmed_by": null},
+      {"phrase": "நாலு", "value": 4, "confirmed_by": null},
+      {"phrase": "அஞ்சு", "value": 5, "confirmed_by": null},
+      {"phrase": "ஒம்பது", "value": 9, "confirmed_by": null},
+      {"phrase": "அம்பது", "value": 50, "confirmed_by": null},
+      {"phrase": "எம்பது", "value": 80, "confirmed_by": null},
+      {"phrase": "நூத்தி எம்பது", "value": 180, "confirmed_by": null},
+      {"phrase": "நூற்றெண்பது", "value": 180, "confirmed_by": null},
+      {"phrase": "இருபத்திரண்டு", "value": 22, "confirmed_by": null},
+      {"phrase": "எண்ணூறு", "value": 800, "confirmed_by": null},
+      {"phrase": "பூஜ்ஜியம்", "value": 0, "confirmed_by": null},
+      {"phrase": "சைபர்", "value": 0, "confirmed_by": null}
+    ]
+  },
+  "or": {"text": " அல்லது ", "roman": " alladhu "},
+  "prompts": {
+    "ask_batch_no": {"text": "பேட்ச் நம்பர் என்ன?", "roman": "Batch number enna?"},
+    "ask_machine": {"text": "எந்த மெஷின்? {machines_local}?", "roman": "Endha machine? {machines}?"},
+    "ask_temperature_c": {"text": "டெம்பரேச்சர் எவ்வளவு?", "roman": "Temperature evvalavu?"},
+    "ask_rejects": {"text": "எத்தனை ரிஜெக்ட்?", "roman": "Ethanai reject?"},
+    "confirm_machine": {"text": "{machine_local} என்று சொன்னீர்களா? ஆமா அல்லது இல்லை?", "roman": "{machine} endru sonneergala? Aama alladhu illai?"},
+    "no_speech": {"text": "சத்தம் கேட்கவில்லை, மறுபடியும் சொல்லுங்கள்", "roman": "Saththam ketkavillai, marupadiyum sollungal"},
+    "not_understood": {"text": "புரியவில்லை, மறுபடியும் சொல்லுங்கள்", "roman": "Puriyavillai, marupadiyum sollungal"},
+    "unclear_confirm": {"text": "சரியா? ஆமா அல்லது இல்லை என்று சொல்லுங்கள்", "roman": "Sariya? Aama alladhu illai endru sollungal"},
+    "retry": {"text": "மறுபடியும் சொல்லுங்கள்", "roman": "Marupadiyum sollungal"},
+    "saved": {"text": "சேவ் ஆகிவிட்டது", "roman": "Save aagivittadhu"},
+    "readback": {"text": "பேட்ச் {batch_no}, {machine_local}, {temperature_c} டிகிரி, {rejects} ரிஜெக்ட். சரியா?", "roman": "Batch {batch_no}, {machine}, {temperature_c} degree, {rejects} reject. Sariya?"},
+    "wrong_language": {"text": "மொழி வேறாகத் தெரிகிறது. மேலே உங்கள் மொழியைத் தேர்ந்தெடுங்கள்", "roman": "Mozhi veraagath therigiradhu. Mele ungal mozhiyai thernthedungal"}
+  },
+  "labels": {
+    "mic": "அழுத்திப் பேசுங்கள்",
+    "mic_unavailable": "இந்த பிரவுசரில் மைக் வேலை செய்யாது",
+    "yes": "ஆமா",
+    "no": "இல்லை",
+    "temp_limit": "லிமிட் {min} முதல் {max} வரை, இது வெளியே. சேவ் ஆகும், முதலாளிக்குத் தெரியும்.",
+    "rejects_limit": "லிமிட் {max}, இது அதிகம். சேவ் ஆகும், முதலாளிக்குத் தெரியும்.",
+    "example": "பேட்ச் பதினான்கு, ஓவன் இரண்டு, நூற்று எண்பது டிகிரி, மூன்று ரிஜெக்ட்"
+  },
+  "samples": [
+    {"id": "ta1", "label": "Tamil: normal batch", "when": "idle",
+     "text": "பேட்ச் பதினான்கு, ஓவன் இரண்டு, நூற்று எண்பது டிகிரி, மூன்று ரிஜெக்ட்", "audio_url": null},
+    {"id": "ta2", "label": "Tamil and English: temperature too high", "when": "idle",
+     "text": "batch fifteen, oven ஒன்று, இருநூற்று பத்து degree, இரண்டு reject", "audio_url": null}
+  ]
+}

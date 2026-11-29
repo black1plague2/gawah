@@ -1,6 +1,24 @@
 /* Operator screen layout. Colours, fonts and sizes come from tokens.css and base.css by name only. */
 [hidden] { display: none !important; }
 
+/* Gujarati and Tamil letters, which Kalam does not draw: Baloo Bhai 2 (Fontsource 5.3.0, OFL, variable 400
+   to 800) and Kavivanar (Fontsource 5.3.0, OFL, 400 only). Each unicode-range is its own script's block only,
+   so digits and Latin letters stay in Kalam and Patrick Hand. The screen marks only the language buttons with
+   `lang`, so the faces join the stacks of the whole page rather than :lang(gu) and :lang(ta) rules alone; a
+   stack reaches them only for the letters the faces before them lack. */
+@font-face { font-family: "Baloo Bhai 2"; font-weight: 400 800; font-display: swap;
+  src: url("../shared/fonts/baloo-bhai-2-gujarati-wght-normal.woff2") format("woff2");
+  unicode-range: U+0A80-0AFF, U+200C-200D, U+25CC; }
+/* Kavivanar has one weight. Declaring it for 400 to 700 draws bold Tamil with the regular letters instead of
+   a browser-made fake bold (font-synthesis cannot be set for one face only). */
+@font-face { font-family: "Kavivanar"; font-weight: 400 700; font-display: swap;
+  src: url("../shared/fonts/kavivanar-tamil-400-normal.woff2") format("woff2");
+  unicode-range: U+0B82-0BFA, U+200C-200D, U+25CC; }
+body {
+  --font-hand: "Kalam", "Baloo Bhai 2", "Kavivanar", "Patrick Hand", cursive;
+  --font-note: "Patrick Hand", "Kalam", "Baloo Bhai 2", "Kavivanar", cursive;
+}
+
 .station { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; display: grid; gap: 28px; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }

@@ -67,9 +67,9 @@ def test_audio_comes_back_as_wav(sarvam):
 
 def test_a_language_without_a_chosen_voice_uses_the_model_default(sarvam):
     sent = sarvam(speaks)
-    assert say("ஒன்று", language="ta-IN").status_code == 200
+    assert say("এক", language="bn-IN").status_code == 200  # Bengali: no voice chosen yet
     body = json.loads(sent[0].content)
-    assert body["language_code"] == "ta-IN" and "speaker" not in body
+    assert body["language_code"] == "bn-IN" and "speaker" not in body
 
 
 def test_identical_requests_are_billed_once(sarvam):

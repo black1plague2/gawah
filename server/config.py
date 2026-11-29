@@ -42,10 +42,11 @@ def _load_lang(path: Path):
 
 
 DEFAULT_LANG = "hi"
-# Language packs by code, the default first: this is the order of the buttons on the operator screen.
+# Order of the buttons on the operator screen: the default first. A pack not listed here comes after, by code.
+LANG_ORDER = [DEFAULT_LANG, "mr", "gu", "ta"]
 LANGS = {pack["code"]: pack for pack in sorted(
     (_load_lang(p) for p in (SERVER_DIR / "lang").glob("*.json") if not p.name.startswith("numbers_")),
-    key=lambda pack: (pack["code"] != DEFAULT_LANG, pack["code"]))}
+    key=lambda pack: (LANG_ORDER.index(pack["code"]) if pack["code"] in LANG_ORDER else len(LANG_ORDER), pack["code"]))}
 
 
 def get_station(station_id: str):
