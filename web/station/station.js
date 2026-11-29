@@ -125,6 +125,16 @@ function buildLangs() {
   }
 }
 
+// Plain links to the other stations. A tester keeps the tester panel open on the next station.
+function buildStations(stations, tester) {
+  for (const s of stations) {
+    if (s.id === station.id) continue;
+    const a = el("a", "note", `Switch to ${s.name}`);
+    a.href = `/operator?station=${encodeURIComponent(s.id)}${tester ? "&tester=1" : ""}`;
+    $("stations").append(a);
+  }
+}
+
 function buildSamples(samples) {
   for (const s of samples) {
     const b = el("button", "btn sample");
@@ -296,7 +306,8 @@ function showError(err) {
 
 // ---------- transcript ----------
 function showExample() {
-  $("transcript").replaceChildren(el("span", "note", `Example: ${lang.labels.example}`));
+  // A station with its own example (a Hindi sentence) shows it in every language: the pack's example names the oven.
+  $("transcript").replaceChildren(el("span", "note", `Example: ${station.example ?? lang.labels.example}`));
 }
 
 // A new utterance from any source: leave the saved screen at once, stop the read-back voice, and
@@ -705,7 +716,9 @@ async function init() {
     showError(err);
     return;
   }
-  station = config.station;
+  const params = new URLSearchParams(location.search);
+  // ?station=<id> picks a station; no id, or an unknown one, gives the default (the Oven Line).
+  station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
   languages = config.languages;
   let saved = null;
   try {
@@ -724,13 +737,15 @@ async function init() {
   $("mic-disc").append(icon("mic"));
   buildEngine(config);
   buildLangs();
-  buildSamples([...config.samples, ...languages.flatMap((l) => l.samples)]);
+  buildStations(config.stations, params.has("tester"));
+  // A station's own samples replace the oven ones; they carry no `lang`, so they show with Hindi only.
+  buildSamples(station.samples ?? [...config.samples, ...languages.flatMap((l) => l.samples)]);
   sketchBox($("tester-card"));
   sketchBox($("typed-wrap"), { shadow: false });
   sketchBox($("send"), { shadow: false });
   sketchBox($("yes"), { fill: "yellow" });
   sketchBox($("no"));
-  $("tester").open = matchMedia("(min-width: 900px)").matches || new URLSearchParams(location.search).has("tester");
+  $("tester").open = matchMedia("(min-width: 900px)").matches || params.has("tester");
   renderLang();
   renderMic();
   wireMic();
