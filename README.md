@@ -7,6 +7,7 @@ Bolo Line is a voice logbook for small factory floors. A line operator holds one
 Built for the Scaler x Wispr Flow hackathon "India Runs on Voice", Round 2. Theme: Livelihoods and small business.
 
 - Live link: https://bolo-line.onrender.com/demo
+- Website and guided tour: https://bolo-line.onrender.com
 - Demo video: [YouTube link to add]
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -24,13 +25,16 @@ Then open **http://localhost:8000/demo**. It shows the operator's phone on the l
 
 | Address | Screen |
 |---|---|
-| http://localhost:8000/ | The operator's phone |
+| http://localhost:8000/ | The product website, with a guided tour |
+| http://localhost:8000/operator | The operator's phone |
 | http://localhost:8000/dashboard | The owner's dashboard |
 | http://localhost:8000/audit | The day's production record, ready to print |
 
 If `docker compose up` stops with `ports are not available` and `bind: address already in use`, another program is using port 8000. Stop that program, or change the left number of `"8000:8000"` in `docker-compose.yml` (for example to `"8001:8000"`) and open that port instead.
 
 To start again with the five starting rows: `docker compose down -v`, then `docker compose up`.
+
+**The website.** `http://localhost:8000/` is the product website. Its first button starts a guided tour of the real app; `/try` lists every way to try it.
 
 ## Try it in one minute, with no Hindi and no microphone
 
