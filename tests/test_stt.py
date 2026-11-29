@@ -76,7 +76,7 @@ def test_transcript_is_returned_and_the_clip_is_stored(sarvam):
     assert req.headers["api-subscription-key"] == "test-key-not-real"
     assert form_fields(req) == {
         "model": "saaras:v4", "mode": "transcribe", "language_code": "hi-IN",
-        "keyterms": '["batch", "reject", "degree", "oven", "Oven 1", "Oven 2"]',
+        "keyterms": '["batch", "reject", "degree", "oven", "Oven 1", "Oven 2", "machine", "Machine 1", "Machine 2", "Machine 3"]',
     }
     assert CLIP in req.content and b"audio/mp4" in req.content
 

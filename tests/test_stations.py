@@ -57,6 +57,12 @@ def test_machine_words_do_not_leak_between_stations(station_id, text):
     assert (body["status"], body["ask"]) == ("need_field", "machine")
 
 
+def test_sarvam_key_terms_cover_every_station():
+    from server import stt_sarvam
+    assert {"oven", "Oven 1", "Oven 2", "machine", "Machine 1", "Machine 2", "Machine 3"} <= set(stt_sarvam.KEYTERMS)
+    assert len(stt_sarvam.KEYTERMS) <= 50  # Sarvam's documented maximum
+
+
 def test_rows_check_the_machine_against_their_own_station():
     row = {"batch_no": 12, "temperature_c": 220, "rejects": 4, "transcript": "t", "source": "typed"}
     r = client.post("/api/rows", json={**row, "station_id": "moulding-line", "machine": "Machine 3"})

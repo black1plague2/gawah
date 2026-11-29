@@ -23,8 +23,8 @@ BASE_URL = "https://api.sarvam.ai"
 MODEL = "saaras:v4"
 MODE = "transcribe"
 # The words every record uses: field keywords, machine types and names ("Oven 2").
-KEYTERMS = ["batch", "reject", "degree"] + sorted({m["type"] for m in config.STATION["machines"]}) + [
-    m["name"] for m in config.STATION["machines"]]
+KEYTERMS = list(dict.fromkeys(["batch", "reject", "degree"] + [t for s in config.STATIONS.values() for t in (
+    [m["type"] for m in s["machines"]] + [m["name"] for m in s["machines"]])]))  # station by station, the default first
 TIMEOUT_S = 30
 # Tests swap in httpx.MockTransport here; None means the real network.
 TRANSPORT = None
