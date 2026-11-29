@@ -301,3 +301,62 @@ def test_out_of_range_batch_is_impossible():
     body = post_parse("batch 12345 oven 1 180 degree 2 reject")
     assert body["problems"] == [{"field": "batch_no", "value": 12345, "reason": "impossible"}]
     assert (body["status"], body["ask"]) == ("need_field", "batch_no")
+
+
+# Audit PARSE-2: a decimal point or a thousands comma must not split a number (every field is a whole number).
+@pytest.mark.parametrize("text, fields", [
+    ("batch 14 oven 2 180.5 degree 3 reject", F(14, "Oven 2", 180, 3)),     # decimal part is cut
+    ("batch 14 oven 2 180.25 degree 3 reject", F(14, "Oven 2", 180, 3)),    # all of it
+    ("batch 14 oven 2 १८०.५ डिग्री 3 reject", F(14, "Oven 2", 180, 3)),     # Devanagari digits too
+    ("batch 14 oven 2 180 degree 1,000 reject", F(14, "Oven 2", 180, 1000)),
+    ("batch 1,250 oven 2 180 degree 3 reject", F(1250, "Oven 2", 180, 3)),
+    ("batch 1,2500 oven 2 180 degree 3 reject", F(1, "Oven 2", 180, 3)),   # not a thousands group: the comma is a pause
+    ("batch 1,25 oven 2 180 degree 3 reject", F(1, "Oven 2", 180, 3)),
+    ("Batch 14. Oven 2, 180 degree, 3 reject.", F(14, "Oven 2", 180, 3)),  # a full stop before a space stays a pause
+])
+def test_decimal_and_thousands(text, fields):
+    assert post_parse(text)["fields"] == fields
+
+
+# Audit PARSE-3: a letter followed by a digit is split, as a digit followed by a letter already was.
+@pytest.mark.parametrize("text, fields", [
+    ("batch 14 oven2 180 degree 3 reject", F(14, "Oven 2", 180, 3)),
+    ("batch14 oven 2 180 degree 3 reject", F(14, "Oven 2", 180, 3)),
+    ("बैच 14 ओवन2 180 डिग्री 3 रिजेक्ट", F(14, "Oven 2", 180, 3)),
+])
+def test_letter_then_digit(text, fields):
+    body = post_parse(text)
+    assert (body["status"], body["fields"]) == ("complete", fields)
+
+
+# Audit PARSE-4: "none" answers to "Kitne reject hue?" mean 0.
+D = F(14, "Oven 2", 180, None)
+
+
+@pytest.mark.parametrize("text, rejects", [
+    ("ek bhi nahi", 0),     # "not even one"
+    ("koi nahi", 0),
+    ("nahi", 0),
+    ("ek bhi nahi hai", 0),
+    ("nahi teen", 3),       # another number is still the answer
+    ("do", 2),
+    ("ek", 1),              # "one" without a none-word is one
+    ("nahi, teen reject", 3),  # a reject count said with its keyword wins over the none-word
+])
+def test_none_answers_rejects(text, rejects):
+    body = post_parse(text, draft=D, expect="rejects")
+    assert (body["status"], body["fields"]["rejects"]) == ("complete", rejects)
+
+
+def test_none_answer_only_for_the_rejects_question():
+    body = post_parse("koi nahi", draft=F(14, "Oven 2", None, None), expect="temperature_c")
+    assert (body["status"], body["fields"]["temperature_c"], body["fields"]["rejects"]) == ("need_field", None, None)
+
+
+def test_none_answer_keeps_a_rejects_value_from_the_draft():
+    assert post_parse("koi nahi", draft=F(14, "Oven 2", 180, 5), expect="rejects")["fields"]["rejects"] == 5
+
+
+def test_none_answer_marathi():
+    body = parser.parse("काही नाही", config.STATION, draft=D, expect="rejects", lang="mr")
+    assert (body["status"], body["fields"]["rejects"]) == ("complete", 0)
