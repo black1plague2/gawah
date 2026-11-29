@@ -258,10 +258,14 @@ def test_expect_ignored_when_two_numbers_left():
     ("batch ২৫", 25),       # another script's decimal digits
     ("batch 14c", 14),       # digit then letter
     ("batch ²", None),       # superscript: isdigit() but not a decimal, must not crash
-    ("batch 1" + "0" * 5000, None),  # over Python's int() digit limit, must not crash
+    ("batch 1" + "0" * 990, None),   # digit strings over 9 long are not numbers (the endpoint caps text at 1000)
 ])
 def test_digit_tokens(text, batch):
     assert post_parse(text)["fields"]["batch_no"] == batch
+
+
+def test_digits_over_int_limit_do_not_crash():  # over Python's 4300-digit int() limit, called directly
+    assert parser.parse("batch 1" + "0" * 5000, config.STATION)["fields"]["batch_no"] is None
 
 
 @pytest.mark.parametrize("text, batch", [

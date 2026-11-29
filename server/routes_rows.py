@@ -1,5 +1,5 @@
 """POST and GET /api/rows (PRD 3.4), stored in SQLite through server/db.py."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
 from . import config, db
@@ -30,5 +30,5 @@ def add_row(data: RowIn):
 
 
 @router.get("/api/rows", response_model=RowsResponse)
-def list_rows(after_id: int = 0, limit: int = 200):
+def list_rows(after_id: int = 0, limit: int = Query(200, ge=1, le=200)):  # audit SEC-1: -1 returned every row
     return {"rows": db.list_rows(after_id, limit), "server_time": db.iso(db.now())}

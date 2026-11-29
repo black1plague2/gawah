@@ -3,6 +3,10 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, StringConstraints
 
+# Audit SEC-1 and ROB-4: what anyone can send is bounded in size, and audio_url can only name a clip this app serves.
+Text = Annotated[str, StringConstraints(max_length=1000)]
+AudioUrl = Annotated[str, StringConstraints(pattern=r"^/(audio|samples)/[a-z0-9]{1,64}\.(webm|ogg|m4a|aac|mp3|wav)$")]
+
 FieldName = Literal["batch_no", "machine", "temperature_c", "rejects"]
 Source = Literal["mic_browser", "mic_sarvam", "sample", "typed", "seed"]
 
@@ -44,7 +48,7 @@ class Suggest(BaseModel):
 
 class ParseRequest(BaseModel):
     station_id: str
-    text: str = ""
+    text: Text = ""
     draft: Optional[Fields] = None
     expect: Optional[FieldName] = None
     lang: str = "hi"  # a language pack code from /api/config `languages`
@@ -62,7 +66,7 @@ class ParseResponse(BaseModel):
 
 
 class ConfirmRequest(BaseModel):
-    text: str = ""
+    text: Text = ""
     lang: str = "hi"
 
 
@@ -76,9 +80,9 @@ class RowIn(BaseModel):
     machine: str
     temperature_c: int
     rejects: int
-    transcript: str = ""
+    transcript: Text = ""
     source: Source
-    audio_url: Optional[str] = None
+    audio_url: Optional[AudioUrl] = None  # /audio/<uuid hex>.<ext> from POST /api/stt, or a /samples/<id>.m4a clip
 
 
 class Row(BaseModel):
