@@ -221,3 +221,11 @@ def test_dont_know_without_lang_is_unclear():
 @pytest.mark.parametrize("pack", PACKS, ids=IDS)
 def test_every_unsure_phrase_of_a_pack_is_unclear(pack):
     assert [p for p in pack["unsure"] if parser.confirm(f"hmm {p} hmm", pack["code"]) != "unclear"] == []
+
+
+def test_every_pack_has_its_own_sarvam_voice():
+    # Voice ids read from docs.sarvam.ai text-to-speech/voices on 29 Nov 2026 (bulbul:v4-flash).
+    from server import tts_sarvam
+    assert {p["locale"]: tts_sarvam.SPEAKERS.get(p["locale"]) for p in PACKS} == {
+        "hi-IN": "aparna_hi_customer", "mr-IN": "ishita_mr_conversational", "gu-IN": "pooja_gu_customer",
+        "ta-IN": "gokul_ta_narration"}
