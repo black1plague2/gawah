@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bolo Line · Operator</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/station/station.css">
@@ -13,6 +14,8 @@
     <header class="top">
       <h1 class="banner" id="station-name">Oven Line</h1>
       <p class="note" id="operator"></p>
+      <a class="note" id="home-link" href="/" target="_top">Bolo Line home</a>
+      <script>if (self !== top) document.getElementById("home-link").hidden = true; /* inside /demo: no way out of the frame */</script>
       <div class="langs" id="langs" role="group" aria-label="Language"></div>
     </header>
 
@@ -70,5 +73,6 @@
     </aside>
   </main>
   <script type="module" src="/station/station.js"></script>
+  <script type="module">if (new URLSearchParams(location.search).has("tour")) import("/shared/tour.js");</script>
 </body>
 </html>
