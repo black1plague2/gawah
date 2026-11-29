@@ -113,7 +113,7 @@ https://bolo-line.onrender.com/demo runs the same code with a Sarvam key set.
 - **Follow-up questions.** A missing value is asked for by itself. An unknown machine gets the closest match offered ("Oven 2 bola?").
 - **Impossible against out-of-limit.** A temperature outside 0 to 400 °C or more than 1000 rejects is treated as misheard and asked again. A value that is possible but outside the station's limits (170 to 190 °C, at most 5 rejects) is saved and flagged for the owner.
 - **Owner's dashboard.** New rows appear within about 2 seconds, with out-of-limit values marked.
-- **Heard right first time.** The dashboard counts how many attempts were saved from one sentence and one "haan", in total and per speech engine. The count is shown beside the percentage.
+- **Heard right first time (speech only).** The dashboard counts how many spoken attempts, through the browser's speech or Sarvam, were saved from one sentence and one "haan". Sample clicks and typed lines are left out of that figure; the line under it lists every engine, samples and typed lines included. The count is shown beside the percentage.
 - **Today's shift.** Batches logged, time of the last log, the out-of-limit list, rejects per oven.
 - **Record export.** Today's rows as a CSV file, and a printable production record with lines for a supervisor's signature. This is a record export, not a compliance tool.
 - **Falls back by itself.** When Sarvam fails, is slow or hits its daily limit, speech goes to the browser and the voice to the browser's voice, and the operator keeps the screen.
@@ -153,7 +153,7 @@ The tests need no key and no network: the Sarvam routes are tested against a sta
 
 ## What is not proven yet
 
-- Accuracy on a real factory floor. The first-try figure exists so a pilot can measure it.
+- Accuracy on a real factory floor. The speech-only first-try figure exists so a pilot can measure it.
 - Sarvam on real voices. [docs/measurements.md](docs/measurements.md) records all four values right for 5 of 5 sample clips and for 10 of 10 repeats, with replies in 0.66 to 1.51 s. The clips are a computer voice and are the same clips the settings were chosen on, so that is a settings check, not accuracy for real speech.
 - Noise, accents and more than one station on a real floor.
 

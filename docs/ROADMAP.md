@@ -27,7 +27,7 @@ This page lists what is built, what we plan to build next, how hard each item is
 
 | Feature | What the user gets | Cost a month | How it can fail, and the answer |
 |---|---|---|---|
-| First-try accuracy figure | The share of logs saved from one sentence and one "haan", with the count beside it. The dashboard shows it in total and by speech engine; `/api/stats` also gives it by language | Rs 0 | Misleading on small counts: the count is shown beside the figure |
+| First-try accuracy figure | "Heard right first time (speech only)": the share of spoken logs, through the browser's speech or Sarvam, saved from one sentence and one "haan", with the count beside it. Sample clicks and typed lines are left out of it; the line under it lists every engine. `/api/stats` gives the counts for every engine and by language | Rs 0 | Misleading on small counts: the count is shown beside the figure |
 | Record export | A CSV download and a print view of the day's log, for the factory's production and quality records | Rs 0 | Wrong time zone or missing rows: tested against a known set of rows, cell by cell |
 | End-of-shift summary | One card: batches logged, out-of-limit values, rejects per machine, time of the last log | Rs 0 | Wrong day boundary: a day is the India-time calendar day, tested on both sides of midnight IST |
 
