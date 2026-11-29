@@ -10,7 +10,7 @@ Built for the Scaler x Wispr Flow hackathon "India Runs on Voice", Round 2. Them
 
 - Live link: https://bolo-line.onrender.com/demo
 - Website and guided tour: https://bolo-line.onrender.com
-- Demo video: [YouTube link to add]
+- Demo video: https://youtu.be/7SBUBGKPK2I
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 ## Start it
