@@ -1,4 +1,6 @@
 """A second station from settings (the Moulding Line), through the HTTP API. The Oven Line stays the default."""
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -55,6 +57,12 @@ def test_machine_words_do_not_leak_between_stations(station_id, text):
     body = parse(station_id, text)
     assert body["fields"]["machine"] is None
     assert (body["status"], body["ask"]) == ("need_field", "machine")
+
+
+def test_typed_field_stops_at_the_server_text_limit():
+    # The server refuses text over 1000 characters; the operator's "Type instead" field stops there first.
+    html = client.get("/operator").text
+    assert re.search(r'<input id="typed"[^>]*\smaxlength="1000"[\s>]', html)
 
 
 def test_sarvam_key_terms_cover_every_station():
