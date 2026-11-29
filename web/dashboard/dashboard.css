@@ -25,6 +25,7 @@
   padding: 14px 16px; cursor: pointer;
 }
 .cell { min-width: 0; overflow-wrap: anywhere; }
+.row-line { display: contents; } /* the a11y rows; their cells are the box's grid items */
 .cell::before { content: attr(data-label); display: block; color: var(--notes); font-size: var(--fs-note); }
 .cell-batch { order: 1; } .cell-time { order: 2; } .cell-machine { order: 3; } .cell-temp { order: 4; }
 .cell-rejects { order: 5; } .cell-operator { order: 6; } .cell-station { order: 7; }
@@ -38,7 +39,7 @@
 .num.warn { color: var(--amber-ink); }
 .row-open {
   padding: 0; border: 0; background: none; cursor: pointer;
-  text-decoration: underline dashed var(--marker-3); text-decoration-thickness: 1px; text-underline-offset: 5px;
+  text-decoration: underline dashed var(--notes); text-decoration-thickness: 1px; text-underline-offset: 5px; /* its only button cue: 3:1 */
 }
 .cell-status { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
 .cell-status::before { flex-basis: 100%; }

@@ -6,6 +6,7 @@ import { sketchBox } from "/shared/sketch.js";
 const POLL_MS = 2000;
 const $ = (id) => document.getElementById(id);
 const ENGINES = { browser: "Browser speech", sarvam: "Sarvam", sample: "Sample", typed: "Typed" };
+const SPOKEN = ["browser", "sarvam"]; // "heard right first time" counts speech only: a sample click or a typed line was not heard
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -13,8 +14,6 @@ function el(tag, cls, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-
-const pct = (t) => `${Math.round(t.first_try_share * 100)}%`;
 
 // Viewer's local time, 24-hour, as in the log, plus how long ago.
 function lastLog(iso) {
@@ -43,8 +42,14 @@ function render(s) {
     return li;
   }));
 
-  const t = s.total;
-  $("first-try").textContent = t.attempts ? `First try: ${t.first_try} of ${t.attempts} (${pct(t)})` : "First try: no attempts yet today";
+  const t = { attempts: 0, first_try: 0 };
+  for (const e of SPOKEN.map((k) => s.by_engine[k]).filter(Boolean)) {
+    t.attempts += e.attempts;
+    t.first_try += e.first_try;
+  }
+  $("first-try").textContent = t.attempts
+    ? `First try: ${t.first_try} of ${t.attempts} (${Math.round((100 * t.first_try) / t.attempts)}%)`
+    : "First try: no spoken attempts yet today";
   $("first-try-by").textContent = Object.entries(s.by_engine)
     .map(([engine, e]) => `${ENGINES[engine] ?? engine} ${e.first_try} of ${e.attempts}`).join(" · ");
 }

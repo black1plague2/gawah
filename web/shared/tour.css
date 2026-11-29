@@ -11,6 +11,7 @@
 .tour-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .tour-buttons .btn { text-decoration: none; color: var(--ink); font-size: var(--fs-note); } /* keeps the 48 px minimum height from base.css */
 .tour [hidden] { display: none; }
+main[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; } /* where focus goes when the tour closes; not a control */
 
 @media (min-width: 900px) {
   .tour.card { left: auto; right: 32px; bottom: 28px; width: 440px; }
