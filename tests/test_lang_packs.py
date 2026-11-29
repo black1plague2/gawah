@@ -27,9 +27,10 @@ def fields_of(template):
     return {name for _, name, _, _ in string.Formatter().parse(template) if name}
 
 
-def test_hindi_is_first_and_marathi_is_there():
-    assert IDS[0] == "hi" and "mr" in IDS
-    assert config.LANGS["hi"]["status"] == "ready" and config.LANGS["mr"]["status"] == "beta"
+def test_languages_in_picker_order():
+    # The operator screen shows the buttons in this order: हिंदी, मराठी beta, ગુજરાતી beta.
+    assert IDS == ["hi", "mr", "gu"]
+    assert [config.LANGS[c]["status"] for c in IDS] == ["ready", "beta", "beta"]
 
 
 @pytest.mark.parametrize("pack", PACKS, ids=IDS)
@@ -101,7 +102,8 @@ def test_config_lists_languages_and_keeps_the_old_fields():
     assert set(body) == {"station", "engines", "samples", "prompts", "languages"}
     assert body["prompts"] == config.PROMPTS and body["samples"] == config.SAMPLES
     assert [(l["code"], l["locale"], l["name"], l["name_en"], l["status"]) for l in body["languages"]] == [
-        ("hi", "hi-IN", "हिंदी", "Hindi", "ready"), ("mr", "mr-IN", "मराठी", "Marathi", "beta")]
+        ("hi", "hi-IN", "हिंदी", "Hindi", "ready"), ("mr", "mr-IN", "मराठी", "Marathi", "beta"),
+        ("gu", "gu-IN", "ગુજરાતી", "Gujarati", "beta")]
     for entry in body["languages"]:
         assert set(entry) == {"code", "locale", "name", "name_en", "status", "labels", "prompts", "samples"}
         assert set(entry["labels"]) == LABEL_KEYS and set(entry["prompts"]) == PROMPT_KEYS
@@ -188,8 +190,7 @@ def test_text_none_is_no_speech():
 
 
 def test_script_check_for_a_pack_in_another_script():
-    # No Gujarati pack exists yet; this is the Marathi pack with Gujarati's block as its script.
-    gu = parser._compile(dict(config.LANGS["mr"], script={"name": "Gujarati", "first": "0A80", "last": "0AFF"}))
+    gu = parser.PACKS["gu"]
     assert parser._other_script("बॅच चौदा", gu)             # Devanagari on a Gujarati station
     assert parser._other_script("பேட்ச்", gu)                # Tamil too
     assert not parser._other_script("બેચ ૧૪ batch 14", gu)   # its own script, digits, Latin

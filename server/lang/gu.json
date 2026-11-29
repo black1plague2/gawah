@@ -1,0 +1,64 @@
+{
+  "code": "gu",
+  "locale": "gu-IN",
+  "name": "ગુજરાતી",
+  "name_en": "Gujarati",
+  "status": "beta",
+  "notes": "Written on 29 Nov 2026 without a native speaker, from the language research of 27 Nov 2026. Every keyword, yes and no word, prompt, read-back, label and sample sentence here still needs a Gujarati speaker's check, and no spelling has been compared with real recogniser output yet. The number words in numbers_gu.json come from Unicode CLDR 49; the colloquial forms below do not, and each one is marked as not confirmed. Keep status at beta until the gate in the research plan (A4) is met.",
+  "script": {"name": "Gujarati", "first": "0A80", "last": "0AFF"},
+  "keywords": {
+    "batch": ["બેચ", "બૅચ"],
+    "degree": ["ડિગ્રી"],
+    "temperature": ["ટેમ્પરેચર", "તાપમાન"],
+    "reject": ["રિજેક્ટ", "ખરાબ"],
+    "none": ["નથી", "નહીં"],
+    "any": ["કોઈ"],
+    "skip": ["નંબર", "નો", "ની", "નું", "છે", "હતું", "અને", "પર", "માં", "થયા"]
+  },
+  "machines": {"oven": {"name": "ઓવન", "aliases": ["ઓવન"]}},
+  "yes": ["હા", "બરાબર", "સાચું", "ઠીક"],
+  "no": ["ના", "નથી", "નહીં", "ખોટું"],
+  "unsure": ["ખબર નથી", "ખબર નહીં", "નથી ખબર", "મને ખબર નથી"],
+  "numbers": {
+    "table": "numbers_gu.json",
+    "words": {},
+    "hundred": [],
+    "thousand": ["હજાર"],
+    "half_hundred": {},
+    "colloquial": [
+      {"phrase": "દોઢસો", "value": 150, "confirmed_by": null},
+      {"phrase": "અઢીસો", "value": 250, "confirmed_by": null},
+      {"phrase": "સો", "value": 100, "confirmed_by": null}
+    ]
+  },
+  "or": {"text": " કે ", "roman": " ke "},
+  "prompts": {
+    "ask_batch_no": {"text": "બેચ નંબર શું છે?", "roman": "Batch number shu chhe?"},
+    "ask_machine": {"text": "કયું મશીન? {machines_local}?", "roman": "Kayu machine? {machines}?"},
+    "ask_temperature_c": {"text": "ટેમ્પરેચર કેટલું હતું?", "roman": "Temperature ketlu hatu?"},
+    "ask_rejects": {"text": "કેટલા રિજેક્ટ થયા?", "roman": "Ketla reject thaya?"},
+    "confirm_machine": {"text": "{machine_local} બોલ્યા? હા કે ના?", "roman": "{machine} bolya? Ha ke na?"},
+    "no_speech": {"text": "અવાજ ન આવ્યો, ફરીથી બોલો", "roman": "Avaj na aavyo, farithi bolo"},
+    "not_understood": {"text": "સમજાયું નહીં, ફરીથી બોલો", "roman": "Samjayu nahi, farithi bolo"},
+    "unclear_confirm": {"text": "બરાબર છે? હા કે ના બોલો", "roman": "Barabar chhe? Ha ke na bolo"},
+    "retry": {"text": "ફરીથી બોલો", "roman": "Farithi bolo"},
+    "saved": {"text": "સેવ થઈ ગયું", "roman": "Save thai gayu"},
+    "readback": {"text": "બેચ {batch_no}, {machine_local}, {temperature_c} ડિગ્રી, {rejects} રિજેક્ટ. બરાબર છે?", "roman": "Batch {batch_no}, {machine}, {temperature_c} degree, {rejects} reject. Barabar chhe?"},
+    "wrong_language": {"text": "ભાષા જુદી લાગે છે. ઉપર તમારી ભાષા પસંદ કરો", "roman": "Bhasha judi lage chhe. Upar tamari bhasha pasand karo"}
+  },
+  "labels": {
+    "mic": "દબાવીને બોલો",
+    "mic_unavailable": "આ બ્રાઉઝરમાં માઇક ચાલતું નથી",
+    "yes": "હા",
+    "no": "ના",
+    "temp_limit": "લિમિટ {min} થી {max} ની બહાર. સેવ થશે, માલિકને દેખાશે.",
+    "rejects_limit": "લિમિટ {max} થી વધારે. સેવ થશે, માલિકને દેખાશે.",
+    "example": "બેચ ચૌદ, ઓવન બે, એક સો એંસી ડિગ્રી, ત્રણ રિજેક્ટ"
+  },
+  "samples": [
+    {"id": "gu1", "label": "Gujarati: normal batch", "when": "idle",
+     "text": "બેચ ચૌદ, ઓવન બે, એક સો એંસી ડિગ્રી, ત્રણ રિજેક્ટ", "audio_url": null},
+    {"id": "gu2", "label": "Gujarati and English: temperature too high", "when": "idle",
+     "text": "batch fifteen, oven એક, બે સો દસ degree, બે reject", "audio_url": null}
+  ]
+}
