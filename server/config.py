@@ -24,12 +24,14 @@ def _load(name: str):
         return json.load(f)
 
 
-STATION = _load("stations.json")
+# The first station is the default everywhere (the operator screen without ?station=, the shift
+# card, the export, the seed rows). Every station's id is a valid `station_id` for parse and rows.
+STATIONS = {s["id"]: s for s in _load("stations.json")}
+STATION = next(iter(STATIONS.values()))
 SAMPLES = _load("samples.json")
 # Templates: ask_machine uses {machines} / {machines_hi} (machine names joined with " ya " / " या ");
 # confirm_machine uses {machine} / {machine_hi}; readback uses the four fields plus {machine_hi}.
 PROMPTS = _load("prompts.json")
-STATIONS = {STATION["id"]: STATION}
 
 
 def _load_lang(path: Path):

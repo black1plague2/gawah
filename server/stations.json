@@ -1,3 +1,4 @@
+[
 {
   "id": "oven-line",
   "name": "Oven Line",
@@ -8,4 +9,22 @@
   ],
   "machine_aliases": {"oven": ["oven", "ovan", "avan", "ओवन", "अवन", "ओवेन"]},
   "limits": {"temperature_c": {"min": 170, "max": 190}, "rejects": {"max": 5}}
+},
+{
+  "id": "moulding-line",
+  "name": "Moulding Line",
+  "operator": "Imran",
+  "machines": [
+    {"name": "Machine 1", "name_hi": "मशीन 1", "type": "machine", "number": 1},
+    {"name": "Machine 2", "name_hi": "मशीन 2", "type": "machine", "number": 2},
+    {"name": "Machine 3", "name_hi": "मशीन 3", "type": "machine", "number": 3}
+  ],
+  "machine_aliases": {"machine": ["machine", "mashin", "masheen", "मशीन", "मशिन"]},
+  "limits": {"temperature_c": {"min": 200, "max": 240}, "rejects": {"max": 10}},
+  "example": "Batch baarah, machine do, do sau bees degree, chaar reject",
+  "samples": [
+    {"id": "m1", "label": "Moulding: normal batch", "when": "idle", "text": "Batch baarah, machine do, do sau bees degree, chaar reject", "audio_url": null},
+    {"id": "m2", "label": "Moulding: too hot", "when": "idle", "text": "batch 13, machine 1, 255 degree, 2 reject", "audio_url": null}
+  ]
 }
+]

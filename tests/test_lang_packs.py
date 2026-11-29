@@ -99,7 +99,7 @@ def test_hindi_pack_prompts_are_the_prompts_file():
 # ---------- /api/config ----------
 def test_config_lists_languages_and_keeps_the_old_fields():
     body = client.get("/api/config").json()
-    assert set(body) == {"station", "engines", "samples", "prompts", "languages"}
+    assert set(body) == {"station", "stations", "engines", "samples", "prompts", "languages"}
     assert body["prompts"] == config.PROMPTS and body["samples"] == config.SAMPLES
     assert [(l["code"], l["locale"], l["name"], l["name_en"], l["status"]) for l in body["languages"]] == [
         ("hi", "hi-IN", "हिंदी", "Hindi", "ready"), ("mr", "mr-IN", "मराठी", "Marathi", "beta"),
