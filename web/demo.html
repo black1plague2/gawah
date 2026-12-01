@@ -11,6 +11,7 @@
     /* Both screens side by side at 900 px and wider; two links below that. Colours from tokens.css only. */
     .demo { padding: 20px 16px 24px; display: grid; gap: 18px; }
     .demo-head { display: grid; gap: 8px; justify-items: start; }
+    .demo-head .banner a { color: inherit; text-decoration: none; }
     .frames { display: none; }
     .links { display: grid; gap: 22px; justify-items: start; }
     .links .btn { text-decoration: none; color: var(--ink); }
@@ -27,7 +28,7 @@
 <body>
   <main class="demo">
     <header class="demo-head">
-      <h1 class="banner">Bolo Line</h1>
+      <h1 class="banner"><a href="/">Bolo Line</a></h1>
       <p class="note">Speak or play a sample on the operator's phone. The row appears on the owner's dashboard.</p>
       <p class="note">No Hindi or no microphone? Scroll the phone to 'Try a sample' and click one.</p>
     </header>
