@@ -59,9 +59,10 @@ class Conversation:
                 self.request_speech(draft)
                 return True
             if result.get("answer") == "yes" and result.get("confirmed_draft_id"):
+                is_record = state.get("draft_kind") != "downtime"
                 row = tools.save_record(context)
                 await socket.send_json(protocol.Tool(name="save_record", result=row).model_dump(mode="json"))
-                if "id" in row:
+                if is_record and "id" in row:
                     await socket.send_json(protocol.Saved(row=row).model_dump(mode="json"))
             return True
 
@@ -69,8 +70,16 @@ class Conversation:
         await socket.send_json(draft.model_dump(mode="json"))
         self.visible_id = draft.draft_id
 
+    async def show_downtime(self, socket, result):
+        """Downtime drafts have no frozen Draft message; the tool result carries them."""
+        self.visible_id = result["draft_id"]
+        await socket.send_json(protocol.Tool(name="log_downtime", result=result).model_dump(mode="json"))
+        self.speak(result["say"].get("text") or result["say"]["hi"])
+
     def request_speech(self, draft):
-        say = draft.say.text or draft.say.hi
+        self.speak(draft.say.text or draft.say.hi)
+
+    def speak(self, say):
         followup = types.Content(role="user", parts=[types.Part(text=(
             "Speak this read-back exactly as written, then wait for the worker: " + say))])
         # ADK enqueues its tool response after yielding this event.
@@ -143,7 +152,7 @@ def event_messages(event):
             yield protocol.Draft.model_validate(result)
             if any(result.get("flags", {}).values()):
                 yield protocol.Flag(flags=result["flags"], message=result["say"].get("text") or result["say"]["hi"])
-        elif response.name == "save_record" and "id" in result:
+        elif response.name == "save_record" and "batch_no" in result:
             yield protocol.Saved(row=result)
 
 
@@ -175,6 +184,12 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
                                 continue
                             await conversation.show_draft(socket, message)
                             conversation.request_speech(message)
+                    elif (isinstance(message, protocol.Tool) and message.name == "log_downtime"
+                          and message.result.get("draft_id")):
+                        async with conversation.lock:
+                            state = tools.get_session_state(conversation.token)
+                            if state.get("draft_id") == message.result["draft_id"]:
+                                await conversation.show_downtime(socket, message.result)
                     else:
                         await socket.send_json(message.model_dump(mode="json"))
 

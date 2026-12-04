@@ -109,8 +109,7 @@ def test_store_failure_keeps_draft_available_for_retry(context, monkeypatch):
     assert tools.save_record(context)["batch_no"] == 14
 
 
-def test_optional_tools_report_stub_status_and_existing_shift_summary(context):
-    assert tools.log_downtime("oven 2 band 25 minute", context) == {"status": "not_available"}
+def test_shift_status_returns_existing_shift_summary(context):
     assert tools.shift_status(context) == events.stats("oven-line", events.today())["shift"]
 
 

@@ -4,6 +4,7 @@ from google.adk.tools.tool_context import ToolContext
 
 TOOL_NAMES = frozenset({"propose_record", "confirm", "save_record", "log_downtime", "check_dial", "shift_status"})
 FIELDS = ("batch_no", "machine", "temperature_c", "rejects")
+DOWNTIME_FIELDS = ("machine", "minutes", "reason_code")
 
 
 def save_error(state) -> dict | None:
@@ -14,7 +15,8 @@ def save_error(state) -> dict | None:
     draft = state.get("draft") or {}
     fields = draft.get("fields") or {}
     if (not draft_id or draft.get("draft_id") != draft_id or draft.get("status") != "complete" or draft.get("problems")
-            or any(fields.get(key) is None for key in FIELDS)):
+            or any(fields.get(key) is None for key in
+                (DOWNTIME_FIELDS if state.get("draft_kind") == "downtime" else FIELDS))):
         return {"error": "incomplete_draft", "message": "Complete the draft and read it back before saving."}
     if state.get("confirmed_draft_id") != draft_id:
         return {"error": "unconfirmed_draft", "message": "Wait for haan for the current read-back."}

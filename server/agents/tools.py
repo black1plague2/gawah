@@ -9,7 +9,8 @@ from google.adk.tools.tool_context import ToolContext
 
 from .. import config
 from ..domain import parser
-from ..domain.contracts import RowIn
+from ..domain.parser import downtime as downtime_parser
+from ..domain.contracts import DowntimeIn, RowIn
 from ..store import db, events
 from . import witness
 from .guards import save_error
@@ -52,6 +53,8 @@ def propose_record(utterance: str, tool_context: ToolContext) -> dict:
     """Parse the worker's exact words; return the question or read-back to speak."""
     state = _state(tool_context)
     previous = state.get("draft") or {}
+    if state.get("draft_kind") == "downtime":  # a record never continues a downtime draft
+        previous, state["expect"] = {}, None
     result = parser.parse(
         utterance, config.get_station(state["station_id"]),
         draft=previous.get("fields"), expect=state.get("expect"), lang=state.get("lang", "hi"),
@@ -61,8 +64,9 @@ def propose_record(utterance: str, tool_context: ToolContext) -> dict:
     return result
 
 
-def _set_draft(state, result):
+def _set_draft(state, result, kind="record"):
     result["draft_id"] = uuid4().hex
+    state["draft_kind"] = kind
     state["draft"] = result
     state["draft_id"] = result["draft_id"]
     state["confirmed_draft_id"] = None
@@ -70,7 +74,7 @@ def _set_draft(state, result):
 
 
 def _reset_draft(state):
-    for key in ("draft", "draft_id", "confirmed_draft_id", "expect"):
+    for key in ("draft", "draft_id", "draft_kind", "confirmed_draft_id", "expect"):
         state[key] = None
     state["transcript"] = ""
 
@@ -105,6 +109,13 @@ def save_record(tool_context: ToolContext) -> dict:
     if refusal := save_error(state):
         return refusal
     draft_id = state["draft_id"]
+    if state.get("draft_kind") == "downtime":
+        fields = state["draft"]["fields"]
+        row = db.add_downtime(DowntimeIn(station_id=state["station_id"], **fields,
+                                         transcript=state.get("transcript", ""), source="live"))
+        state["saved_draft_ids"] = [*state.get("saved_draft_ids", []), draft_id]
+        _reset_draft(state)
+        return row
     row_in = RowIn(station_id=state["station_id"], **state["draft"]["fields"],
                    transcript=state.get("transcript", ""), source="live")
     row = db.add_row(config.get_station(row_in.station_id),
@@ -114,9 +125,39 @@ def save_record(tool_context: ToolContext) -> dict:
     return row
 
 
+ASKS = {
+    "machine": ("Kaunsi machine band thi?", "कौन सी मशीन बंद थी?"),
+    "minutes": ("Kitne minute band rahi?", "कितने मिनट बंद रही?"),
+    "reason_code": ("Kya wajah thi?", "क्या वजह थी?"),
+}
+
+
+def _downtime_say(result, station, lang):
+    fields = result["fields"]
+    if result["ask"]:
+        roman, text = ASKS[result["ask"]]
+    else:
+        machine = next(m for m in station["machines"] if m["name"] == fields["machine"])
+        reason = next(r for r in station["downtime_reasons"] if r["code"] == fields["reason_code"])
+        roman = f"{machine['name']}, {fields['minutes']} minute, {reason['label']}. Sahi hai?"
+        text = f"{machine.get('name_hi', machine['name'])}, {fields['minutes']} मिनट, {reason['label']}। सही है?"
+    return {"hi": text, "roman": roman, "text": text, "lang": parser.PACKS[lang].locale}
+
+
 def log_downtime(utterance: str, tool_context: ToolContext) -> dict:
-    """Downtime logging is not yet available."""
-    return {"status": "not_available"}
+    """Parse the worker's exact words as a downtime draft; only the worker's answer saves it."""
+    state = _state(tool_context)
+    station = config.get_station(state["station_id"])
+    lang = state.get("lang", "hi")
+    continuing = state.get("draft_kind") == "downtime"
+    result = downtime_parser.parse(
+        utterance, station, draft=(state.get("draft") or {}).get("fields") if continuing else None,
+        expect=state.get("expect") if continuing else None, lang=lang)
+    result["problems"] = []
+    result["say"] = _downtime_say(result, station, lang)
+    _set_draft(state, result, kind="downtime")
+    state["transcript"] = " ".join(filter(None, [state.get("transcript", "") if continuing else "", utterance]))[-1000:]
+    return result
 
 
 def check_dial(tool_context: ToolContext) -> dict:

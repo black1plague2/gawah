@@ -46,3 +46,9 @@
 - Added operator camera control, supervisor review messages, six synthetic gauges and an offline-capable evaluation tool; L1 session hook and integration edges are in HANDOFF.
 - Baseline: 869 passed, 17 skipped; final: 905 passed, 17 skipped in 84.07s. Mocked HTTP and simulated photo control passed; fixture dry-run and JavaScript syntax checks passed.
 - Real Gemini/ADC, real Postgres, an actual phone camera and the live URL remain unverified for this branch; early hinted photo evidence is limited and the 5 C threshold needs a real-photo check.
+
+## Integration joins (4 Dec 2026)
+- Witness photos are single-use: `witness_store.consume` makes an exclusive `witness/<id>.used` marker after all validation, `release` frees it if the row insert fails; a second attach returns the unknown-ID 422.
+- Live `check_dial` now calls `witness.check_dial_for_session` with the server-owned `witness_id` and the current draft temperature; no ID or failed lookup gives `not_available`.
+- Live `log_downtime` parses with the L3 downtime parser into a server-owned draft (`draft_kind="downtime"`); the existing trusted `answer()` -> `confirm` -> `save_record` path saves it with `db.add_downtime` only after Haan.
+- Baseline 1074 passed, 17 skipped; final 1088 passed, 17 skipped. Nothing here touched Gemini, ADC or the network.
