@@ -1,6 +1,6 @@
 // Decorates the marketing pages with the sketch kit once the fonts are in. Without JavaScript every page
 // shows the same copy with the plain borders from base.css. Colours come from tokens.css through the kit.
-import { sketchBox, sketchCircle, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon } from "/shared/sketch.js";
+import { sketchBox, sketchCircle, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon } from "/shared/instrument.js";
 
 const all = (sel, root = document) => [...root.querySelectorAll(sel)];
 await document.fonts.ready;

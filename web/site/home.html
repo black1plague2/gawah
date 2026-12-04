@@ -1,19 +1,83 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gawah</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gawah · Bolo. Dikhao. Gawah hai.</title>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/components.css">
 </head>
 <body>
-  <main>
-    <h1>Gawah</h1>
-    <p>A voice production logbook.</p>
-    <nav aria-label="Open Gawah">
-      <a href="/operator">Operator</a>
-      <a href="/dashboard">Dashboard</a>
-      <a href="/audit">Production record</a>
-    </nav>
-  </main>
-</body>
-</html>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="1" seed="11" result="s"/>
+      <feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <path id="stamp-circle" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/>
+  </defs>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-batch" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></symbol>
+  <symbol id="i-machine" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="10" rx="1"/><path d="M7 9V5h5v4M16 13h2"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></symbol>
+  <symbol id="i-reject" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.5M10 10h.5M14 10h.5M18 10h.5M7 14h10"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-csv" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <!-- Gawah mark: a gauge arc of ticks over a witness tick, inside a stamp ring -->
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7.69 11.20L5.61 10.00"/><path d="M9.83 8.65L8.29 6.81"/><path d="M12.72 6.98L11.90 4.72"/><path d="M16.00 6.40L16.00 4.00"/><path d="M19.28 6.98L20.10 4.72"/><path d="M22.17 8.65L23.71 6.81"/><path d="M24.31 11.20L26.39 10.00"/></g><path d="M9.5 18.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- dial photo placeholder: a gauge face with a needle -->
+  <symbol id="i-dial" viewBox="0 0 88 88"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M18.0 59.0L12.8 62.0" stroke-width="2.4"/><path d="M13.9 54.9L10.2 56.3" stroke-width="1.2"/><path d="M12.5 49.6L8.5 50.3" stroke-width="1.2"/><path d="M12.0 44.0L8.0 44.0" stroke-width="1.2"/><path d="M14.5 38.8L8.5 37.7" stroke-width="2.4"/><path d="M13.9 33.1L10.2 31.7" stroke-width="1.2"/><path d="M16.3 28.0L12.8 26.0" stroke-width="1.2"/><path d="M19.5 23.4L16.4 20.9" stroke-width="1.2"/><path d="M24.7 21.0L20.9 16.4" stroke-width="2.4"/><path d="M28.0 16.3L26.0 12.8" stroke-width="1.2"/><path d="M33.1 13.9L31.7 10.2" stroke-width="1.2"/><path d="M38.4 12.5L37.7 8.5" stroke-width="1.2"/><path d="M44.0 14.0L44.0 8.0" stroke-width="2.4"/><path d="M49.6 12.5L50.3 8.5" stroke-width="1.2"/><path d="M54.9 13.9L56.3 10.2" stroke-width="1.2"/><path d="M60.0 16.3L62.0 12.8" stroke-width="1.2"/><path d="M63.3 21.0L67.1 16.4" stroke-width="2.4"/><path d="M68.5 23.4L71.6 20.9" stroke-width="1.2"/><path d="M71.7 28.0L75.2 26.0" stroke-width="1.2"/><path d="M74.1 33.1L77.8 31.7" stroke-width="1.2"/><path d="M73.5 38.8L79.5 37.7" stroke-width="2.4"/><path d="M76.0 44.0L80.0 44.0" stroke-width="1.2"/><path d="M75.5 49.6L79.5 50.3" stroke-width="1.2"/><path d="M74.1 54.9L77.8 56.3" stroke-width="1.2"/><path d="M70.0 59.0L75.2 62.0" stroke-width="2.4"/><circle cx="44" cy="44" r="4" fill="currentColor"/><path d="M44 44L62 28" stroke-width="3"/><path d="M8 80L34 70" stroke-width="1" opacity=".45"/></g></symbol>
+  <!-- rubber stamp: double ring, ring text, witness tick. Slightly imperfect via #ink. -->
+  <symbol id="i-stamp" viewBox="0 0 120 120"><g filter="url(#ink)" fill="none" stroke="currentColor">
+    <circle cx="60" cy="60" r="57" stroke-width="3.6"/><circle cx="60" cy="60" r="51" stroke-width="1.4"/><circle cx="60" cy="60" r="33" stroke-width="2.2"/>
+    <text fill="currentColor" stroke="none" font-family="Mukta, sans-serif" font-weight="800" font-size="11.5" letter-spacing="1.2"><textPath href="#stamp-circle" startOffset="0" textLength="266" lengthAdjust="spacing">GAWAH HAI · WITNESSED · GAWAH HAI · WITNESSED ·</textPath></text>
+    <path d="M45 62l10 10 21-25" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 84h32" stroke-width="2"/></g></symbol>
+</svg>
+<header class="band"><div class="desk-nav desk">
+  <a class="brand" href="/"><svg class="i " aria-hidden="true"><use href="#i-logo"/></svg>Gawah<span class="hi" lang="hi">गवाह</span></a>
+  <span class="grow"></span>
+  <nav aria-label="Pages"><a href="/operator">Operator</a><a href="/dashboard">Dashboard</a><a href="/audit">Register</a></nav>
+</div></header>
+<main class="home">
+  <div>
+    <h1 lang="hi">बोलो। दिखाओ।<br><span class="gw">गवाह है। <span class="stamp" aria-hidden="true"><svg><use href="#i-stamp"/></svg></span></span></h1>
+    <p class="roman">Bolo. Dikhao. Gawah hai.</p>
+    <p class="pitch">The production logbook your floor can speak into. Say the batch in Hindi, show the dial, and saved records are linked in a tamper-evident seal.</p>
+    <p class="cta"><a class="btn btn--primary" href="/demo" id="demo-link"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg>Try the demo</a><a class="link" href="/shared/measurements.txt">What is measured</a></p>
+  </div>
+  <div class="composed" aria-label="The operator phone next to a sealed register page" role="img">
+    <div class="mini-phone" aria-hidden="true">
+      <div class="mp-head"><b>Oven Line</b><span class="chip chip--live"><span class="dot"></span>Gemini Live</span></div>
+      <button type="button" class="mic" data-state="listening" aria-pressed="true">
+        <span class="disc-wrap"><span class="mic-ring"></span><span class="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
+        <span class="mic-text"><span class="title" lang="hi">सुन रहा हूँ…</span><span class="note">Listening</span></span></button>
+      <p class="reply" lang="hi">बैच 2041, मशीन 3, तापमान 212। सही है?</p>
+      <div class="values"><div class="vbox" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-machine"/></svg><span>Machine</span></span><span class="value">M3</span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka</span></div><div class="vbox" data-state="limit"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-temp"/></svg><span>Temp</span></span><span class="value">212<span class="unit">°</span></span><span class="status">▲ Limit se bahar</span></div></div>
+      <div class="mp-yn"><span class="btn btn--yes"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg><span lang="hi">हाँ</span></span><span class="btn btn--no"><span lang="hi">नहीं</span></span></div>
+    </div>
+    <div class="strip" aria-hidden="true">
+      <h2 lang="hi">उत्पादन रजिस्टर</h2>
+      <ol><li><span>10:05</span><b>B-2034</b><span class="h">e07b18aa</span></li><li class="flag"><span>10:40</span><b>▲ 212 °C</b><span class="h">31d8bb42</span></li><li><span>11:15</span><b>B-1183</b><span class="h">7a6c0f19</span></li><li><span>11:52</span><b>B-2036</b><span class="h">c3d50a6e</span></li><li><span>12:30</span><b>B-2037</b><span class="h">18fe92b7</span></li></ol>
+    </div>
+  </div>
+  <div class="home-foot">
+    <ol class="steps" aria-label="How it works">
+      <li><h3><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg>Bolo</h3><p>Hold the button and say the batch, machine, temperature and rejects in Hindi or Hinglish.</p></li>
+      <li><h3><svg class="i " aria-hidden="true"><use href="#i-cam"/></svg>Dikhao</h3><p>Photograph the dial. Gawah reads it and compares it with what you said.</p></li>
+      <li><h3><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Gawah hai</h3><p>The row is sealed into a chain. The owner sees flags, downtime and scrap in rupees.</p></li>
+    </ol>
+    <section class="measured" id="measured" aria-labelledby="m-h"><h2 id="m-h">What is measured</h2>
+      <ul><li>Rows saved on the first try</li><li>Voice against dial, per reading</li><li>Rows out of limit</li><li>Downtime minutes by reason</li><li>Scrap in rupees</li><li>Seal chain intact</li></ul></section>
+  </div>
+</main></body></html>

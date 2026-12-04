@@ -2,7 +2,7 @@
 // carries ?tour (see the one-line loader in operator.html and dashboard.html). There is no backdrop:
 // the visitor makes the real clicks and the sheet only points. station.js and dashboard.js are not
 // changed; the tour reads body[data-state] on the operator screen and the rows in #log-body.
-import { sketchBox } from "/shared/sketch.js";
+import { sketchBox } from "/shared/instrument.js";
 
 const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/shared/tour.css" });
 document.head.append(css);

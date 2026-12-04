@@ -5,47 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gawah · Production record</title>
   <link rel="stylesheet" href="/shared/tokens.css">
-  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/components.css">
   <link rel="stylesheet" href="/audit/audit.css">
 </head>
 <body>
-  <main class="audit">
-    <nav class="controls" aria-label="Audit export">
-      <a href="/dashboard">Back to the dashboard</a>
-      <label class="day">Day <input type="date" id="day"></label>
-      <button class="btn" type="button" id="print">Print or save as PDF</button>
-      <a id="csv" href="/api/rows.csv" download>Download CSV</a>
-    </nav>
-
-    <header class="card head" id="head">
-      <h1 class="title">Production record</h1>
-      <dl class="facts">
-        <div><dt>Station</dt><dd id="station">–</dd></div>
-        <div><dt>Date</dt><dd id="date">–</dd></div>
-        <div><dt>Operator</dt><dd id="operator">–</dd></div>
-        <div><dt>Batches</dt><dd id="n-all">–</dd></div>
-        <div><dt>Temp out of limit</dt><dd id="n-temp" class="bad">–</dd></div>
-        <div><dt>Rejects high</dt><dd id="n-rejects" class="warn">–</dd></div>
-      </dl>
-      <p class="note" id="limits">Times in IST (UTC+05:30).</p>
-    </header>
-
-    <div class="table-wrap">
-      <table class="record" id="record" hidden>
-        <thead>
-          <tr><th>Time</th><th>Batch</th><th>Machine</th><th>Temp (°C)</th><th>Rejects</th><th>Status</th><th>Source</th><th>What was heard</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <p class="note" id="state" role="status">Reading the record...</p>
-
-    <footer class="sign">
-      <p class="sign-line">Checked by (supervisor)</p>
-      <p class="sign-line">Signature</p>
-      <p class="sign-line">Date</p>
-      <p class="note sign-note">Audit export from Gawah, a voice logbook. Rows logged on the operator screen are read back to the operator and saved only after a spoken or tapped "haan". Rows marked "Seed row" are example data.</p>
-    </footer>
+  <nav class="noprint controls" aria-label="Register controls">
+    <a class="brand" href="/">Gawah</a>
+    <a class="btn btn--quiet" href="/dashboard">Dashboard</a>
+    <label>Day <input type="date" id="day"></label>
+    <button class="btn btn--quiet" type="button" id="print">Print</button>
+    <a class="btn btn--quiet" id="csv" href="/api/rows.csv" download>CSV</a>
+  </nav>
+  <main class="sheet">
+    <span class="stamp" id="stamp" hidden aria-label="Chain verified">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="60" cy="60" r="49" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" stroke-width="2"/><path d="M43 61l12 12 23-27" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><text x="60" y="27" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700">GAWAH HAI</text><text x="60" y="100" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700">WITNESSED</text></svg>
+    </span>
+    <header class="doc-top" id="head"><div>
+      <p class="doc-no">GAWAH · PRODUCTION REGISTER</p>
+      <h1 lang="hi">उत्पादन रजिस्टर</h1>
+      <p>Production register · <span id="station">–</span></p>
+    </div></header>
+    <dl class="meta">
+      <div><dt>Date</dt><dd id="date">–</dd></div>
+      <div><dt>Operator</dt><dd id="operator">–</dd></div>
+      <div><dt>Batches</dt><dd class="num" id="n-all">–</dd></div>
+      <div><dt>Out of limit · rejects high</dt><dd class="num"><span id="n-temp">–</span> · <span id="n-rejects">–</span></dd></div>
+    </dl>
+    <p class="limits" id="limits">Times in IST (UTC+05:30).</p>
+    <div class="table-wrap"><table class="t" id="record" hidden>
+      <thead><tr><th>#</th><th>Time</th><th>Machine</th><th>Batch</th><th>Temp °C</th><th>Rejects</th><th>Flag</th><th>Seal (first 8)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p id="state" role="status">Reading the register…</p>
+    <section class="verify" aria-label="Chain verification">
+      <div><p class="ok" id="seal-status" role="status">Checking chain…</p>
+        <p class="how">This verifies the global chain of saved records and downtime. A seal detects changes to the linked observations; it does not verify their accuracy.</p>
+      </div>
+    </section>
+    <div class="signs"><div>Operator signature</div><div>Supervisor signature</div><div>Date and time</div></div>
+    <footer><span>Gawah · Bolo. Dikhao. Gawah hai.</span><span>Times in IST</span></footer>
   </main>
   <script type="module" src="/audit/audit.js"></script>
 </body>

@@ -22,7 +22,7 @@
 <body>
   <main>
     <h1 class="banner">Sketch kit</h1>
-    <p class="note">Every function in <code>/shared/sketch.js</code>, for the packages to copy from. Toggle "reduce motion" in the OS to check the resting state.</p>
+    <p class="note">Every function in <code>/shared/instrument.js</code>, for the packages to copy from. Toggle "reduce motion" in the OS to check the resting state.</p>
 
     <section class="row">
       <button class="mic" id="mic" aria-label="Hold and speak"></button>
@@ -50,7 +50,7 @@
     <button class="btn" id="replay">Replay draw-on</button>
   </main>
   <script type="module">
-    import { sketchBox, sketchCircle, sketchLoop, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon } from "/shared/sketch.js";
+    import { sketchBox, sketchCircle, sketchLoop, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon } from "/shared/instrument.js";
     const $ = (id) => document.getElementById(id);
     await document.fonts.ready;
     $("mic").append(icon("mic", { label: "microphone" }));

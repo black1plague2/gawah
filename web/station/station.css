@@ -1,109 +1,52 @@
-/* Operator screen layout. Colours, fonts and sizes come from tokens.css and base.css by name only. */
+.station { max-width: 760px; margin: auto; padding: 18px 16px 100px; }
+.top { border-bottom: 3px solid var(--ink); padding-bottom: 16px; margin-bottom: 24px; }
+.top h1 { font: 400 2.5rem/1.2 var(--font-voice); }
+.top a, .note { color: var(--ink-2); }
+.langs, #stations { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.lang { font-size: 18px; min-height: 48px; padding: 6px 12px; }
+.lang.on { border-color: var(--voice); color: var(--voice); }
+.lang:not(.on) .icon { display: none; }
+.beta { font-size: 14px; }
+.flow, .side { display: grid; gap: 18px; }
+.side { margin-top: 28px; }
+.mic { width: 100%; min-height: 148px; display: flex; align-items: center; gap: 24px; text-align: left; border: 3px solid var(--ink); border-radius: 6px; background: var(--surface); padding: 20px; color: var(--ink); cursor: pointer; }
+.mic[data-state="listening"] { border-color: var(--voice); box-shadow: inset 0 0 0 3px var(--voice); }
+.mic[data-state="thinking"] { border-style: dashed; }
+.mic:disabled { opacity: .65; cursor: not-allowed; }
+.disc-wrap { position: relative; flex: none; }
+.mic-disc { width: 88px; height: 88px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; }
+.mic-disc .icon { width: 40px; height: 40px; }
+.mic-text { display: grid; }
+.mic-text .title { font: 400 28px/1.3 var(--font-voice); }
+.icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.heard, .prompt-wrap { padding: 18px; background: var(--surface); border-top: 3px solid var(--ink); }
+.transcript, .reply, #prompt { font: 400 24px/1.55 var(--font-voice); }
+.values { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.field { min-width: 0; border-top: 2px solid var(--ink); padding: 12px 0; }
+.field:first-child, .field:nth-child(3) { grid-column: 1 / -1; }
+.value-box { display: grid; gap: 4px; min-width: 0; }
+.value-box .label { display: flex; gap: 8px; align-items: center; }
+.value { font: 600 56px/1.2 var(--font-num); overflow-wrap: anywhere; }
+.value-box[data-state="drafted"] { border-bottom: 3px solid var(--voice); }
+.value-box[data-state="limit"], .warn, .bad { color: var(--danger); }
+.field-note { font-size: 18px; }
+.struck { text-decoration: line-through; }
+.actions { position: sticky; bottom: 0; background: var(--paper); z-index: 2; }
+.yesno { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.yesno .btn { min-height: 76px; }
+#yes { background: var(--ink); color: var(--on-fill); }
+.engine, .tester-card { padding: 16px 0; border-top: 3px solid var(--ink); }
+.engine select, input { font: inherit; min-height: 48px; max-width: 100%; }
+.samples { display: grid; gap: 10px; }
+.typed-row { display: flex; gap: 8px; }
+.input-wrap { flex: 1; min-width: 0; }
+.input-wrap input { width: 100%; }
+#typed-form { margin-top: 16px; }
+.saved { color: var(--seal); }
 [hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Gujarati and Tamil letters, which Kalam does not draw: Baloo Bhai 2 (Fontsource 5.3.0, OFL, variable 400
-   to 800) and Kavivanar (Fontsource 5.3.0, OFL, 400 only). Each unicode-range is its own script's block only,
-   so digits and Latin letters stay in Kalam and Patrick Hand. The screen marks only the language buttons with
-   `lang`, so the faces join the stacks of the whole page rather than :lang(gu) and :lang(ta) rules alone; a
-   stack reaches them only for the letters the faces before them lack. */
-@font-face { font-family: "Baloo Bhai 2"; font-weight: 400 800; font-display: swap;
-  src: url("../shared/fonts/baloo-bhai-2-gujarati-wght-normal.woff2") format("woff2");
-  unicode-range: U+0A80-0AFF, U+200C-200D, U+25CC; }
-/* Kavivanar has one weight. Declaring it for 400 to 700 draws bold Tamil with the regular letters instead of
-   a browser-made fake bold (font-synthesis cannot be set for one face only). */
-@font-face { font-family: "Kavivanar"; font-weight: 400 700; font-display: swap;
-  src: url("../shared/fonts/kavivanar-tamil-400-normal.woff2") format("woff2");
-  unicode-range: U+0B82-0BFA, U+200C-200D, U+25CC; }
-body {
-  --font-hand: "Kalam", "Baloo Bhai 2", "Kavivanar", "Patrick Hand", cursive;
-  --font-note: "Patrick Hand", "Kalam", "Baloo Bhai 2", "Kavivanar", cursive;
-}
-
-.station { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; display: grid; gap: 28px; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
-.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0; align-content: start; }
-@media (min-width: 900px) {
-  .station { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 48px; align-items: start; }
-  .top { grid-column: 1 / -1; }
-}
-
-/* Language buttons: one per language pack, in its own script. The selected one has a tick and a
-   yellow fill; the tick keeps the choice readable without colour. */
-.langs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 14px; padding-top: 6px; }
-.lang { padding: 6px 16px; }
-.lang .icon { width: 22px; height: 22px; display: none; }
-.lang.on .icon { display: block; }
-.lang .beta { font-family: var(--font-note); font-weight: 400; font-size: var(--fs-note); color: var(--notes); }
-
-/* The microphone: the largest thing on the screen. */
-.mic-wrap { display: grid; justify-items: center; padding-top: 8px; }
-.mic {
-  display: grid; justify-items: center; gap: 12px; padding: 28px 8px 8px;
-  border: 0; background: transparent; cursor: pointer; border-radius: var(--radius);
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-}
-.mic[disabled] { cursor: not-allowed; }
-.disc-wrap { position: relative; }
-.mic-disc { width: 184px; height: 184px; display: grid; place-items: center; border-radius: 50%; }
-.mic-disc .icon { width: 88px; height: 88px; }
-.mic-ring { position: absolute; inset: -22px; border-radius: 50%; }
-.mic-text { display: grid; justify-items: center; text-align: center; }
-@media (min-width: 900px) {
-  .mic-disc { width: 216px; height: 216px; }
-  .mic-disc .icon { width: 100px; height: 100px; }
-}
-
-/* What was heard, the reply, and the question or read-back. */
-.heard, .prompt-wrap { display: grid; gap: 8px; justify-items: center; text-align: center; }
-.transcript { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0.35em; min-height: 1.4em; }
-.transcript .word { display: inline-block; }
-.transcript .prev { color: var(--notes); }
-.reply { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-hand); font-weight: 700; }
-.bad { color: var(--red-pen-ink); }
-.warn { color: var(--amber-ink); }
-.ok { color: var(--green-tick); }
-
-/* Value boxes: 2 by 2 on a phone, four in a row when the column is wide enough. The row gap and the
-   space above leave room for the fat arrow that points down at the box being asked for. */
-.values-wrap { container-type: inline-size; padding-top: 44px; }
-/* column-gap 17px: two whole-pixel columns at 375 px, because the kit sizes layers by rounded offsetWidth. */
-.values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 17px; row-gap: 60px; }
-@container (min-width: 620px) { .values { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.field { position: relative; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.value-box { min-height: 132px; align-content: start; }
-.value-box .label { display: flex; align-items: center; gap: 6px; }
-.value-box .value:empty::before { content: "\00a0"; }
-.value-box .heard { font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-title); line-height: 1.1; }
-.field-note { display: grid; gap: 4px; font-size: var(--fs-note); }
-.field-note:empty { display: none; }
-.struck { justify-self: start; font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-title); color: var(--red-pen-ink); }
-.arrow-from, .arrow-to { position: absolute; width: 2px; height: 2px; pointer-events: none; }
-.arrow-from { top: -60px; left: 60%; }
-.arrow-to { top: 2px; left: 44%; }
-
-/* Haan / Nahi and the saved line. */
-.actions { display: grid; justify-items: center; gap: 14px; padding-top: 12px; }
-.yesno { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
-.yesno .btn { min-width: 140px; min-height: 64px; font-size: var(--fs-title); }
-.saved { display: flex; align-items: center; gap: 10px; }
-.tick { display: inline-block; width: 44px; height: 44px; }
-.dash-link { color: var(--ink); text-underline-offset: 4px; }
-
-/* Engine badge and tester panel. */
-.engine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: var(--radius); }
-.engine-badge { font-family: var(--font-hand); font-weight: 700; }
-.engine-switch { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.engine-switch legend { font-family: var(--font-hand); font-weight: 700; padding: 0; }
-.tester-card { padding: 0; }
-.tester summary { padding: 14px 18px; cursor: pointer; font-family: var(--font-hand); font-weight: 700; border-radius: var(--radius); }
-.tester[open] summary { padding-bottom: 6px; }
-.samples { display: grid; gap: 14px; padding: 8px 18px 4px; }
-.sample { display: grid; justify-items: start; gap: 0; padding: 8px 16px; text-align: left; }
-.sample .note { font-family: var(--font-note); font-weight: 400; }
-.typed { display: grid; gap: 6px; padding: 14px 18px 18px; }
-.typed label { font-family: var(--font-hand); font-weight: 700; }
-.typed-row { display: flex; gap: 12px; }
-.input-wrap { flex: 1; min-width: 0; display: flex; border-radius: var(--radius); }
-.input-wrap:not(.sketched) { border: 2px solid var(--ink); }
-.input-wrap input { flex: 1; width: 0; min-width: 0; min-height: 48px; padding: 8px 12px; border: 0; background: transparent; border-radius: var(--radius); }
+.station, .flow, .side, .heard, .values-wrap, .mic-wrap { min-width: 0; }
+.flow { padding: 0; }
+.mic-text { min-width: 0; overflow-wrap: anywhere; }
+.transcript { overflow-wrap: anywhere; }

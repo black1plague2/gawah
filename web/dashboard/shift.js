@@ -1,7 +1,7 @@
 // End-of-shift card and the first-try figure (package 7). Both come from GET /api/stats, which counts the current
 // day in Asia/Kolkata on the server, so the day boundary is tested in one place (tests/test_events.py).
 // Polls every 2 seconds like the log: a discarded attempt adds no row, so only the stats call can show it.
-import { sketchBox } from "/shared/sketch.js";
+import { sketchBox } from "/shared/instrument.js";
 
 const POLL_MS = 2000;
 const $ = (id) => document.getElementById(id);
