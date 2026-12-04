@@ -46,11 +46,15 @@ EN_KEY = {
 }
 EN_SKIP = words("number", "no", "and", "the", "is", "was")
 EN_YES = words("yes", "yeah", "ok", "okay")
-EN_NO = words("no")
+EN_NO = words("no", "not")
 EN_UNSURE = ["no idea"]  # "I don't know" phrases that hold a no-word
 # Hindi tag "na" ("haan na" = "yes, of course"). ponytail: in code because packs have no key for it;
 # a pack key ("tags") is the upgrade when a second language needs one.
 TAG_NA = words("na", "ना")
+# "sawa sau" = 125, "paune do sau" = 175. In code like TAG_NA: packs have no key for them yet.
+SAWA = words("sawa", "सवा")
+PAUNE = words("paune", "paun", "पौने")
+FILLER = words("bilkul", "बिलकुल", "बिल्कुल")  # "reject bilkul nahi": softens the none-word, says nothing else
 
 DEVA_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")  # other scripts' digits need no table: int() reads them
 PUNCT = re.compile(r"[°,.;:!?।|/\\()\[\]\"'’‘“”\-–—]")
@@ -166,6 +170,12 @@ def _below_thousand(toks, i, pauses, P):
         if head and 1 <= head[0] <= 9 and head[1] < len(toks) and toks[head[1]] in P.hundred \
                 and not pauses & set(range(i + 1, head[1] + 1)):
             return head[0] * 100 + 50, head[1] + 1, "native"
+    if t in SAWA or t in PAUNE:  # a quarter more or less than the hundred that follows
+        head = _small(toks, i + 1, P)
+        j = head[1] if head and 1 <= head[0] <= 9 else i + 1
+        if j < len(toks) and toks[j] in P.hundred and not pauses & set(range(i + 1, j + 1)):
+            n = head[0] if j > i + 1 else 1
+            return n * 100 + (25 if t in SAWA else -25), j + 1, "native"
     if t in P.half_hundred and i + 1 < len(toks) and toks[i + 1] in P.hundred:
         return P.half_hundred[t], i + 2, "native"
     if t in P.hundred:  # a bare "sau" = 100
@@ -223,11 +233,15 @@ def _fold(toks, pauses, station, P):
     alias = {norm(a): typ for typ, al in station["machine_aliases"].items() for a in al}
     for typ in station["machine_aliases"]:  # the pack's own spellings of the station's machine types
         alias.update({norm(a): typ for a in P.machines.get(typ, {}).get("aliases", [])})
-    known = set(P.small) | set(P.tens) | P.hundred | P.thousand | set(P.half_hundred) | P.half_more | P.skip | set(alias)
+    known = set(P.small) | set(P.tens) | P.hundred | P.thousand | set(P.half_hundred) | P.half_more | SAWA | PAUNE | FILLER | P.skip | set(alias)
     known = known.union(*P.key.values())
     items, i = [], 0
     while i < len(toks):
         t = toks[i]
+        if t in FILLER:
+            i += 1; continue
+        if t == "no" and i + 1 < len(toks) and toks[i + 1] in P.key["reject"]:
+            items.append(("KEY", "any")); i += 1; continue  # "no reject" (but "batch no 5" stays a skipped "no")
         if t in alias:
             items.append(("MACHINE", alias[t], False)); i += 1; continue
         key = next((k for k, ks in P.key.items() if t in ks), None)
@@ -256,7 +270,7 @@ def _fold(toks, pauses, station, P):
     return items
 
 
-def _bind(items, station, filled, expect):
+def _bind(items, station, filled, expect, unsure=False):
     """PRD 4.5 steps 1-6. Returns (numbers by field, machine heard as (type, number, uncertain) or None)."""
     used, got, machine = set(), {}, None
 
@@ -294,10 +308,12 @@ def _bind(items, station, filled, expect):
         if it == ("KEY", "reject") and "rejects" not in got:
             if (j := num(i - 1)) is not None or (j := num(i + 1)) is not None:
                 take("rejects", j)
-            elif items[i + 1:i + 2] == [("KEY", "none")] or (i > 0 and items[i - 1] == ("KEY", "any")):
+            elif unsure:
+                pass  # "pata nahi": not a zero
+            elif ("KEY", "none") in items[i + 1:i + 3] and all(x[0] == "KEY" for x in items[i + 1:i + 3])                     or (i > 0 and items[i - 1] in (("KEY", "any"), ("KEY", "none"))):
                 got["rejects"] = 0
     left = [i for i in range(len(items)) if num(i) is not None]
-    if expect == "rejects" and filled.get("rejects") is None and ("KEY", "none") in items \
+    if not unsure and expect == "rejects" and filled.get("rejects") is None and ("KEY", "none") in items \
             and ("KEY", "reject") not in items and all(items[j][1] == 1 for j in left):
         got["rejects"] = 0  # 4b. "koi nahi", "ek bhi nahi" answer "Kitne reject hue?"; "nahi teen" is still 3
     if expect and len(left) == 1:  # 5. follow-up answer
@@ -328,7 +344,8 @@ def parse(text, station, prompts=None, draft=None, expect=None, lang="hi"):
         return _result("no_speech", fields, None, None, problems, station, prompts, P)
 
     items = _fold(toks, pauses, station, P)
-    got, machine = _bind(items, station, draft, expect)
+    unsure = any(toks[i:i + len(ph)] == ph for ph in P.unsure for i in range(len(toks)))
+    got, machine = _bind(items, station, draft, expect, unsure)
 
     # Validate. A draft comes back from the client, so it is checked like a fresh value.
     values = {f: v for f, v in draft.items() if f != "machine"}
