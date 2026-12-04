@@ -1,0 +1,241 @@
+"""Thin PCM/JSON adapter between the frozen protocol and ADK Live events."""
+import asyncio
+from contextlib import aclosing, suppress
+from uuid import uuid4
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from google.adk.live.live_request_queue import LiveRequestQueue
+from google.genai import types
+from pydantic import ValidationError
+
+from .. import config
+from ..agents import live_agent, tools
+from ..domain import live_protocol as protocol
+from ..domain import parser
+
+router = APIRouter()
+IDLE_TIMEOUT = 120
+SESSION_TIMEOUT = 1800
+
+
+class ProtocolError(ValueError):
+    pass
+
+
+class Conversation:
+    """Bind an observed answer to the draft actually shown on this socket."""
+
+    def __init__(self, token, queue):
+        self.token = token
+        self.queue = queue
+        self.visible_id = None
+        self.lock = asyncio.Lock()
+        self.transcript = ""
+        self.spoken_draft_id = None
+
+    async def answer(self, socket, text):
+        async with self.lock:
+            state = tools.get_session_state(self.token)
+            draft = state.get("draft") or {}
+            if (not self.visible_id or state.get("draft_id") != self.visible_id
+                    or draft.get("status") not in {"complete", "confirm_machine"}):
+                return False
+            pack = parser.PACKS[state.get("lang", "hi")]
+            words = parser.tokenize(text)
+            # Only an answer, not a correction containing a yes/no word, can save.
+            if not words or any(word not in pack.yes | pack.no | parser.TAG_NA for word in words):
+                return False
+            if parser.confirm(text, state.get("lang", "hi")) not in {"yes", "no"}:
+                return False
+            self.visible_id = None
+            context = tools.trusted_context(self.token)
+            result = tools.confirm(text, context)
+            await socket.send_json(protocol.Tool(name="confirm", result=result).model_dump(mode="json"))
+            if result.get("status") == "discarded":
+                return True
+            if "fields" in result:
+                draft = protocol.Draft.model_validate(result)
+                await self.show_draft(socket, draft)
+                self.request_speech(draft)
+                return True
+            if result.get("answer") == "yes" and result.get("confirmed_draft_id"):
+                row = tools.save_record(context)
+                await socket.send_json(protocol.Tool(name="save_record", result=row).model_dump(mode="json"))
+                if "id" in row:
+                    await socket.send_json(protocol.Saved(row=row).model_dump(mode="json"))
+            return True
+
+    async def show_draft(self, socket, draft):
+        await socket.send_json(draft.model_dump(mode="json"))
+        self.visible_id = draft.draft_id
+
+    def request_speech(self, draft):
+        say = draft.say.text or draft.say.hi
+        followup = types.Content(role="user", parts=[types.Part(text=(
+            "Speak this read-back exactly as written, then wait for the worker: " + say))])
+        # ADK enqueues its tool response after yielding this event.
+        asyncio.get_running_loop().call_soon(self.queue.send_content, followup)
+
+
+async def _upstream(socket, queue, conversation):
+    active = False
+    while True:
+        message = await asyncio.wait_for(socket.receive(), IDLE_TIMEOUT)
+        if message["type"] == "websocket.disconnect":
+            return
+        if message.get("bytes") is not None:
+            pcm = message["bytes"]
+            if not active or not 640 <= len(pcm) <= 1280 or len(pcm) % 2:
+                raise ProtocolError("Send 20–40 ms PCM16 frames inside a talk activity.")
+            queue.send_realtime(types.Blob(data=pcm, mime_type="audio/pcm;rate=16000"))
+            continue
+        text = message.get("text", "")
+        if len(text) > 8192:
+            raise ProtocolError("Live text message is too large.")
+        event = protocol.ClientMessage.model_validate_json(text).root
+        if isinstance(event, protocol.End):
+            return
+        if isinstance(event, protocol.ActivityStart):
+            if active:
+                raise ProtocolError("A talk activity is already open.")
+            active = True
+            conversation.transcript = ""
+            conversation.spoken_draft_id = conversation.visible_id
+            queue.send_activity_start()
+        elif isinstance(event, protocol.ActivityEnd):
+            if not active:
+                raise ProtocolError("Start a talk activity before ending it.")
+            active = False
+            queue.send_activity_end()
+        elif isinstance(event, protocol.TextMessage):
+            if active:
+                raise ProtocolError("Finish the talk activity before sending text.")
+            if not await conversation.answer(socket, event.text):
+                # A correction invalidates the last displayed read-back immediately.
+                conversation.visible_id = None
+                queue.send_content(types.Content(role="user", parts=[types.Part(text=event.text)]))
+        else:
+            raise ProtocolError("Live photos are not available; use the witness photo upload.")
+
+
+def event_messages(event):
+    """Translate every event part, preserving parser read-back and frozen shapes."""
+    if event.error_code:
+        # Provider exceptions can include request details. Send only our fixed message.
+        raise RuntimeError("Live provider returned an error")
+    if event.interrupted:
+        yield protocol.Interrupted()
+    for attr, cls in (("input_transcription", protocol.TranscriptIn),
+                      ("output_transcription", protocol.TranscriptOut)):
+        transcription = getattr(event, attr)
+        if transcription is not None:
+            yield cls(text=transcription.text or "", finished=bool(transcription.finished))
+    for part in event.content.parts if event.content else []:
+        blob = part.inline_data
+        if blob and blob.data and (blob.mime_type or "").startswith("audio/pcm"):
+            yield blob.data
+        response = part.function_response
+        if response is None:
+            continue
+        result = response.response or {}
+        yield protocol.Tool(name=response.name, result=result)
+        if response.name in {"propose_record", "confirm"} and "draft_id" in result and "fields" in result:
+            yield protocol.Draft.model_validate(result)
+            if any(result.get("flags", {}).values()):
+                yield protocol.Flag(flags=result["flags"], message=result["say"].get("text") or result["say"]["hi"])
+        elif response.name == "save_record" and "id" in result:
+            yield protocol.Saved(row=result)
+
+
+async def _downstream(socket, runner, session, queue, run_config, conversation):
+    async with aclosing(runner.run_live(
+        user_id=session.user_id, session_id=session.id,
+        live_request_queue=queue, run_config=run_config,
+    )) as stream:
+        async for event in stream:
+            transcription = event.input_transcription
+            if transcription:
+                conversation.transcript += transcription.text or ""
+                if transcription.finished:
+                    answer = conversation.transcript
+                    conversation.transcript = ""
+                    handled = (conversation.spoken_draft_id is not None
+                               and conversation.visible_id == conversation.spoken_draft_id
+                               and await conversation.answer(socket, answer))
+                    if not handled and conversation.visible_id == conversation.spoken_draft_id:
+                        conversation.visible_id = None
+            for message in event_messages(event):
+                if isinstance(message, bytes):
+                    await socket.send_bytes(message)
+                else:
+                    if isinstance(message, protocol.Draft):
+                        async with conversation.lock:
+                            state = tools.get_session_state(conversation.token)
+                            if state.get("draft_id") != message.draft_id:
+                                continue
+                            await conversation.show_draft(socket, message)
+                            conversation.request_speech(message)
+                    else:
+                        await socket.send_json(message.model_dump(mode="json"))
+
+
+@router.websocket("/ws/live")
+async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
+    await socket.accept()
+    tasks, runner, session, token = [], None, None, None
+    queue = LiveRequestQueue()
+    code = 1000
+    try:
+        station_data = config.get_station(station)
+        if station_data is None or config.get_lang(lang) is None:
+            raise ProtocolError("Choose a known station and language.")
+        if not live_agent.vertex_ready():
+            await socket.send_json(protocol.Error(error="not_configured", message=
+                "Gemini Live is unavailable. Use browser speech or typed input.").model_dump())
+            code = 1013
+            return
+        runner = live_agent.build_runner()
+        token = tools.register_session({"station_id": station, "lang": lang})
+        conversation = Conversation(token, queue)
+        session = await runner.session_service.create_session(
+            app_name=live_agent.APP_NAME, user_id=uuid4().hex,
+            state={"station_id": station, "lang": lang, "live_session_token": token},
+        )
+        tasks = [asyncio.create_task(_upstream(socket, queue, conversation)),
+                 asyncio.create_task(_downstream(socket, runner, session, queue,
+                                                live_agent.build_run_config(station_data, lang), conversation))]
+        done, _ = await asyncio.wait(tasks, timeout=SESSION_TIMEOUT, return_when=asyncio.FIRST_COMPLETED)
+        if not done:
+            raise TimeoutError
+        for task in done:
+            task.result()
+    except (ProtocolError, ValidationError):
+        code = 1008
+        await socket.send_json(protocol.Error(error="invalid_message", message=
+            "Invalid Live message. Use browser speech or typed input.").model_dump())
+    except TimeoutError:
+        code = 1013
+        await socket.send_json(protocol.Error(error="timeout", message=
+            "Live session timed out. Use browser speech or typed input.").model_dump())
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        code = 1011
+        with suppress(WebSocketDisconnect, RuntimeError, OSError):
+            await socket.send_json(protocol.Error(error="live_failed", message=
+                "Gemini Live disconnected. Use browser speech or typed input.").model_dump())
+    finally:
+        queue.close()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        if token is not None:
+            tools.drop_session(token)
+        if runner is not None:
+            if session is not None:
+                await runner.session_service.delete_session(
+                    app_name=live_agent.APP_NAME, user_id=session.user_id, session_id=session.id)
+            if hasattr(runner, "close"):
+                await runner.close()
+        with suppress(WebSocketDisconnect, RuntimeError, OSError):
+            await socket.close(code=code)

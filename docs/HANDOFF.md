@@ -11,7 +11,7 @@ Live conversation, photo witness, downtime, sealing, savings and the new UI are 
 | Lane | Status | Branch / start point | Required result |
 |---|---|---|---|
 | L0 Foundation | L0FIX complete; awaiting lead re-audit | `gawah/l0` from `gawah/plan` | Frozen contracts/schema, clean base, green suite and typed flow |
-| L1 Live core | Blocked by audited L0 | `gawah/l1`, `../gawah-wt/l1` | Guarded Live conversation and browser audio engine |
+| L1 Live core | Implemented locally; awaiting live URL and integrator checks | `gawah/l1`, `../gawah-wt/l1` | Guarded Live conversation and browser audio engine |
 | L2 Witness | Blocked by audited L0 | `gawah/l2`, `../gawah-wt/l2` | Tested photo upload, reading and review hand-off |
 | L3 Store | Blocked by audited L0 | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
 | L4 UI | Blocked by integrated L1–L3 | `gawah/l4`, `../gawah-wt/l4` | Accessible operator, dashboard and printable register |
@@ -41,6 +41,10 @@ L0 verification (4 Dec 2026):
 
 
 ## Coordination edges
+
+- L1 uses `GAWAH_LIVE_LOCATION` (default `us-central1`) only for the ADK Gemini Live client; the shared `GOOGLE_CLOUD_LOCATION` / `GAWAH_GEMINI_LOCATION` continue to serve other Gemini calls. The probe found `gemini-3.8-live` and fallback `gemini-live-2.5-flash-native-audio` reachable in `us-central1`, not `global`; `gemini-4-live` was unavailable in both locations tested. Select the fallback explicitly with `GAWAH_LIVE_MODEL`.
+- L1 presents the parser's exact `say.text` in the draft and requests a separate spoken read-back after the tool response. The server confirms and saves from a current displayed draft only after a recognized finished input transcription or Haan tap; model-issued confirmation/save calls are refused. Machine suggestions need a separate read-back and Haan. Spoken confirmation depends on Live producing a finished input transcript; validate it on the real endpoint and factory audio. The tool arguments still depend on the model faithfully passing the worker's words to the parser.
+- L1 configures ADK tools as `NON_BLOCKING` with `WHEN_IDLE` scheduling. Installed source and offline declaration checks support those fields; the actual provider behavior and whether the follow-up turn produces speech remain unverified. `tools/live_smoke.py --help` documents the manual ADC and ffmpeg check; it sends no confirmation. Integrate the app mount and operator hooks with L2/L3 and preserve them in L4.
 
 - L2 exposes `check_dial_for_session(session_state)` for L1 to wire in; L2 does not edit L1 tools. HTTP witness upload is independently testable before Live integration.
 - L0FIX removes witness, photo and review fields from `RowIn`. L2 calls `db.add_row(station, fields, witness=WitnessResult(...), photo_url=..., photo_sha256=...)`; metadata in `fields` is ignored. Review is derived only from the server witness status (mismatch or unreadable). The digest must cover stored photo bytes.

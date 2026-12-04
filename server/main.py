@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .api import routes_config, routes_events, routes_export, routes_parse, routes_rows
+from .api import routes_config, routes_events, routes_export, routes_parse, routes_rows, ws_live
 
 
 @asynccontextmanager
@@ -19,6 +19,7 @@ async def lifespan(app):
 app = FastAPI(title="Gawah", version=routes_config.VERSION, lifespan=lifespan)
 for module in (routes_config, routes_parse, routes_rows, routes_events, routes_export):
     app.include_router(module.router)
+app.include_router(ws_live.router)
 
 
 @app.exception_handler(RequestValidationError)

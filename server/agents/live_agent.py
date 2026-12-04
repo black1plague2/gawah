@@ -1,0 +1,74 @@
+"""One Live agent; the runner factory is the offline conversation test seam."""
+import os
+from pathlib import Path
+
+from google.adk.agents import LlmAgent
+from google.adk.agents.run_config import RunConfig, StreamingMode
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+from google.adk.models import Gemini
+from google.adk.tools import FunctionTool
+from google.genai import types
+
+from .. import config
+
+APP_NAME = "gawah_live"
+
+
+def live_model():
+    """ADK constructs the Vertex client with a Live-only region and ADC."""
+    return Gemini(model=os.environ.get("GAWAH_LIVE_MODEL", "gemini-3.8-live"),
+                  client_kwargs={"location": os.environ.get("GAWAH_LIVE_LOCATION", "us-central1").strip() or "us-central1",
+                                 "vertexai": True})
+
+
+def build_run_config(station: dict, lang: str = "hi") -> RunConfig:
+    pack = config.get_lang(lang)
+    terms = [m["name"] for m in station["machines"]]
+    terms += [word for words in station["machine_aliases"].values() for word in words]
+    terms += [word for words in pack["keywords"].values() for word in words]
+    terms += ["batch", "reject", "degree"]
+    terms += [word for words in pack["numbers"]["words"].values() for word in words.split()]
+    return RunConfig(
+        streaming_mode=StreamingMode.BIDI,
+        response_modalities=[types.Modality.AUDIO],
+        speech_config=types.SpeechConfig(language_code=pack["locale"]),
+        input_audio_transcription=types.AudioTranscriptionConfig(
+            custom_vocabulary=list(dict.fromkeys(terms))[:100]),
+        output_audio_transcription=types.AudioTranscriptionConfig(),
+        realtime_input_config=types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(disabled=True)),
+        session_resumption=types.SessionResumptionConfig(transparent=True),
+        context_window_compression=types.ContextWindowCompressionConfig(
+            sliding_window=types.SlidingWindow()),
+    )
+
+
+def build_runner(*, model=None, runner_factory=None):
+    """Build without opening a connection. Tests may replace the model or runner."""
+    from .guards import before_tool_callback
+    from .tools import propose_record, confirm, save_record, log_downtime, check_dial, shift_status
+
+    functions = [propose_record, confirm, save_record, log_downtime, check_dial, shift_status]
+    adk_tools = []
+    for function in functions:
+        tool = FunctionTool(function)
+        tool.behavior = types.Behavior.NON_BLOCKING
+        tool.response_scheduling = types.FunctionResponseScheduling.WHEN_IDLE
+        adk_tools.append(tool)
+    agent = LlmAgent(
+        name=APP_NAME,
+        model=model or live_model(),
+        instruction=Path(__file__).with_name("prompts").joinpath("live_hi.md").read_text(encoding="utf-8"),
+        tools=adk_tools,
+        before_tool_callback=before_tool_callback,
+    )
+    return (runner_factory or Runner)(
+        app_name=APP_NAME, agent=agent, session_service=InMemorySessionService())
+
+
+def vertex_ready() -> bool:
+    """Use the startup ADC cache, refusing the SDK's conflicting backend override."""
+    enterprise = os.environ.get("GOOGLE_GENAI_USE_ENTERPRISE")
+    return config.live_configured() and (
+        enterprise is None or enterprise.lower() in {"true", "1"})
