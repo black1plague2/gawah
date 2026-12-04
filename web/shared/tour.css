@@ -5,11 +5,11 @@
   display: grid; gap: 12px;
 }
 .tour-text { display: grid; gap: 4px; }
-.tour-title { font-size: var(--fs-body); line-height: 1.2; }
-.tour-body { font-size: var(--fs-note); }
-.tour-wait { color: var(--red-pen-ink); }
+.tour-title { font-size: var(--t-body); line-height: 1.2; }
+.tour-body { font-size: var(--t-sm); }
+.tour-wait { color: var(--danger-ink); }
 .tour-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-.tour-buttons .btn { text-decoration: none; color: var(--ink); font-size: var(--fs-note); } /* keeps the 48 px minimum height from base.css */
+.tour-buttons .btn { text-decoration: none; color: var(--ink); font-size: var(--t-sm); } /* keeps the 48 px minimum height from base.css */
 .tour [hidden] { display: none; }
 main[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; } /* where focus goes when the tour closes; not a control */
 
@@ -18,4 +18,4 @@ main[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; } /* where 
 }
 
 /* The control the step points at: the same yellow marker ring and ink outline as the focus ring. */
-.tour-target { outline: 2px solid var(--ink); outline-offset: 4px; box-shadow: 0 0 0 8px var(--yellow); border-radius: var(--radius); }
+.tour-target { outline: 2px solid var(--ink); outline-offset: 4px; box-shadow: 0 0 0 8px var(--voice-tint); border-radius: var(--r-2); }
