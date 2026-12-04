@@ -76,3 +76,9 @@
 - Made rejected photo IDs nonfatal and retained the latest ID for new connections until save, discard or rejection; polished warning color and mobile samples.
 - Full suite: 1117 passed, 17 skipped before; 1136 passed, 17 skipped in 30.94s after. Changed JS syntax checks and 27 focused browser-fake checks passed.
 - Socket drops fall back to browser mode and clear the draft; the held photo is reattached when Live is reselected. Gemini, real browser/audio and 375 px checks remain unverified.
+
+## 2026-12-04 - VIDEO dial view
+
+- Added the opt-in `GAWAH_LIVE_VIDEO=1` flag, the additive `frame` WebSocket message (JPEG, at most 150 KB, 2 per second, forwarded as image/jpeg), compression plus resumption in RunConfig only when on, and a clean close on GoAway.
+- Added `web/station/camera.js` (rear camera, 1 fps at 768 px, closes after save, discard or 90 s) with a 1600 px still that goes through the existing witness upload and then `live.witness(id)`; the Live prompt gains a guidance-only camera rule.
+- Full suite: 1136 passed, 17 skipped before; 1159 passed, 17 skipped after. Real Live check through the app server passed; Live never read the dial, the sealed still check marked the record mismatch. Session resumption was not exercised.

@@ -8,6 +8,7 @@ import {
 import * as speech from "/station/speech.js";
 import { createLive, canCapture } from "/station/live.js";
 import { createWitness } from "/station/witness.js";
+import { createCamera } from "/station/camera.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
@@ -28,7 +29,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms))
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
-let witness;
+let witness, camera, dialVideo = false;
 let reconnectPhoto = false;
 let stopClip = () => {};
 const st = {
@@ -116,6 +117,7 @@ function buildEngine(config) {
   label.append(engineSelect);
   e.append(label);
   sketchBox(e, { fill: "marker-1", shadow: false });
+  dialVideo = Boolean(config.engines?.live?.video);
   setEngine(config.engines?.live?.configured ? "live" : "browser");
 }
 
@@ -163,6 +165,7 @@ function setEngine(value) {
       $("tester").open = true;
     },
   }) : null;
+  camera?.refresh();
   $("live-reply").hidden = true;
   renderMic();
 }
@@ -234,6 +237,7 @@ function renderControls() {
   $("mic").setAttribute("aria-busy", String(st.busy));
   $("mic").dataset.state = st.listening ? "listening" : st.busy ? "thinking" : "idle";
   witness?.refresh();
+  camera?.refresh();
 }
 
 function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
@@ -457,6 +461,7 @@ function toIdle({ keepTranscript = false, keepWitness = false } = {}) {
   st.loop?.remove();
   Object.assign(st, { loop: null, res: null, utterances: [], source: null, audioUrl: null, unclear: 0 });
   if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
+  camera?.close();
   paintBoxes(null);
   setPrompt("");
   clearMessages();
@@ -539,6 +544,7 @@ function wrongLanguage(res) {
 
 function showSaved() {
   reconnectPhoto = false;
+  camera?.close();
   st.gen += 1;
   const gen = st.gen;
   clearArrow();
@@ -574,7 +580,11 @@ function unclear() {
 function route(res) {
   const before = st.res?.fields;
   st.res = res;
-  if (res.status === "complete") return showReadback(res, before);
+  if (res.status === "complete") {
+    showReadback(res, before);
+    camera?.onDraft(res);
+    return;
+  }
   if (res.status === "need_field") return showAsking(res, before);
   if (res.status === "confirm_machine") return showConfirm(res, before);
   return showMisheard(res.say);
@@ -794,6 +804,11 @@ async function init() {
     station_id: station.id, spoken_c: st.res?.fields?.temperature_c, engine,
     enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
   }) });
+  camera = createCamera({
+    getContext: () => ({ enabled: engine === "live" && dialVideo }),
+    sendFrame: (data) => live?.frame(data),
+    upload: (file, options) => witness.upload(file, options),
+  });
   languages = config.languages;
   let saved = null;
   try {

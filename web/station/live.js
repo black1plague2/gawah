@@ -234,5 +234,13 @@ export function createLive({ station, language, onMessage, onFallback, onAudio =
     if (socket?.readyState === WebSocket.OPEN) send({ type: "witness", witness_id: id });
   }
 
-  return { text, listen, speakClip, close, flush, witness };
+  // Dial-view guidance frames. Never queued: a frame with no open socket is dropped.
+  function frame(jpegB64) {
+    if (socket?.readyState === WebSocket.OPEN) {
+      if (socket.bufferedAmount > 256 * 1024) return;
+      send({ type: "frame", jpeg_b64: jpegB64 });
+    } else if (!connecting) connect().catch(() => {});
+  }
+
+  return { text, listen, speakClip, close, flush, witness, frame };
 }

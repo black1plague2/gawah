@@ -63,3 +63,7 @@ _Avoid_: Unclassified free text
 **Savings line**:
 One estimate of monthly savings: A scrap avoided, B downtime recovered, C logging time, or D supervisor compiling time; every estimate has explicit inputs.
 _Avoid_: Guaranteed saving, measured financial return
+
+**Dial view**:
+An opt-in rear-camera preview (flag `GAWAH_LIVE_VIDEO`) whose 1 fps frames only help Live guide the worker to show the dial clearly. A still taken while it is open goes through the normal **Witness check**; the frames are never evidence and never stored.
+_Avoid_: Video witness, live dial reading

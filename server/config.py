@@ -12,6 +12,11 @@ WEB_DIR = SERVER_DIR.parent / "web"
 DOMAIN_DIR = SERVER_DIR / "domain"
 
 
+def live_video_enabled() -> bool:
+    """Dial view is explicitly opt-in; readiness is checked separately at startup."""
+    return os.environ.get("GAWAH_LIVE_VIDEO") == "1"
+
+
 def data_dir() -> Path:
     """Database and stored audio live here. Read on every call so tests can point it elsewhere."""
     path = Path(os.environ.get("DATA_DIR", "./.data"))

@@ -25,43 +25,48 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
   button.addEventListener("click", () => {
     if (getContext().enabled) input.click();
   });
+  async function upload(file, { isCurrent = () => true } = {}) {
+    if (!isCurrent()) return;
+    const current = ++generation;
+    result = null;
+    message.hidden = false;
+    message.style.color = "inherit";
+    message.textContent = "Dial padh rahe hain…";
+    const context = getContext();
+    const body = new FormData();
+    body.append("file", file);
+    body.append("station_id", context.station_id);
+    if (context.spoken_c != null) body.append("spoken_c", context.spoken_c);
+    try {
+      const response = await fetch("/api/witness", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) throw Object.assign(new Error(data.message || "Photo upload failed"), { status: response.status });
+      if (current !== generation) return;
+      if (!isCurrent()) { message.hidden = true; return; }
+      result = data;
+      onUploaded(data);
+      refresh();
+      if (getContext().engine !== "live" && (data.status === "mismatch" || data.status === "unreadable")) {
+        announce(message.textContent);
+      }
+    } catch (error) {
+      if (current === generation && isCurrent()) {
+        message.textContent = "Dial photo nahi padh sake. Dobara photo lein.";
+        message.style.color = "var(--danger)";
+      }
+      throw error;
+    }
+  }
+
   input.addEventListener("change", () => {
     const file = input.files?.[0];
     input.value = "";
     if (!file || !getContext().enabled) return;
-    const current = ++generation;
-    result = null;
-    run(async () => {
-      message.hidden = false;
-      message.style.color = "inherit";
-      message.textContent = "Dial padh rahe hain…";
-      const context = getContext();
-      const body = new FormData();
-      body.append("file", file);
-      body.append("station_id", context.station_id);
-      if (context.spoken_c != null) body.append("spoken_c", context.spoken_c);
-      try {
-        const response = await fetch("/api/witness", { method: "POST", body });
-        const data = await response.json();
-        if (!response.ok) throw Object.assign(new Error(data.message || "Photo upload failed"), { status: response.status });
-        if (current !== generation) return;
-        result = data;
-        onUploaded(data);
-        refresh();
-        if (getContext().engine !== "live" && (data.status === "mismatch" || data.status === "unreadable")) {
-          announce(message.textContent);
-        }
-      } catch (error) {
-        if (current === generation) {
-          message.textContent = "Dial photo nahi padh sake. Dobara photo lein.";
-          message.style.color = "var(--danger)";
-        }
-        throw error;
-      }
-    });
+    run(() => upload(file));
   });
   return {
     refresh,
+    upload,
     fields: () => result ? { witness_id: result.witness_id } : {},
     reset() {
       generation += 1;

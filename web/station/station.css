@@ -53,3 +53,7 @@
 .flow { padding: 0; }
 .mic-text { min-width: 0; overflow-wrap: anywhere; }
 .transcript { overflow-wrap: anywhere; }
+
+/* Dial view: rear-camera preview, about 4:3, under the value boxes. */
+.dial-view { width: 100%; max-width: 480px; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; }
+.dial-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
