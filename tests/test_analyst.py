@@ -263,3 +263,24 @@ def test_prompt_prefers_the_snapshot():
     from pathlib import Path
     text = Path("server/agents/prompts/analyst.md").read_text(encoding="utf-8")
     assert "snapshot" in text and "no tool call" in text
+
+
+def test_tool_budget_exhaustion_is_an_error_result_not_an_exception(monkeypatch):
+    from server.agents import analyst, analyst_tools
+    monkeypatch.setattr(analyst_tools, "rejects_by", Mock(return_value={
+        "period": "p", "records": 1, "figures": [{"label": "x", "value": 1, "period": "p"}], "truncated": False}))
+    evidence = analyst._Evidence("oven-line")
+    for _ in range(10):
+        assert "figures" in evidence.call("rejects_by", "today", "machine")
+    over = evidence.call("rejects_by", "today", "machine")
+    assert "error" in over and "figures" not in over
+
+
+def test_figure_budget_exhaustion_is_an_error_result_not_an_exception(monkeypatch):
+    from server.agents import analyst, analyst_tools
+    monkeypatch.setattr(analyst_tools, "rejects_by", Mock(return_value={
+        "period": "p", "records": 1, "truncated": False,
+        "figures": [{"label": f"x{n}", "value": n, "period": "p"} for n in range(151)]}))
+    result = analyst._Evidence("oven-line").call("rejects_by", "today", "machine")
+    assert "error" in result
+

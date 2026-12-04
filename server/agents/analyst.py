@@ -73,16 +73,19 @@ class _Evidence:
         return figures
 
     def call(self, name, *args):
+        # Budget exhaustion is an error result for the model, not an exception: raising here
+        # aborted the request as a 503 before the allowed retry could run.
         self.calls += 1
         if self.calls > 10:
-            raise ValueError("Tool budget exceeded")
+            return {"error": "Tool budget exceeded; answer from the figures already returned."}
         try:
             result = getattr(analyst_tools, name)(*args, station_id=self.station_id)
+            figures = self.register(result["figures"])
         except ValueError as exc:
             return {"error": str(exc)}
         if name not in self.tools_used:
             self.tools_used.append(name)
-        return {**result, "figures": self.register(result["figures"])}
+        return {**result, "figures": figures}
 
     def snapshot_message(self, question):
         """Question plus the pre-read facts, as compact lines; date ranges are listed once as P1, P2..."""
