@@ -3,6 +3,7 @@ import asyncio
 import base64
 import binascii
 import re
+from urllib.parse import urlsplit
 from collections import deque
 from contextlib import aclosing, suppress
 from time import monotonic
@@ -270,6 +271,11 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
 @router.websocket("/ws/live")
 async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
     global _active
+    origin = socket.headers.get("origin")
+    if origin is not None and urlsplit(origin).netloc != socket.headers.get("host", ""):
+        # A page on another site must not open billed Live sessions. No Origin = CLI tool, allowed.
+        await socket.close(code=1008)
+        return
     await socket.accept()
     if _active >= MAX_SESSIONS:
         # The client treats any non-witness/frame error as "fall back to browser speech".

@@ -144,7 +144,7 @@ def test_provider_failure_is_plain_503_and_next_request_can_run(fake_adk):
 
 def test_only_one_request_can_run_per_process(fake_adk, monkeypatch):
     from server.agents import analyst
-    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0)
     async def check():
         fake_adk.update(wait=asyncio.Event(), started=asyncio.Event())
         first = asyncio.create_task(analyst.answer("Which oven?", "oven-line"))
@@ -162,7 +162,7 @@ def test_only_one_request_can_run_per_process(fake_adk, monkeypatch):
 def test_timeout_returns_promptly_and_lock_covers_runner_cleanup(fake_adk, monkeypatch):
     from server.agents import analyst
     monkeypatch.setattr(analyst, "TIMEOUT_SECONDS", 0.01)
-    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0)
     async def check():
         fake_adk.update(wait=asyncio.Event(), cleanup_wait=asyncio.Event(),
                         close_started=asyncio.Event(), finished=asyncio.Event())

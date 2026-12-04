@@ -207,3 +207,22 @@ def test_live_sessions_are_capped_and_the_slot_is_freed_on_close(live_client, mo
         again.send_json({"type": "text", "text": "haan"})
         assert again.receive_json()["type"] == "transcript_in"
     assert ws_live._active == 0
+
+
+def test_cross_site_origin_is_refused_before_a_session_opens(live_client):
+    client, runner = live_client
+    url = f"/ws/live?station={config.STATION['id']}&lang=hi"
+    with pytest.raises(WebSocketDisconnect) as refused:
+        with client.websocket_connect(url, headers={"origin": "https://evil.example"}):
+            pass
+    assert refused.value.code == 1008
+    assert runner.requests == [] and not runner.stopped
+
+
+def test_same_origin_and_missing_origin_are_allowed(live_client):
+    client, _ = live_client
+    url = f"/ws/live?station={config.STATION['id']}&lang=hi"
+    for headers in ({}, {"origin": "http://testserver"}):
+        with client.websocket_connect(url, headers=headers) as ws:
+            ws.send_json({"type": "text", "text": "haan"})
+            assert ws.receive_json()["type"] == "transcript_in"
