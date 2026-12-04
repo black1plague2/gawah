@@ -142,8 +142,9 @@ def test_provider_failure_is_plain_503_and_next_request_can_run(fake_adk):
         assert client.post("/api/analyst", json={"question": "Which oven?"}).status_code == 200
 
 
-def test_only_one_request_can_run_per_process(fake_adk):
+def test_only_one_request_can_run_per_process(fake_adk, monkeypatch):
     from server.agents import analyst
+    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0)
     async def check():
         fake_adk.update(wait=asyncio.Event(), started=asyncio.Event())
         first = asyncio.create_task(analyst.answer("Which oven?", "oven-line"))
@@ -161,6 +162,7 @@ def test_only_one_request_can_run_per_process(fake_adk):
 def test_timeout_returns_promptly_and_lock_covers_runner_cleanup(fake_adk, monkeypatch):
     from server.agents import analyst
     monkeypatch.setattr(analyst, "TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0)
     async def check():
         fake_adk.update(wait=asyncio.Event(), cleanup_wait=asyncio.Event(),
                         close_started=asyncio.Event(), finished=asyncio.Event())
@@ -263,3 +265,56 @@ def test_prompt_prefers_the_snapshot():
     from pathlib import Path
     text = Path("server/agents/prompts/analyst.md").read_text(encoding="utf-8")
     assert "snapshot" in text and "no tool call" in text
+
+
+def test_tool_budget_exhaustion_is_an_error_result_not_an_exception(monkeypatch):
+    from server.agents import analyst, analyst_tools
+    monkeypatch.setattr(analyst_tools, "rejects_by", Mock(return_value={
+        "period": "p", "records": 1, "figures": [{"label": "x", "value": 1, "period": "p"}], "truncated": False}))
+    evidence = analyst._Evidence("oven-line")
+    for _ in range(10):
+        assert "figures" in evidence.call("rejects_by", "today", "machine")
+    over = evidence.call("rejects_by", "today", "machine")
+    assert "error" in over and "figures" not in over
+
+
+def test_figure_budget_exhaustion_is_an_error_result_not_an_exception(monkeypatch):
+    from server.agents import analyst, analyst_tools
+    monkeypatch.setattr(analyst_tools, "rejects_by", Mock(return_value={
+        "period": "p", "records": 1, "truncated": False,
+        "figures": [{"label": f"x{n}", "value": n, "period": "p"} for n in range(151)]}))
+    result = analyst._Evidence("oven-line").call("rejects_by", "today", "machine")
+    assert "error" in result
+
+
+
+def test_second_concurrent_asker_waits_for_the_first_instead_of_getting_busy(fake_adk):
+    from server.agents import analyst
+    async def check():
+        fake_adk.update(wait=asyncio.Event(), started=asyncio.Event())
+        first = asyncio.create_task(analyst.answer("Which oven?", "oven-line"))
+        await fake_adk["started"].wait()
+        second = asyncio.create_task(analyst.answer("Which oven?", "oven-line"))
+        await asyncio.sleep(0.2)
+        assert not second.done()
+        fake_adk["wait"].set()
+        assert (await first)["figures"][0]["value"] == 7
+        assert (await asyncio.wait_for(second, 2))["figures"][0]["value"] == 7
+        assert fake_adk["calls"] == 2
+    asyncio.run(check())
+
+
+def test_waiting_asker_gives_up_with_busy_after_the_wait_limit(fake_adk, monkeypatch):
+    from server.agents import analyst
+    monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0.2)
+    async def check():
+        fake_adk.update(wait=asyncio.Event(), started=asyncio.Event())
+        first = asyncio.create_task(analyst.answer("Which oven?", "oven-line"))
+        await fake_adk["started"].wait()
+        try:
+            with pytest.raises(analyst.Unavailable, match="busy"):
+                await asyncio.wait_for(analyst.answer("Which oven?", "oven-line"), 2)
+        finally:
+            fake_adk["wait"].set()
+            await first
+    asyncio.run(check())

@@ -110,6 +110,8 @@ def save_record(tool_context: ToolContext) -> dict:
     state = _state(tool_context)
     if refusal := save_error(state):
         return refusal
+    if state.get("draft_kind") != "downtime" and db.rows_full():
+        return {"error": "log_full", "message": "The demo log is full; the record was not saved."}
     draft_id = state["draft_id"]
     if state.get("draft_kind") == "downtime":
         fields = state["draft"]["fields"]

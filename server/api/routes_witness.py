@@ -3,12 +3,13 @@ import math
 import re
 import time
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
 from .. import config
 from ..agents import witness
 from ..store import witness_store
+from . import limits
 
 router = APIRouter()
 MAX_BYTES = 5 * 1024 * 1024
@@ -29,7 +30,7 @@ def _image_type(data):
 
 
 @router.post("/api/witness")
-def check_dial(file: UploadFile = File(...), station_id: str = Form(...),
+def check_dial(request: Request, file: UploadFile = File(...), station_id: str = Form(...),
                spoken_c: float | None = Form(None)):
     received_at = time.time()
     station = config.get_station(station_id)
@@ -43,12 +44,17 @@ def check_dial(file: UploadFile = File(...), station_id: str = Form(...),
         return _error(415, "unsupported_photo", "Use a JPEG, PNG or WebP dial photo")
     if not config.live_configured():
         return _error(503, "gemini_not_configured", "Vertex AI is not configured")
+    ip = limits.client_ip(request)
+    if not limits.vision.acquire(ip):
+        return _error(429, "busy", "Too many photo checks right now; wait a moment and try again")
     try:
         result = witness.read_dial(image, mime, dial_hint=station.get("dial_hint", ""))
     except witness.NotConfigured:
         return _error(503, "gemini_not_configured", "Vertex AI is not configured")
     except Exception:
         return _error(502, "vision_failed", "Could not read the dial; try another photo")
+    finally:
+        limits.vision.release(ip)
     result = result.model_copy(update={"status": witness.compare(spoken_c, result)})
     stored = witness_store.save(station_id, image, extension, result, received_at)
     return {**result.model_dump(), "photo_url": stored["photo_url"], "witness_id": stored["witness_id"]}

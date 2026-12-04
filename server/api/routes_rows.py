@@ -1,12 +1,13 @@
 """POST and GET /api/rows (PRD 3.4), stored in SQLite through server/store/db.py."""
 from datetime import date
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .. import config
 from ..store import db, witness_store, reviews, events
+from . import limits
 from ..domain.contracts import ErrorBody, Row, RowIn, RowsResponse
 
 router = APIRouter()
@@ -31,7 +32,11 @@ def _invalid(message: str) -> JSONResponse:
 
 
 @router.post("/api/rows", response_model=ReviewedRow, status_code=201, responses={422: {"model": ErrorBody}})
-def add_row(data: RowIn):
+def add_row(data: RowIn, request: Request):
+    if refusal := limits.write_refusal(request):
+        return refusal
+    if db.rows_full():
+        return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
     station = config.get_station(data.station_id)
     if station is None:
         return _invalid(f"unknown station: {data.station_id}")
@@ -63,7 +68,9 @@ def list_rows(after_id: int = 0, limit: int = Query(200, ge=1, le=200)):  # audi
 
 @router.post("/api/rows/{row_id}/review", response_model=reviews.Review,
              responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}, 422: {"model": ErrorBody}})
-def review_row(row_id: int, data: reviews.ReviewIn):
+def review_row(row_id: int, data: reviews.ReviewIn, request: Request):
+    if refusal := limits.write_refusal(request):
+        return refusal
     try:
         return reviews.create(row_id, data)
     except reviews.ReviewError as exc:

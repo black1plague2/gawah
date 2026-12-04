@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 from decimal import Decimal
 from pathlib import Path
 from threading import Lock
@@ -23,6 +24,7 @@ from . import analyst_tools
 log = logging.getLogger("gawah.analyst")
 APP_NAME = "gawah_analyst"
 TIMEOUT_SECONDS = 40  # Live tail latency of the "why" question reached 20 s; one retry must fit.
+LOCK_WAIT_SECONDS = 20  # A second asker queues this long before getting "busy".
 _lock = Lock()
 
 
@@ -73,16 +75,19 @@ class _Evidence:
         return figures
 
     def call(self, name, *args):
+        # Budget exhaustion is an error result for the model, not an exception: raising here
+        # aborted the request as a 503 before the allowed retry could run.
         self.calls += 1
         if self.calls > 10:
-            raise ValueError("Tool budget exceeded")
+            return {"error": "Tool budget exceeded; answer from the figures already returned."}
         try:
             result = getattr(analyst_tools, name)(*args, station_id=self.station_id)
+            figures = self.register(result["figures"])
         except ValueError as exc:
             return {"error": str(exc)}
         if name not in self.tools_used:
             self.tools_used.append(name)
-        return {**result, "figures": self.register(result["figures"])}
+        return {**result, "figures": figures}
 
     def snapshot_message(self, question):
         """Question plus the pre-read facts, as compact lines; date ranges are listed once as P1, P2..."""
@@ -212,11 +217,16 @@ async def _run(question, station_id):
 async def answer(question: str, station_id: str) -> dict:
     if not _ready():
         raise Unavailable("Owner Analyst is not configured.")
-    if not _lock.acquire(blocking=False):
-        raise Unavailable("Owner Analyst is busy. Please try again.")
+    started = time.monotonic()
+    while not _lock.acquire(blocking=False):
+        if time.monotonic() - started >= LOCK_WAIT_SECONDS:
+            raise Unavailable("Owner Analyst is busy. Please try again.")
+        await asyncio.sleep(0.05)
+    # Waiting counts against the overall budget so the caller never waits longer than TIMEOUT_SECONDS.
+    remaining = max(TIMEOUT_SECONDS - (time.monotonic() - started), 0.01)
     task = asyncio.create_task(_run_locked(question, station_id))
     try:
-        done, _ = await asyncio.wait({task}, timeout=TIMEOUT_SECONDS)
+        done, _ = await asyncio.wait({task}, timeout=remaining)
         if not done:
             task.cancel()
             task.add_done_callback(_consume)

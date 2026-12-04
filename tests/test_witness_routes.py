@@ -168,3 +168,37 @@ def test_failed_insert_does_not_burn_the_photo(monkeypatch):
         client.post("/api/rows", json=body)
     monkeypatch.setattr(db, "add_row", actual)
     assert client.post("/api/rows", json=body).status_code == 201
+
+
+def test_vision_gate_returns_429_busy_when_client_already_has_a_call_running(monkeypatch):
+    from server.api import limits
+    fake_read(monkeypatch)
+    gate = limits.VisionGate()
+    monkeypatch.setattr(limits, "vision", gate)
+    assert gate.acquire("testclient")  # the TestClient address; an earlier call is still running
+    response = upload()
+    assert response.status_code == 429
+    assert response.json()["error"] == "busy" and response.json()["message"]
+
+
+def test_vision_gate_global_and_per_minute_caps(monkeypatch):
+    from server.api import limits
+    gate = limits.VisionGate()
+    assert all(gate.acquire(f"ip{n}") for n in range(4))
+    assert not gate.acquire("ip9")  # 4 running globally
+    for n in range(4):
+        gate.release(f"ip{n}")
+    for n in range(16):
+        assert gate.acquire("x") and not gate.release("x")
+    assert not gate.acquire("y")  # 20 started this minute
+
+
+def test_vision_slot_is_released_after_the_call(monkeypatch):
+    from server.api import limits
+    fake_read(monkeypatch)
+    gate = limits.VisionGate()
+    monkeypatch.setattr(limits, "vision", gate)
+    assert upload().status_code == 200 and upload().status_code == 200
+    monkeypatch.setattr(witness, "read_dial", MagicMock(side_effect=RuntimeError("boom")))
+    assert upload().status_code == 502 and upload().status_code == 502
+    assert gate.running == 0

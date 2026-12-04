@@ -1,18 +1,21 @@
 """Downtime and Pareto HTTP adapters."""
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .. import config
 from ..domain.contracts import Downtime, DowntimeIn
 from ..store import downtime, events
+from . import limits
 
 router = APIRouter()
 
 
 @router.post("/api/downtime", response_model=Downtime, status_code=201)
-def add(data: DowntimeIn):
+def add(data: DowntimeIn, request: Request):
+    if refusal := limits.write_refusal(request):
+        return refusal
     station = config.get_station(data.station_id)
     if station is None or data.machine not in {m["name"] for m in station["machines"]}:
         return JSONResponse(status_code=422, content={"error": "invalid_downtime", "message": "Unknown station or machine"})

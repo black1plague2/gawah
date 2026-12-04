@@ -248,6 +248,13 @@ def list_rows(after_id: int, limit: int) -> list[dict]:
         return [dict(r) for r in cur]
 
 
+MAX_ROWS = 5000  # The demo's data dir is memory-backed; stop growing before it threatens the instance.
+
+
+def rows_full() -> bool:
+    return query("SELECT COUNT(*) AS n FROM rows")[0]["n"] >= MAX_ROWS
+
+
 def query(sql: str, params: tuple = ()) -> list[dict]:
     """Execute parameterized SQL using ? placeholders on either database.
 
