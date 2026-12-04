@@ -85,11 +85,26 @@ budget. The cap is a request limit, not a monetary budget.
 
 The adapters share `transcribe(pcm16_16k, lang) -> text`. Live sends explicit
 activity start/end with input transcription enabled and ignores generated audio.
-Its latency is measured from sending activity-end to the final input transcript.
+Live was verified to return input transcription as chunks without ever setting
+`finished`, so the adapter finishes 1.5 s after the first model `turn_complete`
+(or at `finished`, if it ever arrives); latency is measured from sending
+activity-end to the last transcript chunk.
 Flash supplies a WAV audio part to one `generate_content` request for verbatim
 transcription. Neither model's availability or quality is established by fake
 engine results. See the generated measurement report for the exact verified SDK
 shapes and the integration checks still pending.
+
+## Clean, real-noise and Garv's recordings
+
+`--snr clean,20,0` adds an unmixed condition (one call per clip and engine);
+`--noises motor,fan` selects noise stems. A clip with `native_noise` in the
+manifest was recorded in real noise: it runs once, as-is, and is never mixed.
+[`bench/corpus_garv_quiet.json`](../../bench/corpus_garv_quiet.json) and
+[`bench/corpus_garv_mixer.json`](../../bench/corpus_garv_mixer.json) hold Garv's
+12 production lines recorded quietly and beside a kitchen mixer grinder; their
+WAVs live under the gitignored `bench/real/garv/{quiet,mixer}/`. Live needs
+`GAWAH_GEMINI_LOCATION=us-central1`; Flash may use `global`, so run them as
+separate commands against the same `--results-dir`.
 
 ## Resume, rerun and reports
 

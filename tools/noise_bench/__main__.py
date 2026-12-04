@@ -16,7 +16,8 @@ def main(argv=None):
     current = ROOT / 'bench' / 'results' / datetime.now(timezone.utc).strftime('%Y-%m-%d')
     run_cmd = sub.add_parser('run')
     run_cmd.add_argument('--engines', default='gemini_live,gemini_flash')
-    run_cmd.add_argument('--snr', default='20,10,5,0')
+    run_cmd.add_argument('--snr', default='20,10,5,0', help="comma-separated dB; 'clean' adds an unmixed condition")
+    run_cmd.add_argument('--noises', help='comma-separated noise file stems, e.g. motor,fan')
     run_cmd.add_argument('--limit', type=int)
     run_cmd.add_argument('--max-calls', type=int, default=200)
     run_cmd.add_argument('--dry-run', action='store_true')
@@ -35,11 +36,17 @@ def main(argv=None):
             report(args.results_dir, args.output, args.chart)
         else:
             engines = [x.strip() for x in args.engines.split(',') if x.strip()]
-            snrs = [float(x.strip()) for x in args.snr.split(',') if x.strip()]
-            if not all(__import__('math').isfinite(x) for x in snrs):
+            snrs = [None if x.strip().lower() == 'clean' else float(x.strip())
+                    for x in args.snr.split(',') if x.strip()]
+            if not all(x is None or __import__('math').isfinite(x) for x in snrs):
                 raise ValueError('SNR values must be finite')
             noise_dir = ROOT / 'bench/noise'
             noises = sorted(noise_dir.glob('*.wav')) + sorted((noise_dir / 'real').glob('*.wav'))
+            if args.noises:
+                wanted = {x.strip() for x in args.noises.split(',') if x.strip()}
+                noises = [n for n in noises if n.stem in wanted]
+                if {n.stem for n in noises} != wanted:
+                    raise ValueError('unknown noise name in --noises')
             if not noises:
                 raise ValueError('no noise WAVs found; run generate-noise first')
             run(args.manifest, noises, engines, snrs, args.results_dir,

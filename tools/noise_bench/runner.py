@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from tools.noise_bench.audio import mix, pcm_bytes, read_audio
+from tools.noise_bench.audio import Mix, mix, pcm_bytes, read_audio
 from tools.noise_bench.scoring import score
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,9 +37,13 @@ def _digest(path):
 
 
 def _key(clip, noise, engine, snr):
+    # noise is None for the clean and native-noise conditions (nothing is mixed).
     value = {'version': 1, 'clip': clip, 'clip_sha256': _digest(clip['path']),
-             'noise_path': str(noise), 'noise_sha256': _digest(noise),
+             'noise_path': None if noise is None else str(noise),
+             'noise_sha256': None if noise is None else _digest(noise),
              'engine': engine, 'snr': snr}
+    if noise is None:
+        value['version'] = 2
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
@@ -60,6 +64,38 @@ def _append(path, row):
         os.fsync(out.fileno())
 
 
+def _tasks(clips, noises, engines, snrs):
+    """Conditions per clip. SNR None is clean: one task, nothing mixed. A clip with
+    `native_noise` already carries real background; it is run once as-is, never mixed."""
+    tasks = []
+    for clip, engine in itertools.product(clips, engines):
+        if clip.get('native_noise'):
+            tasks.append((clip, None, engine, None))
+            continue
+        for snr in snrs:
+            if snr is None:
+                tasks.append((clip, None, engine, None))
+            else:
+                tasks.extend((clip, Path(noise), engine, snr) for noise in noises)
+    return _dedupe(tasks)
+
+
+def _dedupe(tasks):
+    seen, out = set(), []
+    for clip, noise, engine, snr in tasks:
+        marker = (clip['id'], None if noise is None else str(noise), engine, snr)
+        if marker not in seen:
+            seen.add(marker)
+            out.append((clip, noise, engine, snr))
+    return out
+
+
+def _noise_label(noise, clip):
+    if clip.get('native_noise'):
+        return 'real: ' + clip['native_noise']
+    return 'clean' if noise is None else Path(noise).stem
+
+
 def run(manifest, noises, engines, snrs, results_dir, max_calls=200, limit=None, dry_run=False):
     if not 0 <= max_calls <= HARD_CAP:
         raise ValueError('call cap must be between 0 and 200')
@@ -67,13 +103,14 @@ def run(manifest, noises, engines, snrs, results_dir, max_calls=200, limit=None,
         raise ValueError('limit must be positive')
     if not engines or any(e not in ('fake', 'gemini_live', 'gemini_flash') for e in engines):
         raise ValueError('unknown or empty engines')
-    if not noises or not snrs:
+    if not snrs:
+        raise ValueError('at least one noise and SNR required')
+    if not noises and any(s is not None for s in snrs):
         raise ValueError('at least one noise and SNR required')
     clips = json.loads(Path(manifest).read_text(encoding='utf-8'))
     if limit is not None:
         clips = clips[:limit]
-    tasks = [(clip, Path(noise), engine, snr) for clip, noise, engine, snr in
-             itertools.product(clips, noises, engines, snrs)]
+    tasks = _tasks(clips, noises, engines, snrs)
     directory = Path(results_dir)
     journal = directory / 'results.jsonl'
     if dry_run:
@@ -113,7 +150,11 @@ def run(manifest, noises, engines, snrs, results_dir, max_calls=200, limit=None,
                         unavailable.add(engine)
                         continue
                     raise
-            mixed = mix(read_audio(_file(clip['path'])), read_audio(_file(noise)), snr)
+            speech = read_audio(_file(clip['path']))
+            if noise is None:
+                mixed = Mix(speech, 1.0, None)
+            else:
+                mixed = mix(speech, read_audio(_file(noise)), snr)
             # Reserve and fsync before an external request; crash cannot trigger a repeat.
             _append(journal, {'status': 'reserved', 'key': key})
             reserved.add(key)
@@ -121,7 +162,8 @@ def run(manifest, noises, engines, snrs, results_dir, max_calls=200, limit=None,
             calls += 1
             adapter = adapters[engine]
             base = {'key': key, 'engine': engine, 'model': adapter.model, 'snr': snr,
-                    'noise': str(noise), 'clip_id': clip['id'], 'source': clip['source'],
+                    'noise': None if noise is None else str(noise),
+                    'noise_label': _noise_label(noise, clip), 'clip_id': clip['id'], 'source': clip['source'],
                     'measured_snr': mixed.measured_snr}
             try:
                 transcript = adapter.transcribe(pcm_bytes(mixed.samples), clip['lang'])

@@ -83,7 +83,7 @@ class GeminiFlash:
 class GeminiLive:
     name = "gemini_live"
 
-    def __init__(self, client=None, model="gemini-3.8-live", timeout_s=90):
+    def __init__(self, client=None, model="gemini-3.8-live", timeout_s=90, grace_s=1.5):
         location = (os.environ.get("GAWAH_GEMINI_LOCATION", "").strip()
                     or os.environ.get("GOOGLE_CLOUD_LOCATION", "").strip())
         if client is None and location.lower() == "global":
@@ -91,6 +91,7 @@ class GeminiLive:
         self.client = client if client is not None else _client()
         self.model = model
         self.timeout_s = timeout_s
+        self.grace_s = grace_s
         self.latency_s = None
 
     def transcribe(self, pcm16_16k: bytes, lang: str) -> str:
@@ -126,20 +127,35 @@ class GeminiLive:
                     await session.send_realtime_input(activity_end=types.ActivityEnd())
 
                 async def receive():
+                    # Verified live (gemini-3.8-live, Vertex us-central1): input transcription
+                    # arrives as chunks and `finished` is never set. After the first model
+                    # turn_complete, wait grace_s for stragglers, then take the last chunk time.
                     nonlocal final_at
-                    while True:
-                        async for message in session.receive():
-                            content = message.server_content
-                            if content is None or content.input_transcription is None:
-                                continue
-                            transcript = content.input_transcription
-                            if transcript.text is not None:
-                                pieces.append(transcript.text)
-                            if transcript.finished:
-                                final_at = time.perf_counter()
-                                return
-                        # receive() ends at a model turn; transcription can arrive later.
-                        await asyncio.sleep(0)
+                    loop = asyncio.get_running_loop()
+                    last_piece_at = None
+                    try:
+                        async with asyncio.timeout(None) as grace:
+                            while True:
+                                async for message in session.receive():
+                                    content = message.server_content
+                                    if content is None:
+                                        continue
+                                    transcript = content.input_transcription
+                                    if transcript is not None:
+                                        if transcript.text:
+                                            pieces.append(transcript.text)
+                                            last_piece_at = time.perf_counter()
+                                            if grace.when() is not None:
+                                                grace.reschedule(loop.time() + self.grace_s)
+                                        if transcript.finished:
+                                            final_at = time.perf_counter()
+                                            return
+                                    if content.turn_complete and pieces and grace.when() is None:
+                                        grace.reschedule(loop.time() + self.grace_s)
+                                # receive() ends at a model turn; transcription can arrive later.
+                                await asyncio.sleep(0)
+                    except TimeoutError:
+                        final_at = last_piece_at
 
                 async with asyncio.TaskGroup() as tasks:
                     tasks.create_task(send())

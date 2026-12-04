@@ -108,3 +108,14 @@ def test_key_environment_presence_is_rejected_without_reading_its_value(monkeypa
     monkeypatch.setenv(name, "test-only")
     with pytest.raises(EngineUnavailable, match="Vertex ADC"):
         GeminiFlash()
+
+
+def test_live_finalizes_after_turn_complete_when_service_never_sets_finished():
+    transport = LiveTransport([
+        {"input_transcription": {"text": "Batch "}},
+        {"input_transcription": {"text": "fourteen"}},
+        {"turn_complete": True},
+    ])
+    engine = GeminiLive(client=NS(aio=NS(live=transport)), timeout_s=5, grace_s=0.05)
+    assert engine.transcribe(b"\x00\x00" * 320, "hi") == "Batch fourteen"
+    assert 0 <= engine.latency_s < 1

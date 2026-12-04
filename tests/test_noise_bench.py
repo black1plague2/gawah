@@ -119,3 +119,31 @@ def test_reads_non_pcm_real_noise_wav(tmp_path):
                          3, 1, 16000, 64000, 4, 32, b'data', len(data))
     path.write_bytes(header + data)
     assert np.mean(read_audio(path)) == pytest.approx(.25, abs=.001)
+
+
+def test_clean_and_native_noise_conditions_make_single_unmixed_calls(tmp_path):
+    import json
+    from tools.noise_bench.runner import run
+    from tools.noise_bench.report import report
+    wav = tmp_path / 'voice.wav'
+    noise = tmp_path / 'motor.wav'
+    t = np.arange(16000) / 16000
+    write_wav(wav, 0.3 * np.sin(2 * np.pi * 200 * t))
+    write_wav(noise, np.random.default_rng(3).normal(0, .1, len(t)))
+    base = {'path': str(wav), 'transcript': 'batch 14 oven 2 180 degree 3 reject', 'lang': 'hi',
+            'station': 'oven-line', 'source': 'real',
+            'expected': {'batch_no': 14, 'machine': 'Oven 2', 'temperature_c': 180, 'rejects': 3}}
+    manifest = tmp_path / 'corpus.json'
+    manifest.write_text(json.dumps([
+        dict(base, id='q1'), dict(base, id='n1', native_noise='kitchen mixer grinder')]), encoding='utf-8')
+    out = tmp_path / 'results'
+    # q1: clean once + 0 dB once per noise (1 noise); n1: once, never mixed, whatever the SNR list says.
+    assert run(manifest, [noise], ['fake'], [None, 0.0], out) == 3
+    rows = [json.loads(x) for x in (out / 'results.jsonl').read_text(encoding='utf-8').splitlines()]
+    done = {(r['clip_id'], r['noise_label'], r['snr']) for r in rows if r['status'] == 'complete'}
+    assert done == {('q1', 'clean', None), ('q1', 'motor', 0.0), ('n1', 'real: kitchen mixer grinder', None)}
+    assert run(manifest, [noise], ['fake'], [None, 0.0], out) == 0
+    document = tmp_path / 'report.md'
+    report(out, document, tmp_path / 'chart.png')
+    text = document.read_text(encoding='utf-8')
+    assert 'Pipeline check only: fake engine' in text and 'Speaker count: 1' in text

@@ -1,0 +1,194 @@
+[
+ {
+  "id": "garv-mixer-r01",
+  "path": "bench/real/garv/mixer/r01.wav",
+  "transcript": "Batch chaudah, oven do, ek sau assi degree, teen reject",
+  "lang": "hi",
+  "station": "oven-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 14,
+   "machine": "Oven 2",
+   "temperature_c": 180,
+   "rejects": 3
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r02",
+  "path": "bench/real/garv/mixer/r02.wav",
+  "transcript": "Batch pandrah, oven ek, ek sau pachattar degree, do reject",
+  "lang": "hi",
+  "station": "oven-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 15,
+   "machine": "Oven 1",
+   "temperature_c": 175,
+   "rejects": 2
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r03",
+  "path": "bench/real/garv/mixer/r03.wav",
+  "transcript": "Batch pachas, oven do, ek sau pachasi degree, ek reject",
+  "lang": "hi",
+  "station": "oven-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 50,
+   "machine": "Oven 2",
+   "temperature_c": 185,
+   "rejects": 1
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r04",
+  "path": "bench/real/garv/mixer/r04.wav",
+  "transcript": "Batch satrah, oven ek, ek sau sattar degree, paanch reject",
+  "lang": "hi",
+  "station": "oven-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 17,
+   "machine": "Oven 1",
+   "temperature_c": 170,
+   "rejects": 5
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r05",
+  "path": "bench/real/garv/mixer/r05.wav",
+  "transcript": "Batch unnis, oven do, ek sau nabbe degree, koi reject nahi",
+  "lang": "hi",
+  "station": "oven-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 19,
+   "machine": "Oven 2",
+   "temperature_c": 190,
+   "rejects": 0
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r06",
+  "path": "bench/real/garv/mixer/r06.wav",
+  "transcript": "Batch bayalis, oven ek, ek sau athahattar degree, chaar reject",
+  "lang": "hi",
+  "station": "oven-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 42,
+   "machine": "Oven 1",
+   "temperature_c": 178,
+   "rejects": 4
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r07",
+  "path": "bench/real/garv/mixer/r07.wav",
+  "transcript": "Batch baarah, machine do, do sau bees degree, chaar reject",
+  "lang": "hi",
+  "station": "moulding-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 12,
+   "machine": "Machine 2",
+   "temperature_c": 220,
+   "rejects": 4
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r08",
+  "path": "bench/real/garv/mixer/r08.wav",
+  "transcript": "Batch tees, machine ek, do sau das degree, do reject",
+  "lang": "hi",
+  "station": "moulding-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 30,
+   "machine": "Machine 1",
+   "temperature_c": 210,
+   "rejects": 2
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r09",
+  "path": "bench/real/garv/mixer/r09.wav",
+  "transcript": "Batch solah, machine teen, do sau tees degree, nau reject",
+  "lang": "hi",
+  "station": "moulding-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 16,
+   "machine": "Machine 3",
+   "temperature_c": 230,
+   "rejects": 9
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r10",
+  "path": "bench/real/garv/mixer/r10.wav",
+  "transcript": "Batch pandrah, machine do, do sau chalis degree, das reject",
+  "lang": "hi",
+  "station": "moulding-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 15,
+   "machine": "Machine 2",
+   "temperature_c": 240,
+   "rejects": 10
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r11",
+  "path": "bench/real/garv/mixer/r11.wav",
+  "transcript": "Batch sattar, machine ek, do sau paanch degree, shunya reject",
+  "lang": "hi",
+  "station": "moulding-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 70,
+   "machine": "Machine 1",
+   "temperature_c": 205,
+   "rejects": 0
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ },
+ {
+  "id": "garv-mixer-r12",
+  "path": "bench/real/garv/mixer/r12.wav",
+  "transcript": "Batch ek sau paanch, machine teen, do sau pachchis degree, teen reject",
+  "lang": "hi",
+  "station": "moulding-line",
+  "source": "real",
+  "speaker": "garv",
+  "expected": {
+   "batch_no": 105,
+   "machine": "Machine 3",
+   "temperature_c": 225,
+   "rejects": 3
+  },
+  "native_noise": "kitchen mixer grinder (unknown SNR)"
+ }
+]
