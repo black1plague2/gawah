@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import binascii
+import re
 from collections import deque
 from contextlib import aclosing, suppress
 from time import monotonic
@@ -23,6 +24,15 @@ IDLE_TIMEOUT = 120
 SESSION_TIMEOUT = 1800
 MAX_FRAME_BYTES = 150 * 1024
 MAX_FRAME_MESSAGE = 4 * ((MAX_FRAME_BYTES + 2) // 3) + 1024
+
+
+FRAME_PREFIX = re.compile(r'\s*\{\s*"type"\s*:\s*"frame"')
+
+
+async def _invalid_frame(socket):
+    """A bad dial-view frame is dropped; the session carries on."""
+    await socket.send_json(protocol.Error(error="invalid_frame", message=
+        "Dial view frame was not accepted.").model_dump())
 
 
 class ProtocolError(ValueError):
@@ -115,9 +125,19 @@ async def _upstream(socket, queue, conversation):
             queue.send_realtime(types.Blob(data=pcm, mime_type="audio/pcm;rate=16000"))
             continue
         text = message.get("text", "")
+        frame_text = config.live_video_enabled() and FRAME_PREFIX.match(text[:64]) is not None
         if len(text) > MAX_FRAME_MESSAGE:
+            if frame_text:
+                await _invalid_frame(socket)
+                continue
             raise ProtocolError("Live message is too large.")
-        event = protocol.ClientMessage.model_validate_json(text).root
+        try:
+            event = protocol.ClientMessage.model_validate_json(text).root
+        except ValidationError:
+            if frame_text:
+                await _invalid_frame(socket)
+                continue
+            raise
         if not isinstance(event, protocol.Frame) and len(text) > 8192:
             raise ProtocolError("Live text message is too large.")
         if isinstance(event, protocol.End):
@@ -141,10 +161,12 @@ async def _upstream(socket, queue, conversation):
                 raise PhotosUnavailable()
             try:
                 jpeg = base64.b64decode(event.jpeg_b64, validate=True)
-            except (ValueError, binascii.Error) as exc:
-                raise ProtocolError("Invalid JPEG frame.") from exc
+            except (ValueError, binascii.Error):
+                await _invalid_frame(socket)
+                continue
             if len(jpeg) > MAX_FRAME_BYTES or not jpeg.startswith(b"\xff\xd8"):
-                raise ProtocolError("Invalid JPEG frame.")
+                await _invalid_frame(socket)
+                continue
             now = monotonic()
             while frame_times and now - frame_times[0] >= 1:
                 frame_times.popleft()

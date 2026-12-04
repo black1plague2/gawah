@@ -50,14 +50,17 @@ def test_frame_is_forwarded_as_jpeg_inside_or_outside_talk(live_client, monkeypa
 
 
 @pytest.mark.parametrize("payload", [frame(b"not jpeg"), frame(b"\xff\xd8" + bytes(153599)),
-                                    {"type": "frame", "jpeg_b64": "bad!"}])
-def test_invalid_frame_is_rejected_without_forwarding(live_client, monkeypatch, payload):
+                                    {"type": "frame", "jpeg_b64": "bad!"},
+                                    {"type": "frame", "jpeg_b64": "A" * 400000}])
+def test_invalid_frame_is_dropped_non_fatally_and_session_continues(live_client, monkeypatch, payload):
     monkeypatch.setenv("GAWAH_LIVE_VIDEO", "1")
     client, runner = live_client
     with client.websocket_connect("/ws/live?station=oven-line") as ws:
         ws.send_json(payload)
-        assert ws.receive_json()["error"] == "invalid_message"
-    assert not any(r.blob for r in runner.requests)
+        assert ws.receive_json()["error"] == "invalid_frame"
+        ws.send_json(frame())
+        sync(ws)
+        assert len([r for r in runner.requests if r.blob]) == 1
 
 
 def test_frames_are_limited_to_two_per_rolling_second(live_client, monkeypatch):

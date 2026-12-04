@@ -86,6 +86,6 @@ L0 verification (4 Dec 2026):
 
 ## VIDEO protocol addition and flag
 
-- Additive client message `Frame {type:"frame", jpeg_b64}` in `server/domain/live_protocol.py`. It is accepted only when `GAWAH_LIVE_VIDEO=1` (otherwise "Live photos are not available" as before); it must be valid base64 JPEG (FF D8), at most 150 KB, and at most 2 per second (extras dropped silently). It never starts an activity.
+- Additive client message `Frame {type:"frame", jpeg_b64}` in `server/domain/live_protocol.py`. It is accepted only when `GAWAH_LIVE_VIDEO=1` (otherwise "Live photos are not available" as before); it must be valid base64 JPEG (FF D8), at most 150 KB, and at most 2 per second (extras dropped silently). With the flag on, an invalid frame is dropped and answered with a non-fatal `{type:"error", error:"invalid_frame"}`. It never starts an activity.
 - The flag also adds compression and session resumption to the RunConfig, the camera rule to the Live prompt (`server/agents/prompts/live_video.md`), and `engines.live.video: true` in `/api/config`. With the flag unset, nothing changes.
 - Live's view of the dial is never evidence. The record's dial check is still the separate witness still, sealed with the photo hash.

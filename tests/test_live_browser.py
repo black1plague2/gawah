@@ -202,7 +202,7 @@ const ctx = {
   matchMedia:()=>({matches:false}), ResizeObserver:class {observe(){}},
   fetch:async()=>({ok:true,json:async()=>config}),
   speech:{stopSpeaking:noop,canListen:()=>true}, createLive:(options)=>(callbacks=options,fakeLive), canCapture:()=>true,
-  createWitness:()=>({reset:noop,refresh:noop,fields:()=>({})}),
+  createWitness:()=>({reset:noop,refresh:noop,blocking:()=>false,fields:()=>({})}),
   createCamera:()=>({refresh:noop,close:noop,onDraft:noop}),
   sketchBox:noop, sketchCircle:noop, sketchLoop:()=>({remove:noop}), sketchSwash:()=>({remove:noop}),
   sketchStrike:()=>({remove:noop}), sketchTick:noop, sketchArrow:noop,
@@ -398,7 +398,7 @@ live.close();
 def test_operator_rejected_photo_clears_attachment_and_keeps_live():
     run_js(BROWSER + STATION + """
 let resets = 0;
-ctx.createWitness = () => ({reset(){resets++;},refresh(){},fields(){return {};}});
+ctx.createWitness = () => ({reset(){resets++;},refresh(){},blocking(){return false;},fields(){return {};}});
 vm.runInNewContext(source, ctx);
 await tick(); await tick();
 const before = resets;
@@ -441,7 +441,7 @@ ctx.createLive = createLive;
 let attached = null, options;
 ctx.createWitness = (value) => {
   options = value;
-  return {reset(){attached=null;}, refresh(){}, fields(){return attached ? {witness_id:attached} : {};}};
+  return {reset(){attached=null;}, refresh(){}, blocking(){return false;}, fields(){return attached ? {witness_id:attached} : {};}};
 };
 vm.runInNewContext(source, ctx);
 await tick(); await tick();
@@ -461,4 +461,49 @@ await tick(); await tick();
 assert.deepEqual(sockets[1].sent[0],{type:'witness',witness_id:'photo-1'});
 assert.deepEqual(sockets[1].sent[1],{type:'text',text:'new draft'});
 get('engine-select').value='browser'; get('engine-select').handlers.change();
+""")
+
+
+def test_invalid_frame_is_nonfatal():
+    run_js(BROWSER + """
+await live.text('batch 1');
+const socket = sockets[0];
+socket.onmessage({data:JSON.stringify({type:'error',error:'invalid_frame',message:'bad frame'})});
+assert.equal(fallbacks.length,0);
+assert.equal(socket.readyState,WebSocket.OPEN);
+assert.equal(messages.at(-1).error,'invalid_frame');
+""")
+
+
+def test_dial_photo_is_allowed_before_speaking_in_live_but_not_in_browser_mode():
+    run_js(BROWSER + STATION + """
+let options;
+ctx.createWitness = (value) => {
+  options = value;
+  return {reset(){}, refresh(){}, blocking(){return false;}, fields(){return {};}};
+};
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+assert.equal(get('engine-select').value,'live');
+assert.equal(options.getContext().enabled,true);
+assert.equal(options.getContext().spoken_c,undefined);
+get('engine-select').value='browser'; get('engine-select').handlers.change();
+assert.equal(options.getContext().enabled,false);
+""")
+
+
+def test_haan_waits_for_the_dial_check_in_live_mode_only():
+    run_js(BROWSER + STATION + """
+let waiting = true;
+ctx.createWitness = () => ({reset(){}, refresh(){}, blocking(){return waiting;}, fields(){return {};}});
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+callbacks.onMessage({type:'draft',draft_id:'d1',status:'complete',fields:{temperature_c:180},
+  say:{roman:'Batch 14, 180',hi:'x',text:'x'},flags:{}});
+assert.equal(get('yes').disabled,true);
+assert.equal(get('no').disabled,false);
+waiting = false;
+callbacks.onMessage({type:'draft',draft_id:'d1',status:'complete',fields:{temperature_c:180},
+  say:{roman:'Batch 14, 180',hi:'x',text:'x'},flags:{}});
+assert.equal(get('yes').disabled,false);
 """)

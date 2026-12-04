@@ -87,22 +87,35 @@ assert.deepEqual(witness.fields(),{});
 """)
 
 
-def test_complete_draft_captures_exactly_one_full_quality_still():
+def test_one_full_quality_still_is_taken_early_for_each_record():
     run_js(CAMERA + r"""
 await get('show-dial').click();
-const draft={draft_id:'d1',status:'complete',fields:{temperature_c:180}};
-camera.onDraft({draft_id:'partial',status:'need_field',fields:{temperature_c:180}});
-camera.onDraft(draft);camera.onDraft(draft);
-await tick();
+await advance(1499);assert.equal(uploads.length,0);
+await advance(1);
 assert.equal(uploads.length,1);
 assert.equal(uploads[0].file.type,'image/jpeg');
-assert.deepEqual(captures[0],[1600,900,'image/jpeg',1]);
+assert.deepEqual(captures.find(c=>c[0]===1600),[1600,900,'image/jpeg',1]);
 assert.equal(uploads[0].options.isCurrent(),true);
-camera.onDraft({draft_id:'d2',status:'need_field',fields:{temperature_c:185}});
+await advance(5000);assert.equal(uploads.length,1);
+camera.recordEnded();
 assert.equal(uploads[0].options.isCurrent(),false);
+await advance(1500);
+assert.equal(uploads.length,2);
+assert.equal(uploads[1].options.isCurrent(),true);
 camera.close();
-camera.onDraft({draft_id:'d3',status:'complete',fields:{temperature_c:180}});
-await tick();assert.equal(uploads.length,1);
+assert.equal(uploads[1].options.isCurrent(),false);
+camera.recordEnded();
+await advance(5000);assert.equal(uploads.length,2);
+""")
+
+
+def test_still_is_not_taken_if_closed_before_the_delay():
+    run_js(CAMERA + r"""
+await get('show-dial').click();
+await advance(1000);
+get('show-dial').click();
+await advance(5000);
+assert.equal(uploads.length,0);
 """)
 
 
@@ -145,4 +158,57 @@ live.frame('/9g=');
 assert.deepEqual(sockets[0].sent,[{type:'frame',jpeg_b64:'/9g='}]);
 live.close();
 assert.equal(fallbacks.length,0);
+""")
+
+
+WITNESS = r"""
+import {createWitness} from './web/station/witness.js';
+const requests=[], changes=[], attached=[];let respond,spoken=undefined;
+globalThis.fetch=async (url,options)=>{requests.push({url,options});return new Promise(r=>respond=r);};
+const witness=createWitness({getContext:()=>({enabled:true,station_id:'oven-line',spoken_c:spoken,engine:'live'}),
+  run:fn=>fn(),onUploaded:d=>attached.push(d.witness_id),onChange:()=>changes.push(1),slowAfter:30});
+const jpeg=()=>new Blob(['jpeg'],{type:'image/jpeg'});
+const msg=()=>get('witness-message');
+"""
+
+
+def test_check_in_flight_shows_message_blocks_haan_then_frees_it_after_the_limit():
+    run_js(CAMERA + WITNESS + r"""
+const pending=witness.upload(jpeg());
+assert.equal(requests[0].options.body.get('spoken_c'),null);
+assert.equal(msg().textContent,'Checking dial…');
+assert.equal(witness.blocking(),true);
+await advance(30);
+assert.equal(witness.blocking(),false);
+assert.equal(msg().textContent,'Dial check is slow; you can save without it');
+respond({ok:true,json:async()=>({witness_id:'p1',reading:190,legible:true,unit:'C',status:'unreadable'})});
+await pending;
+assert.equal(witness.blocking(),false);
+assert.deepEqual(attached,['p1']);
+""")
+
+
+def test_early_result_waits_for_the_spoken_value_and_then_compares():
+    run_js(CAMERA + WITNESS + r"""
+const pending=witness.upload(jpeg());
+respond({ok:true,json:async()=>({witness_id:'p1',reading:190,legible:true,unit:'C',status:'unreadable'})});
+await pending;
+assert.equal(witness.blocking(),false);
+assert.equal(msg().textContent,'Dial photo mil gaya.');
+spoken=180;witness.refresh();
+assert.match(msg().textContent,/190.*180/);
+""")
+
+
+def test_reset_and_failed_check_free_haan():
+    run_js(CAMERA + WITNESS + r"""
+witness.upload(jpeg()).catch(()=>{});
+assert.equal(witness.blocking(),true);
+witness.reset();
+assert.equal(witness.blocking(),false);
+const failing=witness.upload(jpeg());
+assert.equal(witness.blocking(),true);
+respond({ok:false,json:async()=>({message:'no'})});
+await assert.rejects(failing);
+assert.equal(witness.blocking(),false);
 """)

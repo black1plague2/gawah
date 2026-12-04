@@ -224,7 +224,8 @@ function renderControls() {
   const locked = st.busy || st.listening;
   if (engineSelect) engineSelect.disabled = locked;
   $("yesno").hidden = !(st.mode === "readback" || st.mode === "confirm");
-  $("yes").disabled = $("no").disabled = locked;
+  $("yes").disabled = locked || Boolean(witness?.blocking());
+  $("no").disabled = locked;
   const key = whenKey();
   for (const b of sampleButtons) {
     b.hidden = b.dataset.when !== key || b.dataset.lang !== lang.code;
@@ -580,11 +581,7 @@ function unclear() {
 function route(res) {
   const before = st.res?.fields;
   st.res = res;
-  if (res.status === "complete") {
-    showReadback(res, before);
-    camera?.onDraft(res);
-    return;
-  }
+  if (res.status === "complete") return showReadback(res, before);
   if (res.status === "need_field") return showAsking(res, before);
   if (res.status === "confirm_machine") return showConfirm(res, before);
   return showMisheard(res.say);
@@ -799,10 +796,12 @@ async function init() {
   const params = new URLSearchParams(location.search);
   // ?station=<id> picks a station; no id, or an unknown one, gives the default (the Oven Line).
   station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
-  witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"),
+  witness = createWitness({ run: busy, onChange: () => renderControls(), announce: (text) => speech.speak(text, "hi-IN"),
     onUploaded: (data) => { if (engine === "live") live?.witness(data.witness_id); }, getContext: () => ({
     station_id: station.id, spoken_c: st.res?.fields?.temperature_c, engine,
-    enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
+    enabled: !st.busy && !st.listening && (engine === "live"
+      ? ["idle", "readback", "asking", "confirm"].includes(st.mode)
+      : ["readback", "asking", "confirm"].includes(st.mode)),
   }) });
   camera = createCamera({
     getContext: () => ({ enabled: engine === "live" && dialVideo }),

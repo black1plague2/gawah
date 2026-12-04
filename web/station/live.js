@@ -118,7 +118,7 @@ export function createLive({ station, language, onMessage, onFallback, onAudio =
         try {
           if (data instanceof ArrayBuffer) { clearTimeout(responseTimer); play(data); return; }
           const message = JSON.parse(data);
-          if (message.type === "error" && message.error !== "invalid_witness") { fail(); return; }
+          if (message.type === "error" && message.error !== "invalid_witness" && message.error !== "invalid_frame") { fail(); return; }
           if (message.type === "saved" || (message.type === "tool" && message.result?.status === "discarded") ||
               (message.type === "error" && message.error === "invalid_witness")) pendingWitness = null;
           clearTimeout(responseTimer);

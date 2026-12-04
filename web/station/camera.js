@@ -5,11 +5,12 @@ export function createCamera({ getContext, sendFrame, upload }) {
   const preview = document.getElementById("dial-preview");
   const message = document.getElementById("camera-message");
   let stream, opening = false, generation = 0, frameTimer, closeTimer;
-  let draftKey = null, capturedKey = null;
+  let record = 0, stillTimer;
 
   function close() {
     generation += 1;
-    draftKey = capturedKey = null;
+    record += 1;
+    clearTimeout(stillTimer);
     opening = false;
     clearInterval(frameTimer);
     clearTimeout(closeTimer);
@@ -62,6 +63,7 @@ export function createCamera({ getContext, sendFrame, upload }) {
         if (image) sendFrame(image.toDataURL("image/jpeg", 0.8).split(",")[1]);
       }, 1000);
       closeTimer = setTimeout(close, 90000);
+      stillTimer = setTimeout(takeStill, 1500);
     } catch {
       if (token !== generation) return;
       close();
@@ -70,13 +72,14 @@ export function createCamera({ getContext, sendFrame, upload }) {
     }
   }
 
-  function onDraft(draft) {
-    draftKey = draft.draft_id || JSON.stringify(draft.fields);
-    if (!stream || draft.status !== "complete" || draft.fields?.temperature_c == null || capturedKey === draftKey) return;
+  // One still per record, taken early so the slow dial check overlaps with speaking.
+  function takeStill() {
+    clearTimeout(stillTimer);
+    if (!stream) return;
     const image = canvas(1600);
-    if (!image) return;
-    const key = capturedKey = draftKey, token = generation;
-    const isCurrent = () => token === generation && key === draftKey;
+    if (!image) { stillTimer = setTimeout(takeStill, 500); return; }
+    const token = generation, key = record;
+    const isCurrent = () => token === generation && key === record;
     image.toBlob(async (file) => {
       if (!file || !isCurrent()) return;
       try {
@@ -87,7 +90,13 @@ export function createCamera({ getContext, sendFrame, upload }) {
     }, "image/jpeg", 1);
   }
 
+  // A saved or discarded record while the preview stays open: take a fresh still for the next one.
+  function recordEnded() {
+    record += 1;
+    if (stream) { clearTimeout(stillTimer); stillTimer = setTimeout(takeStill, 1500); }
+  }
+
   button.addEventListener("click", () => stream || opening ? close() : open());
   refresh();
-  return { close, refresh, onDraft };
+  return { close, refresh, recordEnded };
 }
