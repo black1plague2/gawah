@@ -5,7 +5,22 @@
 <main class="desk grid"><div class="page-head"><h1 lang="hi">आज का लेखा<small lang="en">Production today</small></h1><p>Records update automatically.</p></div><p class="span-12 offline" id="offline" role="status" hidden>Server unreachable. Trying again.</p>
 <section class="card savings span-8" aria-labelledby="sv-h"><h2 id="sv-h"><span lang="hi">बचत</span><span class="meta">Estimated monthly savings</span></h2><div class="total-row"><div><p class="big" id="sv-total">—</p><p class="range-lbl" id="sv-range">Loading estimate…</p></div></div><dl class="lines" id="sv-lines"></dl><form class="inputs" id="sv-inputs"><label>Monthly output value (₹)<input name="output_value_inr" type="number" min="0" step="any" required></label><label>Contribution per downtime hour (₹)<input name="contribution_per_hour_inr" type="number" min="0" step="any" required></label><label>Labour rate per hour (₹)<input name="labour_rate_inr" type="number" min="0" step="any" required></label><button type="submit">Update estimate</button></form><p class="muted" id="savings-status" role="status">Estimates depend on editable assumptions.</p></section>
 <section class="card span-4" id="shift" aria-labelledby="shift-title"><h2 id="shift-title"><span lang="hi">शिफ्ट</span><span class="meta">Today</span></h2><div class="kv"><div><span>Batches logged</span><b id="count-all">—</b></div><div><span>Temperature out of limit</span><b id="count-temp" class="is-limit">—</b></div><div><span>Reject counts above limit</span><b id="count-rejects">—</b></div></div><p id="shift-last">Loading shift…</p><p id="first-try">—</p><p class="muted" id="first-try-by"></p><p><a href="/audit" target="_top">Print register</a> · <a href="/api/rows.csv" download>Download CSV</a></p><span id="shift-batches" hidden></span><ul id="shift-out" hidden></ul><ul id="shift-rejects" hidden></ul></section>
+<section class="card span-12" aria-labelledby="analyst-title">
+<h2 id="analyst-title"><span lang="hi">गवाह से पूछें</span><span class="meta">Ask Gawah</span></h2>
+<p class="muted" id="analyst-help">Ask about rejects, downtime or records needing review. Answers use saved records; savings are estimates.</p>
+<form class="inputs" id="analyst-form" aria-busy="false">
+<label class="span-12" for="analyst-question">Your question · Hindi or English<input id="analyst-question" name="question" type="text" maxlength="300" required dir="auto" aria-describedby="analyst-help" placeholder="Why did scrap go up this week?"></label>
+<div><button class="btn btn--primary btn--quiet" id="analyst-submit" type="submit">Ask Gawah</button></div>
+</form>
+<div class="band-row" role="group" aria-label="Example questions">
+<button class="btn btn--quiet" type="button" data-analyst-example>Why did scrap go up this week?</button>
+<button class="btn btn--quiet" type="button" data-analyst-example>Which machine lost the most time this week?</button>
+<button class="btn btn--quiet" type="button" data-analyst-example>Which records need review today?</button>
+</div>
+<p class="muted" id="analyst-status" role="status" aria-live="polite">Up to 300 characters. Gawah only reads your records.</p>
+<div id="analyst-result" hidden><p id="analyst-answer" dir="auto"></p><div id="analyst-figures-section" hidden><h3>Figures used</h3><ul id="analyst-figures"></ul></div></div>
+</section>
 <section class="card span-8" id="log" aria-labelledby="log-h"><h2 id="log-h"><span lang="hi">लाइव फ़ीड</span><span class="meta">Live feed</span></h2><p id="log-state" role="status">Reading the log…</p><table class="t t--stack"><thead><tr><th>Time</th><th>Station</th><th>Machine</th><th>Batch</th><th>Temp</th><th>Rejects</th><th>Dial</th><th>Status</th><th>Seal</th></tr></thead><tbody id="log-body"></tbody></table></section>
 <section class="card span-4" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">Read-only: supervisor review actions are not available yet.</p></section>
 <section class="card span-6"><h2><span lang="hi">मशीन-वार रिजेक्ट</span><span class="meta">Rejects by machine · today</span></h2><div id="pareto-rejects"></div></section><section class="card span-6"><h2><span lang="hi">रुकने की वजह</span><span class="meta">Downtime by reason · today</span></h2><div id="pareto-downtime"></div></section></main>
-<script type="module" src="/dashboard/dashboard.js"></script></body></html>
+<script type="module" src="/dashboard/dashboard.js"></script><script type="module" src="/dashboard/analyst.js"></script></body></html>

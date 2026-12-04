@@ -10,6 +10,7 @@ L2 implements the photo witness on its lane branch; Live conversation, downtime,
 
 | Lane | Status | Branch / start point | Required result |
 |---|---|---|---|
+| ANALYST | Implemented locally; real Vertex check done; awaiting review | `gawah/analyst` from `gawah-release-1` | Owner Analyst: `POST /api/analyst` {question, station_id?} -> {answer, figures, tools_used}; 422 invalid, 503 unavailable; read-only |
 | FIX | Implemented locally; live browser verification pending | `gawah/fix`, `../gawah-wt/fix` | Single voice, Live sample audio, rejected-photo handling and photo retention on reconnection |
 | L0 Foundation | L0FIX complete; awaiting lead re-audit | `gawah/l0` from `gawah/plan` | Frozen contracts/schema, clean base, green suite and typed flow |
 | L1 Live core | Implemented locally; awaiting live URL and integrator checks | `gawah/l1`, `../gawah-wt/l1` | Guarded Live conversation and browser audio engine |
