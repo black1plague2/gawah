@@ -100,7 +100,7 @@ function renderRows(rows) {
   $("log-state").textContent = rows.length ? `Showing ${visible.length} of ${rows.length} latest records` : "No batches logged yet";
   $("show-all").hidden = embedded || rows.length <= 10; $("show-all").textContent = showAll ? "Show latest 10 records" : "Show latest 200 records";
   const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review); const open = pending.filter(r => !r.review).length; $("count-review").textContent = open; hot("count-review", open); $("review-section").classList.toggle("has-items", open > 0);
-  if (!pending.length) review.append(node("p", "No records need review in the latest 200 records.", "muted"));
+  if (!pending.length) review.append(node("p", "No records need review. A record is flagged for review when the dial photo and the spoken temperature differ by more than 5 °C, or the dial cannot be read.", "muted"));
   for (const row of (embedded ? pending.filter(r => !r.review).slice(0, 2) : pending)) review.append(reviewItem(row));
 }
 $("show-all").addEventListener("click", () => { showAll = !showAll; renderRows(currentRows); $("show-all").focus(); });
@@ -114,8 +114,8 @@ function renderStats(s) {
   $("first-try").textContent = attempts ? `First try: ${first} of ${attempts} (${Math.round(first * 100 / attempts)}%)` : "No spoken attempts yet today";
   $("first-try-by").textContent = Object.entries(s.by_engine).map(([engine, e]) => `${engine}: ${e.first_try} of ${e.attempts}`).join(" · ");
 }
-function chart(id, data, key, value, unit) {
-  const host = $(id); host.replaceChildren(); if (!data.length) { host.append(node("p", "No observations today.", "chart-empty")); return; }
+function chart(id, data, key, value, unit, empty) {
+  const host = $(id); host.replaceChildren(); if (!data.length) { host.append(node("p", empty, "chart-empty")); return; }
   const graph = node("div"); graph.setAttribute("role", "img"); graph.setAttribute("aria-label", data.map(x => `${x[key].replaceAll("_", " ")}: ${x[value]} ${unit}`).join(", "));
   const wrap = node("div", null, "pareto"); const names = node("div", null, "names"); const ns = "http://www.w3.org/2000/svg"; const svg = document.createElementNS(ns, "svg"); svg.setAttribute("height", String(data.length * 44)); svg.setAttribute("aria-hidden", "true"); const max = Math.max(...data.map(x => x[value]), 1);
   data.forEach((x, i) => { names.append(node("span", x[key].replaceAll("_", " "))); const rect = document.createElementNS(ns, "rect"); rect.setAttribute("x", "0"); rect.setAttribute("y", String(i * 44 + 10)); rect.setAttribute("width", `${x[value] / max * 75}%`); rect.setAttribute("height", "24"); rect.setAttribute("class", i ? "bar" : "bar top"); svg.append(rect); const label = document.createElementNS(ns, "text"); label.setAttribute("x", `${x[value] / max * 75}%`); label.setAttribute("dx", "8"); label.setAttribute("y", String(i * 44 + 22)); label.setAttribute("class", "val"); label.textContent = x[value]; svg.append(label); }); wrap.append(names, svg); graph.append(wrap); host.append(graph);
@@ -131,9 +131,9 @@ async function poll() {
   const version = reviewVersion;
   const [rows, stats, pareto, seal] = await Promise.allSettled([get("/api/rows?limit=200"), get("/api/stats"), get("/api/pareto"), get("/api/seal/verify")]);
   $("offline").hidden = rows.status === "fulfilled"; if (rows.status === "fulfilled") { const snapshot = JSON.stringify(rows.value.rows); if (version === reviewVersion && snapshot !== lastRows && !reviewing.size && !$("review").contains(document.activeElement)) { renderRows(rows.value.rows); lastRows = snapshot; } } if (stats.status === "fulfilled") renderStats(stats.value);
-  if (pareto.status === "fulfilled") { chart("pareto-rejects", pareto.value.rejects_by_machine, "machine", "rejects", "rejects"); chart("pareto-downtime", pareto.value.downtime_by_reason, "reason_code", "minutes", "minutes"); }
+  if (pareto.status === "fulfilled") { chart("pareto-rejects", pareto.value.rejects_by_machine, "machine", "rejects", "rejects", "No rejects logged yet today."); chart("pareto-downtime", pareto.value.downtime_by_reason, "reason_code", "minutes", "minutes", "No downtime logged yet. Say 'Machine band' on the operator screen."); }
   else { $("pareto-rejects").textContent = "Could not load reject totals."; $("pareto-downtime").textContent = "Could not load downtime totals."; }
-  const chip = $("seal-chip"); if (seal.status === "fulfilled") { const v = seal.value; chip.className = `chip ${v.ok ? "chip--seal" : "chip--danger"}`; chip.textContent = v.ok ? `Chain intact · ${v.checked} records` : `Chain broken at ${v.broken_kind || "record"} ${v.broken_at}`; } else { chip.className = "chip"; chip.textContent = "Seal check unavailable"; }
+  const chip = $("seal-chip"); if (seal.status === "fulfilled") { const v = seal.value; chip.className = `chip ${v.ok ? "chip--seal" : "chip--danger"}`; const role = v.ok ? "status" : "alert"; if (chip.getAttribute("role") !== role) chip.setAttribute("role", role); const label = v.ok ? `Chain intact · ${v.checked} records` : `Chain broken at ${v.broken_kind || "record"} ${v.broken_at}`; if (chip.textContent !== label) chip.textContent = label; } else { chip.className = "chip"; chip.setAttribute("role", "status"); chip.textContent = "Seal check unavailable"; }
   setTimeout(poll, 2000);
 }
 savings(); poll();

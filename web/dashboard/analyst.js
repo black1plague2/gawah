@@ -61,7 +61,7 @@ form.addEventListener("submit", async event => {
   // The server stops at 40 s; this only frees the panel if that reply never arrives.
   const timer = setTimeout(() => active.abort(), 45000);
   setBusy(true);
-  status.textContent = "Reading the records…";
+  status.textContent = "Asking Gawah, up to 15 s…";
   try {
     const response = await fetch("/api/analyst", {
       method: "POST", headers: {"Content-Type": "application/json"},
