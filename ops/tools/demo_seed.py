@@ -23,10 +23,11 @@ from pathlib import Path
 IST = timezone(timedelta(hours=5, minutes=30))
 
 # station, batch, machine, temperature, rejects
-OVEN_NORMAL = [(14, "Oven 2", 180, 3), (15, "Oven 1", 175, 0), (16, "Oven 2", 183, 1),
-               (17, "Oven 1", 178, 2), (18, "Oven 2", 186, 4), (19, "Oven 1", 172, 1)]
-OVEN_TEMP_HIGH = (20, "Oven 1", 197, 2)     # above the 190 limit
-OVEN_REJECTS_HIGH = (21, "Oven 2", 181, 8)  # above the limit of 5
+# Batches 1-8: the seed rows are 9-13 and the spoken demo lines and samples use 14-17.
+OVEN_NORMAL = [(1, "Oven 2", 180, 3), (2, "Oven 1", 175, 0), (3, "Oven 2", 183, 1),
+               (4, "Oven 1", 178, 2), (5, "Oven 2", 186, 4), (6, "Oven 1", 172, 1)]
+OVEN_TEMP_HIGH = (7, "Oven 1", 197, 2)     # above the 190 limit
+OVEN_REJECTS_HIGH = (8, "Oven 2", 181, 8)  # above the limit of 5
 MOULDING = [(31, "Machine 1", 215, 3), (32, "Machine 2", 224, 5), (33, "Machine 3", 208, 2)]
 DIAL_BATCH = 22
 
