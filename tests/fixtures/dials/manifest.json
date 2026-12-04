@@ -1,0 +1,50 @@
+[
+  {
+    "file": "dial_000.png",
+    "reading": 0,
+    "legible": true,
+    "unit": "C",
+    "scale_min": 0,
+    "scale_max": 300
+  },
+  {
+    "file": "dial_165.png",
+    "reading": 165,
+    "legible": true,
+    "unit": "C",
+    "scale_min": 0,
+    "scale_max": 300
+  },
+  {
+    "file": "dial_300.png",
+    "reading": 300,
+    "legible": true,
+    "unit": "C",
+    "scale_min": 0,
+    "scale_max": 300
+  },
+  {
+    "file": "dial_blurred.png",
+    "reading": null,
+    "legible": false,
+    "unit": "C",
+    "scale_min": 0,
+    "scale_max": 300
+  },
+  {
+    "file": "dial_no_needle.png",
+    "reading": null,
+    "legible": false,
+    "unit": "C",
+    "scale_min": 0,
+    "scale_max": 300
+  },
+  {
+    "file": "dial_rotated_210.png",
+    "reading": 210,
+    "legible": true,
+    "unit": "C",
+    "scale_min": 0,
+    "scale_max": 300
+  }
+]

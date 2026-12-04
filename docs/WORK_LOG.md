@@ -20,3 +20,10 @@
 - Expanded CSV evidence, removed dead query/config branches, supplied explicit savings defaults/assumptions, and corrected Compose gcloud mounting and configuration docs.
 - Baseline: 864 passed, 17 skipped; final: 869 passed, 17 skipped in 13.92s. Red/green regressions cover client forgery and transactional stamping; mocked Postgres checks cover initialization and observation hooks.
 - Real local HTTP flow and startup without ADC passed; pip check and diff whitespace check passed. Verified installed genai environment defaults and google.auth.default source; real Postgres, Docker, Gemini/ADC and live URL checks remain unverified.
+
+## 2026-12-04 — L2 witness check
+
+- Added Vertex structured dial reading with per-station hints, comparison, validated photo upload, and server-owned witness IDs for saved records.
+- Added operator camera control, supervisor review messages, six synthetic gauges and an offline-capable evaluation tool; L1 session hook and integration edges are in HANDOFF.
+- Baseline: 869 passed, 17 skipped; final: 905 passed, 17 skipped in 84.07s. Mocked HTTP and simulated photo control passed; fixture dry-run and JavaScript syntax checks passed.
+- Real Gemini/ADC, real Postgres, an actual phone camera and the live URL remain unverified for this branch; early hinted photo evidence is limited and the 5 C threshold needs a real-photo check.

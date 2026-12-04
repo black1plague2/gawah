@@ -3,7 +3,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
 from .. import config
-from ..store import db
+from ..store import db, witness_store
 from ..domain.contracts import ErrorBody, Row, RowIn, RowsResponse
 
 router = APIRouter()
@@ -27,7 +27,13 @@ def add_row(data: RowIn):
         value = getattr(data, field)
         if not low <= value <= high:
             return _invalid(f"{field} {value} is outside {low} to {high}")
-    return db.add_row(station, data.model_dump(exclude={"station_id"}))
+    attached = {}
+    if data.witness_id is not None:
+        try:
+            attached = witness_store.resolve(data.witness_id, data.station_id, data.temperature_c)
+        except ValueError:
+            return _invalid("unknown or invalid witness ID")
+    return db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached)
 
 
 @router.get("/api/rows", response_model=RowsResponse)
