@@ -3,6 +3,7 @@ Runs on SQLite always, and on Postgres too when GAWAH_TEST_PG_URL points at a th
 import csv
 import io
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -68,15 +69,22 @@ def test_csv_matches_known_rows_cell_by_cell(clock):
     assert r.content.startswith(b"\xef\xbb\xbf")  # BOM, so Excel reads UTF-8
     assert r.headers["content-type"] == "text/csv; charset=utf-8"
     assert r.headers["content-disposition"] == 'attachment; filename="gawah-oven-line-2026-11-28-to-2026-11-28.csv"'
-    assert table == [
-        HEADER,
+    hashes = [(row[-2], row[-1]) for row in table[1:]]  # (seal_hash, prev_hash); they depend on timestamps, so not hard-coded
+    assert [row[:-2] for row in table] == [
+        HEADER[:-2],
         ["6", "2026-11-28T09:00:05+05:30", "oven-line", "Oven Line", "Sunita", "21", "Oven 1", "196", "7", "yes", "yes",
-         DEVANAGARI, "live", "/audio/a1.webm", "", "", "", "none", "no", "", ""],
+         DEVANAGARI, "live", "/audio/a1.webm", "", "", "", "none", "no"],
         ["7", "2026-11-28T14:45:02+05:30", "oven-line", "Oven Line", "Sunita", "22", "Oven 2", "180", "0", "no", "no",
-         "batch twenty two, oven two, \"one eighty\" degree, zero reject", "typed", "", "", "", "", "none", "no", "", ""],
+         "batch twenty two, oven two, \"one eighty\" degree, zero reject", "typed", "", "", "", "", "none", "no"],
         ["8", "2026-11-28T23:59:59+05:30", "oven-line", "Oven Line", "Sunita", "23", "Oven 1", "170", "6", "no", "yes",
-         "'=1+1", "typed", "", "", "", "", "none", "no", "", ""],  # a cell a spreadsheet would run as a formula is written as text
+         "'=1+1", "typed", "", "", "", "", "none", "no"],  # a cell a spreadsheet would run as a formula is written as text
     ]
+    assert table[0] == HEADER
+    # Each row is sealed into the hash chain: both hashes are 64 lowercase hex characters, and each row's prev_hash is the
+    # previous row's seal_hash. The first row of the day links to a seed row outside this export, so only its format is checked.
+    for seal_hash, prev_hash in hashes:
+        assert re.fullmatch(r"[0-9a-f]{64}", seal_hash) and re.fullmatch(r"[0-9a-f]{64}", prev_hash)
+    assert [prev for _, prev in hashes[1:]] == [seal for seal, _ in hashes[:-1]]
 
 
 def test_day_boundary_in_kolkata(clock):
