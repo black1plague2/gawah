@@ -11,3 +11,4 @@ __pycache__/
 # local secrets in any form
 .env*
 !.env.example
+ops/gemini_enterprise/deployed.json
