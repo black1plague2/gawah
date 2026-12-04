@@ -28,3 +28,10 @@ curl -o /dev/null -w "%{http_code}" URL/operator /dashboard /audit; POST typed p
 - DATA_DIR=/tmp/gawah: SQLite is ephemeral (lost on instance restart/scale to zero). Acceptable for demo if seeded on startup; Cloud SQL not recommended pre-demo.
 - Timeout 3600 + session affinity set for WebSockets; client must reconnect on close.
 - Cost guardrail: min 0, max 2 instances, 1Gi.
+
+## Before recording
+The demo keeps data in /tmp, so after a scale-to-zero only the 5 seed rows return. Rebuild a believable day first (public API only, safe to re-run; it skips batches already saved today):
+
+    python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app --dial-mismatch <dial.jpg> --spoken 180
+
+Drop the two `--dial-mismatch ... --spoken ...` arguments to skip the Needs-review row, or add `--dry-run` to preview. Use a dial photo that reads far from the spoken value (for example d03.jpg with 180). It never creates reviews; the supervisor does that on camera.
