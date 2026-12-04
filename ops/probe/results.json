@@ -1,0 +1,77 @@
+[
+ {
+  "model": "gemini-3.8-live",
+  "loc": "global",
+  "connected": false,
+  "error": "APIError: 1008 None. Publisher model `projects/project-87422f42-5bfb-4827-875/locations/global/publishers/google/models/gemini-3.8-live` was not"
+ },
+ {
+  "model": "gemini-3.8-live",
+  "loc": "us-central1",
+  "connected": true,
+  "text": {
+   "first_audio": null,
+   "audio_bytes": 0,
+   "out_tx": "",
+   "in_tx": "",
+   "tool": [
+    "propose_record",
+    {
+     "utterance": "Namaste, batch chaudah, oven do, ek sau assi degree, teen reject."
+    }
+   ]
+  },
+  "audio_path": "accepted",
+  "audio": {
+   "first_audio": null,
+   "audio_bytes": 0,
+   "out_tx": "",
+   "in_tx": "",
+   "tool": null,
+   "timeout": true
+  }
+ },
+ {
+  "model": "gemini-4-live",
+  "loc": "global",
+  "connected": false,
+  "error": "APIError: 1008 None. Publisher model `projects/project-87422f42-5bfb-4827-875/locations/global/publishers/google/models/gemini-4-live` was not f"
+ },
+ {
+  "model": "gemini-4-live",
+  "loc": "us-central1",
+  "connected": false,
+  "error": "APIError: 1008 None. Publisher model `projects/project-87422f42-5bfb-4827-875/locations/us-central1/publishers/google/models/gemini-4-live` was "
+ },
+ {
+  "model": "gemini-live-2.5-flash-native-audio",
+  "loc": "global",
+  "connected": false,
+  "error": "APIError: 1008 None. Publisher model `projects/project-87422f42-5bfb-4827-875/locations/global/publishers/google/models/gemini-live-2.5-flash-na"
+ },
+ {
+  "model": "gemini-live-2.5-flash-native-audio",
+  "loc": "us-central1",
+  "connected": true,
+  "text": {
+   "first_audio": null,
+   "audio_bytes": 0,
+   "out_tx": "",
+   "in_tx": "",
+   "tool": [
+    "propose_record",
+    {
+     "utterance": "Namaste, batch chaudah, oven do, ek sau assi degree, teen reject."
+    }
+   ]
+  },
+  "audio_path": "accepted",
+  "audio": {
+   "first_audio": 2.59,
+   "audio_bytes": 82154,
+   "out_tx": "",
+   "in_tx": "",
+   "tool": null
+  }
+ }
+]

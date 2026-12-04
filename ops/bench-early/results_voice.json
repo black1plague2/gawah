@@ -1,0 +1,2636 @@
+{
+ "model": "gemini-3.8-flash",
+ "location": "global",
+ "items": [
+  {
+   "set": "quiet",
+   "id": "r01",
+   "wav": "wav/quiet/r01.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch chaudah, oven do, ek sau assi degree, teen reject",
+   "expected": {
+    "batch_no": 14,
+    "machine": "Oven 2",
+    "temperature_c": 180,
+    "rejects": 3
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच चौदह ओवन दो एक सौ अस्सी डिग्री तीन रिजेक्ट",
+    "roman": "batch chaudah oven do ek sau assi degree teen reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 14,
+      "machine": "Oven 2",
+      "temperature_c": 180,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 14,
+      "machine": "Oven 2",
+      "temperature_c": 180,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 14,
+      "machine": "Oven 2",
+      "temperature_c": 180,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r02",
+   "wav": "wav/quiet/r02.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch pandrah, oven ek, ek sau pachattar degree, do reject",
+   "expected": {
+    "batch_no": 15,
+    "machine": "Oven 1",
+    "temperature_c": 175,
+    "rejects": 2
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच पंद्रह, ओवन एक, एक सौ पचहत्तर डिग्री, दो रिजेक्ट",
+    "roman": "Batch pandrah, oven ek, ek sau pachahattar degree, do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Oven 1",
+      "temperature_c": 175,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Oven 1",
+      "temperature_c": 175,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Oven 1",
+      "temperature_c": 100,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r03",
+   "wav": "wav/quiet/r03.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch pachas, oven do, ek sau pachasi degree, ek reject",
+   "expected": {
+    "batch_no": 50,
+    "machine": "Oven 2",
+    "temperature_c": 185,
+    "rejects": 1
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच पचास अवन दो एक सौ पचासी डिग्री एक रिजेक्ट",
+    "roman": "batch pachaas oven do ek sau pachaasi degree ek reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 50,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 1
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 50,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 1
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 50,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 1
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r04",
+   "wav": "wav/quiet/r04.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch satrah, oven ek, ek sau sattar degree, paanch reject",
+   "expected": {
+    "batch_no": 17,
+    "machine": "Oven 1",
+    "temperature_c": 170,
+    "rejects": 5
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच सत्रह अवन एक एक सौ सत्तर डिग्री पांच रिजेक्ट",
+    "roman": "batch satrah oven ek ek sau sattar degree paanch reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 1",
+      "temperature_c": 170,
+      "rejects": 5
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 1",
+      "temperature_c": 170,
+      "rejects": 5
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 1",
+      "temperature_c": 170,
+      "rejects": 5
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r05",
+   "wav": "wav/quiet/r05.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch unnis, oven do, ek sau nabbe degree, koi reject nahi",
+   "expected": {
+    "batch_no": 19,
+    "machine": "Oven 2",
+    "temperature_c": 190,
+    "rejects": 0
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच उन्नीस अवन दो एक सौ नब्बे डिग्री कोई रिजेक्ट नहीं",
+    "roman": "Batch unnis oven do ek sau nabbe degree koi reject nahi"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 19,
+      "machine": "Oven 2",
+      "temperature_c": 190,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 19,
+      "machine": "Oven 2",
+      "temperature_c": 190,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 19,
+      "machine": "Oven 2",
+      "temperature_c": 190,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r06",
+   "wav": "wav/quiet/r06.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch bayalis, oven ek, ek sau athahattar degree, chaar reject",
+   "expected": {
+    "batch_no": 42,
+    "machine": "Oven 1",
+    "temperature_c": 178,
+    "rejects": 4
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "एच बयालीस ओवन एक एक सौ अठहत्तर डिग्री चार रिजेक्ट",
+    "roman": "ech bayaalis ovan ek ek sau athahattar degree chaar rijekt"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 42,
+      "machine": "Oven 1",
+      "temperature_c": 178,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Oven 1",
+      "temperature_c": 178,
+      "rejects": 4
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Oven 1",
+      "temperature_c": 178,
+      "rejects": 4
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r07",
+   "wav": "wav/quiet/r07.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch baarah, machine do, do sau bees degree, chaar reject",
+   "expected": {
+    "batch_no": 12,
+    "machine": "Machine 2",
+    "temperature_c": 220,
+    "rejects": 4
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच बारह मशीन दो दो सौ बीस डिग्री चार रिजेक्ट",
+    "roman": "Batch barah machine do do sau bees degree chaar reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 2",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 2",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 2",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r08",
+   "wav": "wav/quiet/r08.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch tees, machine ek, do sau das degree, do reject",
+   "expected": {
+    "batch_no": 30,
+    "machine": "Machine 1",
+    "temperature_c": 210,
+    "rejects": 2
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच तीस मशीन एक दो सौ दस डिग्री दो रिजेक्ट",
+    "roman": "batch tees machine ek do sau das degree do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 30,
+      "machine": "Machine 1",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 30,
+      "machine": "Machine 1",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 30,
+      "machine": "Machine 1",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r09",
+   "wav": "wav/quiet/r09.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch solah, machine teen, do sau tees degree, nau reject",
+   "expected": {
+    "batch_no": 16,
+    "machine": "Machine 3",
+    "temperature_c": 230,
+    "rejects": 9
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच सोलह, मशीन तीन, दो सौ तीस डिग्री, नो रिजेक्ट।",
+    "roman": "Batch solah, machine teen, do sau tees degree, no reject."
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 3",
+      "temperature_c": 230,
+      "rejects": 9
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 3",
+      "temperature_c": 230,
+      "rejects": null
+     },
+     "ask": "rejects",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 3",
+      "temperature_c": 230,
+      "rejects": null
+     },
+     "ask": "rejects",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r10",
+   "wav": "wav/quiet/r10.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch pandrah, machine do, do sau chalis degree, das reject",
+   "expected": {
+    "batch_no": 15,
+    "machine": "Machine 2",
+    "temperature_c": 240,
+    "rejects": 10
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच पंद्रह मशीन दो दो सौ चालीस डिग्री दस रिजेक्ट",
+    "roman": "Batch pandrah machine do do sau chalis degree das reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Machine 2",
+      "temperature_c": 240,
+      "rejects": 10
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Machine 2",
+      "temperature_c": 240,
+      "rejects": 10
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Machine 2",
+      "temperature_c": 240,
+      "rejects": 10
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r11",
+   "wav": "wav/quiet/r11.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch sattar, machine ek, do sau paanch degree, shunya reject",
+   "expected": {
+    "batch_no": 70,
+    "machine": "Machine 1",
+    "temperature_c": 205,
+    "rejects": 0
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच सत्तर मशीन एक दो सौ पांच डिग्री शून्य रिजेक्ट",
+    "roman": "batch sattar machine ek do sau paanch degree shunya reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 70,
+      "machine": "Machine 1",
+      "temperature_c": 205,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 70,
+      "machine": "Machine 1",
+      "temperature_c": 205,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 70,
+      "machine": "Machine 1",
+      "temperature_c": 205,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r12",
+   "wav": "wav/quiet/r12.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch ek sau paanch, machine teen, do sau pachchis degree, teen reject",
+   "expected": {
+    "batch_no": 105,
+    "machine": "Machine 3",
+    "temperature_c": 225,
+    "rejects": 3
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच एक सौ पाँच मशीन तीन दो सौ पच्चीस डिग्री तीन रिजेक्ट",
+    "roman": "Batch ek sau paanch machine teen do sau pachchis degree teen reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 105,
+      "machine": "Machine 3",
+      "temperature_c": 225,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 105,
+      "machine": "Machine 3",
+      "temperature_c": 225,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 105,
+      "machine": "Machine 3",
+      "temperature_c": 225,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r13",
+   "wav": "wav/quiet/r13.wav",
+   "station": "oven-line",
+   "group": "out_of_limit",
+   "text": "Batch baais, oven ek, dedh sau degree, do reject",
+   "expected": {
+    "batch_no": 22,
+    "machine": "Oven 1",
+    "temperature_c": 150,
+    "rejects": 2,
+    "flags": [
+     "temperature_low"
+    ]
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच बाईस अवन एक डेढ़ सौ डिग्री दो रिजेक्ट",
+    "roman": "Batch baees oven ek dedh sau degree do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 22,
+      "machine": "Oven 1",
+      "temperature_c": 150,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 22,
+      "machine": "Oven 1",
+      "temperature_c": 150,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 22,
+      "machine": "Oven 1",
+      "temperature_c": 150,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r14",
+   "wav": "wav/quiet/r14.wav",
+   "station": "oven-line",
+   "group": "out_of_limit",
+   "text": "Batch pachchis, oven do, do sau das degree, do reject",
+   "expected": {
+    "batch_no": 25,
+    "machine": "Oven 2",
+    "temperature_c": 210,
+    "rejects": 2,
+    "flags": [
+     "temperature_high"
+    ]
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच पच्चीस अवन दो दो सौ दस डिग्री दो रिजेक्ट",
+    "roman": "Batch pachchees avan do do sau das degree do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 25,
+      "machine": "Oven 2",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 25,
+      "machine": "Oven 2",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 25,
+      "machine": "Oven 2",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": true,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r15",
+   "wav": "wav/quiet/r15.wav",
+   "station": "moulding-line",
+   "group": "out_of_limit",
+   "text": "Batch solah, machine ek, saadhe do sau degree, teen reject",
+   "expected": {
+    "batch_no": 16,
+    "machine": "Machine 1",
+    "temperature_c": 250,
+    "rejects": 3,
+    "flags": [
+     "temperature_high"
+    ]
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच सोलह, मशीन एक, साढ़े दो सौ डिग्री, तीन रिजेक्ट",
+    "roman": "batch solah, machine ek, saadhe do sau degree, teen reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 1",
+      "temperature_c": 200,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 1",
+      "temperature_c": 200,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 1",
+      "temperature_c": 200,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r16",
+   "wav": "wav/quiet/r16.wav",
+   "station": "moulding-line",
+   "group": "out_of_limit",
+   "text": "Batch atharah, machine do, do sau tees degree, pandrah reject",
+   "expected": {
+    "batch_no": 18,
+    "machine": "Machine 2",
+    "temperature_c": 230,
+    "rejects": 15,
+    "flags": [
+     "rejects_high"
+    ]
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच अठारह मशीन दो दो सौ तीस डिग्री पंद्रह रिजेक्ट",
+    "roman": "batch atharah machine do do sau tees degree pandrah reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 18,
+      "machine": "Machine 2",
+      "temperature_c": 230,
+      "rejects": 15
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": true
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 18,
+      "machine": "Machine 2",
+      "temperature_c": 230,
+      "rejects": 15
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": true
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 18,
+      "machine": "Machine 2",
+      "temperature_c": 230,
+      "rejects": 15
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": true
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r17",
+   "wav": "wav/quiet/r17.wav",
+   "station": "oven-line",
+   "group": "missing_field",
+   "text": "Batch solah, oven do, chaar reject",
+   "expected": {
+    "batch_no": 16,
+    "machine": "Oven 2",
+    "temperature_c": null,
+    "rejects": 4,
+    "followup": "ask_temperature_c"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच सोलह, ओवन दो, चार रिजेक्ट",
+    "roman": "batch solah, oven do, chaar reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Oven 2",
+      "temperature_c": null,
+      "rejects": 4
+     },
+     "ask": "temperature_c",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Oven 2",
+      "temperature_c": null,
+      "rejects": 4
+     },
+     "ask": "temperature_c",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Oven 2",
+      "temperature_c": null,
+      "rejects": 4
+     },
+     "ask": "temperature_c",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r18",
+   "wav": "wav/quiet/r18.wav",
+   "station": "moulding-line",
+   "group": "missing_field",
+   "text": "Batch baarah, machine teen, do sau bees degree",
+   "expected": {
+    "batch_no": 12,
+    "machine": "Machine 3",
+    "temperature_c": 220,
+    "rejects": null,
+    "followup": "ask_rejects"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "एच बारह मशीन तीन दो सौ बीस डिग्री",
+    "roman": "H baarah machine teen do sau bees degree"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 3",
+      "temperature_c": 220,
+      "rejects": null
+     },
+     "ask": "rejects",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Machine 3",
+      "temperature_c": 220,
+      "rejects": null
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Machine 3",
+      "temperature_c": 220,
+      "rejects": null
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r19",
+   "wav": "wav/quiet/r19.wav",
+   "station": "oven-line",
+   "group": "missing_field",
+   "text": "Oven ek, ek sau assi degree, do reject",
+   "expected": {
+    "batch_no": null,
+    "machine": "Oven 1",
+    "temperature_c": 180,
+    "rejects": 2,
+    "followup": "ask_batch_no"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "ओवन एक एक सौ अस्सी डिग्री दो रिजेक्ट",
+    "roman": "Oven ek ek sau assi degree do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Oven 1",
+      "temperature_c": 180,
+      "rejects": 2
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Oven 1",
+      "temperature_c": 180,
+      "rejects": 2
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Oven 1",
+      "temperature_c": 180,
+      "rejects": 2
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r20",
+   "wav": "wav/quiet/r20.wav",
+   "station": "oven-line",
+   "group": "hinglish",
+   "text": "batch seventeen, oven two, one eighty five degree, saat reject",
+   "expected": {
+    "batch_no": 17,
+    "machine": "Oven 2",
+    "temperature_c": 185,
+    "rejects": 7,
+    "flags": [
+     "rejects_high"
+    ]
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच सेवेन्टीन, ओवन टू, वन एटी फाइव डिग्री, सात रिजेक्ट",
+    "roman": "Batch seventeen, oven two, one eighty five degree, saat reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 7
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": true
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": null,
+      "temperature_c": null,
+      "rejects": 7
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": true
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 7
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": true
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r21",
+   "wav": "wav/quiet/r21.wav",
+   "station": "moulding-line",
+   "group": "hinglish",
+   "text": "batch 21, machine 3, 220 degree, 4 reject",
+   "expected": {
+    "batch_no": 21,
+    "machine": "Machine 3",
+    "temperature_c": 220,
+    "rejects": 4
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "एच ट्वेंटी वन मशीन थ्री टू ट्वेंटी डिग्री फोर रिजेक्ट",
+    "roman": "H twenty one machine three two twenty degree four reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 21,
+      "machine": "Machine 3",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": null,
+      "temperature_c": null,
+      "rejects": null
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": "Machine 3",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r22",
+   "wav": "wav/quiet/r22.wav",
+   "station": "oven-line",
+   "group": "hinglish",
+   "text": "Batch twenty three, oven one, ek sau assi degree, do reject",
+   "expected": {
+    "batch_no": 23,
+    "machine": "Oven 1",
+    "temperature_c": 180,
+    "rejects": 2
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "बैच ट्वेंटी थ्री ओवन वन एक सौ अस्सी डिग्री दो रिजेक्ट",
+    "roman": "batch twenty three oven one ek sau assi degree do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 23,
+      "machine": "Oven 1",
+      "temperature_c": 180,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": null,
+      "machine": null,
+      "temperature_c": 180,
+      "rejects": 2
+     },
+     "ask": "batch_no",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 23,
+      "machine": "Oven 1",
+      "temperature_c": 180,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r23",
+   "wav": "wav/quiet/r23.wav",
+   "station": "moulding-line",
+   "group": "downtime",
+   "text": "Machine teen band, mould change, pachchis minute",
+   "expected": {
+    "machine": "Machine 3",
+    "reason_code": "mould_change",
+    "minutes": 25
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "मशीन तीन बंद मोल्ड चेंज पच्चीस मिनट",
+    "roman": "Machine teen band mould change pachchees minute"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "note": "parser has no downtime path"
+    },
+    "devanagari": {
+     "note": "parser has no downtime path"
+    },
+    "roman": {
+     "note": "parser has no downtime path"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r24",
+   "wav": "wav/quiet/r24.wav",
+   "station": "moulding-line",
+   "group": "downtime",
+   "text": "Machine ek band, bijli gayi, tees minute",
+   "expected": {
+    "machine": "Machine 1",
+    "reason_code": "power_cut",
+    "minutes": 30
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "मशीन एक बंद बिजली गई तीस मिनट",
+    "roman": "machine ek band bijli gayi tees minute"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "note": "parser has no downtime path"
+    },
+    "devanagari": {
+     "note": "parser has no downtime path"
+    },
+    "roman": {
+     "note": "parser has no downtime path"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r25",
+   "wav": "wav/quiet/r25.wav",
+   "station": "oven-line",
+   "group": "downtime",
+   "text": "Oven do band, maal nahi, paintalis minute",
+   "expected": {
+    "machine": "Oven 2",
+    "reason_code": "no_material",
+    "minutes": 45
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "ओवन दो बंद, माल नहीं, पैंतालीस मिनट",
+    "roman": "Oven do band, maal nahi, paintalis minute"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "note": "parser has no downtime path"
+    },
+    "devanagari": {
+     "note": "parser has no downtime path"
+    },
+    "roman": {
+     "note": "parser has no downtime path"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r26",
+   "wav": "wav/quiet/r26.wav",
+   "station": "oven-line",
+   "group": "downtime",
+   "text": "Oven ek band, safai, das minute",
+   "expected": {
+    "machine": "Oven 1",
+    "reason_code": "cleaning",
+    "minutes": 10
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "ओवन एक बंद सफाई दस मिनट",
+    "roman": "Oven ek band safai das minute"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "note": "parser has no downtime path"
+    },
+    "devanagari": {
+     "note": "parser has no downtime path"
+    },
+    "roman": {
+     "note": "parser has no downtime path"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r27",
+   "wav": "wav/quiet/r27.wav",
+   "station": "any",
+   "group": "answer",
+   "text": "Haan",
+   "expected": {
+    "answer": "yes"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "हाँ",
+    "roman": "Haan"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "answer": "yes"
+    },
+    "devanagari": {
+     "answer": "yes"
+    },
+    "roman": {
+     "answer": "yes"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r28",
+   "wav": "wav/quiet/r28.wav",
+   "station": "any",
+   "group": "answer",
+   "text": "Nahi",
+   "expected": {
+    "answer": "no"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "नहीं",
+    "roman": "Nahi"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "answer": "no"
+    },
+    "devanagari": {
+     "answer": "no"
+    },
+    "roman": {
+     "answer": "no"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r29",
+   "wav": "wav/quiet/r29.wav",
+   "station": "any",
+   "group": "answer",
+   "text": "Haan sahi hai",
+   "expected": {
+    "answer": "yes"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "हाँ सही है",
+    "roman": "Haan sahi hai"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "answer": "yes"
+    },
+    "devanagari": {
+     "answer": "yes"
+    },
+    "roman": {
+     "answer": "yes"
+    }
+   }
+  },
+  {
+   "set": "quiet",
+   "id": "r30",
+   "wav": "wav/quiet/r30.wav",
+   "station": "any",
+   "group": "answer",
+   "text": "Nahi galat hai",
+   "expected": {
+    "answer": "no"
+   },
+   "noise": "quiet room",
+   "model_output": {
+    "devanagari": "नहीं गलत है",
+    "roman": "nahi galat hai"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "answer": "no"
+    },
+    "devanagari": {
+     "answer": "no"
+    },
+    "roman": {
+     "answer": "no"
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r01",
+   "wav": "wav/noisy/r01.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch chaudah, oven do, ek sau assi degree, teen reject",
+   "expected": {
+    "batch_no": 14,
+    "machine": "Oven 2",
+    "temperature_c": 180,
+    "rejects": 3
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच चौदह ओवन दो एक सौ अस्सी डिग्री तीन रिजेक्ट",
+    "roman": "Batch chaudah oven do ek sau assi degree teen reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 14,
+      "machine": "Oven 2",
+      "temperature_c": 180,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 14,
+      "machine": "Oven 2",
+      "temperature_c": 180,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 14,
+      "machine": "Oven 2",
+      "temperature_c": 180,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r02",
+   "wav": "wav/noisy/r02.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch pandrah, oven ek, ek sau pachattar degree, do reject",
+   "expected": {
+    "batch_no": 15,
+    "machine": "Oven 1",
+    "temperature_c": 175,
+    "rejects": 2
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच पंद्रह, ओवन एक, एक सौ पचहत्तर डिग्री, दो रिजेक्ट",
+    "roman": "batch pandrah, oven ek, ek sau pachhattar degree, do reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Oven 1",
+      "temperature_c": 175,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Oven 1",
+      "temperature_c": 175,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Oven 1",
+      "temperature_c": 175,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r03",
+   "wav": "wav/noisy/r03.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch pachas, oven do, ek sau pachasi degree, ek reject",
+   "expected": {
+    "batch_no": 50,
+    "machine": "Oven 2",
+    "temperature_c": 185,
+    "rejects": 1
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच पचास, अवन दो, एक सौ पचासी डिग्री, एक रिजेक्ट।",
+    "roman": "Batch pachaas, oven do, ek sau pachaasi degree, ek reject."
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 50,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 1
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 50,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 1
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 50,
+      "machine": "Oven 2",
+      "temperature_c": 185,
+      "rejects": 1
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r04",
+   "wav": "wav/noisy/r04.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch satrah, oven ek, ek sau sattar degree, paanch reject",
+   "expected": {
+    "batch_no": 17,
+    "machine": "Oven 1",
+    "temperature_c": 170,
+    "rejects": 5
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच सत्रह ओवन एक एक सौ सत्तर डिग्री पाँच रिजेक्ट",
+    "roman": "Batch satrah oven ek ek sau sattar degree paanch reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 1",
+      "temperature_c": 170,
+      "rejects": 5
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 1",
+      "temperature_c": 170,
+      "rejects": 5
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 17,
+      "machine": "Oven 1",
+      "temperature_c": 170,
+      "rejects": 5
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r05",
+   "wav": "wav/noisy/r05.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch unnis, oven do, ek sau nabbe degree, koi reject nahi",
+   "expected": {
+    "batch_no": 19,
+    "machine": "Oven 2",
+    "temperature_c": 190,
+    "rejects": 0
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच उन्नीस, ओवन दो, एक सौ नब्बे डिग्री, कोई रिजेक्ट नहीं।",
+    "roman": "Batch unnis, oven do, ek sau nabbe degree, koi reject nahi."
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 19,
+      "machine": "Oven 2",
+      "temperature_c": 190,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 19,
+      "machine": "Oven 2",
+      "temperature_c": 190,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 19,
+      "machine": "Oven 2",
+      "temperature_c": 190,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r06",
+   "wav": "wav/noisy/r06.wav",
+   "station": "oven-line",
+   "group": "normal",
+   "text": "Batch bayalis, oven ek, ek sau athahattar degree, chaar reject",
+   "expected": {
+    "batch_no": 42,
+    "machine": "Oven 1",
+    "temperature_c": 178,
+    "rejects": 4
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच बयालीस अवन एक एक सौ अठहत्तर डिग्री चार रिजेक्ट",
+    "roman": "batch bayaalees avan ek ek sau athhattar degree chaar reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 42,
+      "machine": "Oven 1",
+      "temperature_c": 178,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 42,
+      "machine": "Oven 1",
+      "temperature_c": 178,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 42,
+      "machine": "Oven 1",
+      "temperature_c": 178,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r07",
+   "wav": "wav/noisy/r07.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch baarah, machine do, do sau bees degree, chaar reject",
+   "expected": {
+    "batch_no": 12,
+    "machine": "Machine 2",
+    "temperature_c": 220,
+    "rejects": 4
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच बारह मशीन दो दो सौ बीस डिग्री चार रिजेक्ट",
+    "roman": "batch baarah machine do do sau bees degree chaar reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 2",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 2",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 12,
+      "machine": "Machine 2",
+      "temperature_c": 220,
+      "rejects": 4
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r08",
+   "wav": "wav/noisy/r08.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch tees, machine ek, do sau das degree, do reject",
+   "expected": {
+    "batch_no": 30,
+    "machine": "Machine 1",
+    "temperature_c": 210,
+    "rejects": 2
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच तीस, मशीन एक, दो सौ दस डिग्री, दो रिजेक्ट।",
+    "roman": "Batch tees, machine ek, do sau das degree, do reject."
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 30,
+      "machine": "Machine 1",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 30,
+      "machine": "Machine 1",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 30,
+      "machine": "Machine 1",
+      "temperature_c": 210,
+      "rejects": 2
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r09",
+   "wav": "wav/noisy/r09.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch solah, machine teen, do sau tees degree, nau reject",
+   "expected": {
+    "batch_no": 16,
+    "machine": "Machine 3",
+    "temperature_c": 230,
+    "rejects": 9
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच सोलह, मशीन तीन, दो सौ तीस डिग्री, नो रिजेक्ट।",
+    "roman": "Batch sola, machine teen, do sau tees degree, no reject."
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 3",
+      "temperature_c": 230,
+      "rejects": 9
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 3",
+      "temperature_c": 230,
+      "rejects": null
+     },
+     "ask": "rejects",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "need_field",
+     "fields": {
+      "batch_no": 16,
+      "machine": "Machine 3",
+      "temperature_c": 230,
+      "rejects": null
+     },
+     "ask": "rejects",
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r10",
+   "wav": "wav/noisy/r10.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch pandrah, machine do, do sau chalis degree, das reject",
+   "expected": {
+    "batch_no": 15,
+    "machine": "Machine 2",
+    "temperature_c": 240,
+    "rejects": 10
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच पंद्रह मशीन दो दो सौ चालीस डिग्री दस रिजेक्ट",
+    "roman": "Batch pandrah machine do do sau chalis degree das reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Machine 2",
+      "temperature_c": 240,
+      "rejects": 10
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Machine 2",
+      "temperature_c": 240,
+      "rejects": 10
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 15,
+      "machine": "Machine 2",
+      "temperature_c": 240,
+      "rejects": 10
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r11",
+   "wav": "wav/noisy/r11.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch sattar, machine ek, do sau paanch degree, shunya reject",
+   "expected": {
+    "batch_no": 70,
+    "machine": "Machine 1",
+    "temperature_c": 205,
+    "rejects": 0
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच सत्तर मशीन एक दो सौ पाँच डिग्री शून्य रिजेक्ट",
+    "roman": "batch sattar machine ek do sau paanch degree shunya reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 70,
+      "machine": "Machine 1",
+      "temperature_c": 205,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 70,
+      "machine": "Machine 1",
+      "temperature_c": 205,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 70,
+      "machine": "Machine 1",
+      "temperature_c": 205,
+      "rejects": 0
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  },
+  {
+   "set": "noisy",
+   "id": "r12",
+   "wav": "wav/noisy/r12.wav",
+   "station": "moulding-line",
+   "group": "normal",
+   "text": "Batch ek sau paanch, machine teen, do sau pachchis degree, teen reject",
+   "expected": {
+    "batch_no": 105,
+    "machine": "Machine 3",
+    "temperature_c": 225,
+    "rejects": 3
+   },
+   "noise": "kitchen mixer grinder running next to the phone (simulated factory noise)",
+   "model_output": {
+    "devanagari": "बैच एक सौ पाँच मशीन तीन दो सौ पच्चीस डिग्री तीन रिजेक्ट",
+    "roman": "Batch ek sau paanch machine teen do sau pachchees degree teen reject"
+   },
+   "error": null,
+   "parsed": {
+    "oracle_script": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 105,
+      "machine": "Machine 3",
+      "temperature_c": 225,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "devanagari": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 105,
+      "machine": "Machine 3",
+      "temperature_c": 225,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    },
+    "roman": {
+     "status": "complete",
+     "fields": {
+      "batch_no": 105,
+      "machine": "Machine 3",
+      "temperature_c": 225,
+      "rejects": 3
+     },
+     "ask": null,
+     "flags": {
+      "temp_out_of_limit": false,
+      "rejects_over_limit": false
+     },
+     "suggest": null,
+     "problems": []
+    }
+   }
+  }
+ ]
+}

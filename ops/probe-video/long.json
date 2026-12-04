@@ -1,0 +1,1 @@
+{"model": "gemini-3.8-live", "events": [["rx_exc", 192.3, "APIError: 1000 None. "]], "frames_sent": 185, "elapsed": 192.0, "rx_done": false}

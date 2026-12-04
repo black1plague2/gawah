@@ -1,0 +1,27 @@
+# Waits for the Codex usage reset (5 Dec 03:10 IST), then resumes ANALYST and VIDEO where they stopped.
+# Run it once before you sleep:  & "C:\Users\GARV BANSAL\Documents\gawah-lanes\resume-wave2.ps1"
+# Use -Now to skip the wait.
+param([switch]$Now)
+$lanes = 'C:\Users\GARV BANSAL\Documents\gawah-lanes'
+$codex = Join-Path (Get-AppxPackage -Name OpenAI.Codex).InstallLocation 'app\resources\codex.exe'
+$sessions = @{
+  ANALYST = '01a241fa-0cc0-7182-88c3-25168ec725f5'
+  VIDEO   = '01a24201-689f-7b30-9cc1-659372bd72e8'
+}
+if (-not $Now) {
+  $at = Get-Date '2026-12-05 03:11'
+  while ((Get-Date) -lt $at) { Write-Host "Waiting for Codex reset at 03:11 (now $(Get-Date -Format HH:mm))"; Start-Sleep -Seconds 300 }
+}
+foreach ($lane in 'ANALYST','VIDEO') {
+  $dir = "C:\Users\GARV BANSAL\Documents\gawah-wt\$($lane.ToLower())"
+  $msg = "Your usage limit has reset. Continue the $lane brief ($lanes\$lane.md) exactly where you stopped: check git status in $dir first, keep your uncommitted work, finish the remaining items, run the full suite (other lanes may run tests at the same time; if one Live-session test fails only in the full run, rerun it and report), commit on gawah/$($lane.ToLower()), and give the final report from common.md."
+  $s = "$lanes\resume-$lane.ps1"
+  @"
+Set-Location '$dir'
+& '$codex' exec --sandbox danger-full-access -o '$lanes\out-$lane.md' resume $($sessions[$lane]) '$($msg -replace "'","''")' 2> '$lanes\err-$lane-resume.log'
+Write-Host '$lane finished (exit ' `$LASTEXITCODE ')' -ForegroundColor Green
+"@ | Out-File $s -Encoding utf8
+  Start-Process powershell -ArgumentList "-NoExit -ExecutionPolicy Bypass -File `"$s`""
+  Write-Host "Resumed $lane" -ForegroundColor Green
+  Start-Sleep -Seconds 10
+}

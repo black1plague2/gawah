@@ -1,0 +1,1 @@
+- [Gawah release strategy](gawah-release-strategy.md) — release-1 is official; extra features merge only if all green

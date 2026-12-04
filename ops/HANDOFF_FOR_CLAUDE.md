@@ -1,0 +1,140 @@
+# Gawah: handoff for the next Claude (read this first)
+
+Last updated by Claude Opus 5.5, 5 Dec 2026, about 02:30 IST. **Submission deadline: Sun 6 Dec 2026, 23:59 IST** (Build with Google Gemini hackathon, Hack2skill).
+
+Gawah ("Bolo. Dikhao. Gawah hai.") is a Hindi voice production logbook for factory lines:
+- Gemini Live via ADK for voice;
+- a dial-photo witness checked by Gemini vision;
+- a SHA-256 seal chain over every record;
+- supervisor review;
+- the "Ask Gawah" owner analyst.
+
+Read the root [README.md](../README.md) for the product.
+
+## 1. Where everything is
+
+| What | Where |
+|---|---|
+| **This repo (source of truth)** | `https://github.com/black1plague2/gawah` (private). `main` = release 2.1 plus this `ops/` folder. |
+| Old upstream (do NOT push there) | `vj-io/bolo-line`, the `origin` remote of the local checkout |
+| Local main checkout | `C:\Users\GARV BANSAL\Documents\bolo-gemini` (remote `gawah` = this repo). Its `.venv` is the shared Python env for every worktree. |
+| Local worktrees | `C:\Users\GARV BANSAL\Documents\gawah-wt\<lane>`. **`integration`** = the release line, and is what `main` here tracks. `next` = the staging build (identical code to release 2). `final` = the docs branch. The others are finished lanes. |
+| Local orchestration folder | `C:\Users\GARV BANSAL\Documents\gawah-lanes`: lane briefs, STATUS log, deploy scripts and **media that is not in git** (`voice\wav\…` Garv's recordings, `voice\dials\d01–d07.jpg` dial photos, `dial-sources\`). `ops/` in this repo mirrors everything here except the media, the raw Codex logs and the deploy snapshots. |
+| Official service | `gawah` on Cloud Run: https://gawah-508139759160.asia-south1.run.app (asia-south1, max-instances 1, min 0) |
+| Staging service | `gawah-next`: https://gawah-next-508139759160.asia-south1.run.app |
+| GCP project | `project-87422f42-5bfb-4827-875` (not secret). Service account `gawah-run@project-87422f42-5bfb-4827-875.iam.gserviceaccount.com` |
+| Deploy scripts | `ops/deploy/deploy.ps1` (official; deploys `gawah-lanes\deploy\src`), `deploy-next.ps1` (staging; deploys `deploy\src-next`). **Garv runs these himself.** |
+| Codex launcher | `ops/lanes/run-lane.ps1 <LANE>`; briefs `ops/lanes/<LANE>.md`; shared rules `ops/lanes/common.md`. Garv launches Codex; Claude never does. |
+| Running log | `ops/lanes/STATUS.md`. Append to it after every piece of work (see §6). |
+| Claude memory (copy) | `ops/memory/` |
+
+## 2. Release history and current state
+
+| Tag | Commit | What | Where deployed |
+|---|---|---|---|
+| `gawah-release-1` | 89d96da | Foundation, Live, witness, seal, downtime, savings, layout v3 | was official |
+| `gawah-release-1.1` | 39a4c83 | + a late dial photo can never attach to the next record | **official now** |
+| `gawah-release-2` | 1858cbf | + LAYOUT (calmer pages and dialogs), REVIEW (sealed supervisor decisions), ANALYST (Ask Gawah), VIDEO (Show dial guidance; flag `GAWAH_LIVE_VIDEO=1`), phone overflow fix | staging has the same code minus one CSS fix; exported to `deploy\src`, **not yet deployed to official** |
+| `gawah-release-2.1` | bc050ce | release 2 + a judge-facing README (docs only) | not deployed; no runtime change |
+
+- **Tests:** `1263 passed, 18 skipped` (`.venv\Scripts\python -m pytest -q`, about 35 s, offline).
+- **Staging gate:** all 8 checks passed against the real Cloud Run staging service on 4 Dec (Live save, Nahi, dial mismatch, late photo refused, review and seal, Ask Gawah, pages at 375/1440, video never states a number, official untouched). Evidence: `ops/lanes/FINAL-VERDICT.md`.
+- `ops/deploy/deploy.ps1` already sets `GAWAH_LIVE_VIDEO=1` for release 2.
+
+## 3. What is left (in order) and who does it
+
+1. **Garv: deploy release 2 to official.** In `gawah-lanes\deploy`, run `.\deploy.ps1`. `deploy\src` holds release 2.
+   - Optionally re-export 2.1 first, so the container's README matches; runtime is identical: `git -C <integration> archive gawah-release-2.1 | tar -x -C deploy\src` after renaming the old `src`.
+2. **Claude: post-deploy smoke check** on the official URL:
+   - `ops/tools/live_e2e.py`, with `WS_BASE=wss://gawah-508139759160.asia-south1.run.app` and `PYTHONIOENCODING=utf-8`, using the wav `gawah-lanes\voice\wav\quiet\r01.wav`, station `oven-line`. Expect `saved` with a seal_hash.
+   - `GET /api/config` shows `engines.live.video: true`.
+   - `GET /api/seal/verify` returns `ok: true`.
+   - Load `/demo`, `/operator`, `/dashboard` and `/audit`.
+3. **Garv decides: min-instances 1 during recording and judging.** Costs money; ask him and do not change it yourself.
+   - Data lives in `/tmp` (`DATA_DIR=/tmp/gawah`), so records vanish when the instance scales to zero.
+4. **Garv: record the demo video** with `ops/submission/DEMO_VIDEO_SCRIPT.md`. Its "Release 2" section at the top has tested lines and photos, plus a "what can go wrong" box.
+5. **Fill the remaining brackets** in `ops/submission/*.md`, all of which need Garv:
+   - the video URL;
+   - the repo URL (this repo, if he makes it public or shares it);
+   - savings-card numbers;
+   - screenshots (review queue, seal break, savings card).
+   - Everything else is filled with verified numbers.
+6. **Garv: submit on Hack2skill** before 6 Dec, 23:59 IST.
+7. *(Optional, only if time remains and all of the above is done)*: small polish. Never start new features: the release rule is "working reliably beats lavish features".
+
+## 4. Hard rules (Garv's, non-negotiable)
+
+- **No API keys.** Vertex AI with ADC only (`genai.Client()` or ADK defaults; env `GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`). Live works only in `us-central1` (`GAWAH_LIVE_LOCATION`); vision runs at `global`.
+- **Never open, read, print or log `.env.txt` or any `.env*` file** (except `.env.example`), or any credential file.
+- **Never commit Garv's voice recordings or dial photos.** They stay in `gawah-lanes\voice` and `dial-sources`.
+- **Billing, IAM, Cloud Run settings and deploys need Garv's OK.** Garv runs the deploy scripts himself.
+- **Never launch Codex** with danger-full-access yourself, and never work around an auto-mode or permission block. Garv launches Codex lanes.
+- **Never push to `vj-io/bolo-line`.** Push only to `black1plague2/gawah` (remote `gawah`).
+- **Release strategy:** the official service only ever gets a fully tested, tagged build. Feature work goes to staging (`gawah-next`) first.
+- **Commits:** short plain-English sentences, no prefixes. End with your own attribution, e.g. `Co-Authored-By: Claude <noreply@anthropic.com>`; Codex lanes use `Co-Authored-By: Codex <noreply@openai.com>`.
+- Follow `AGENTS.md` (also loaded via `CLAUDE.md`).
+
+## 5. How to work locally
+
+```powershell
+cd "C:\Users\GARV BANSAL\Documents\gawah-wt\integration"
+git pull gawah main   # first pull what the other Claude pushed
+& "C:\Users\GARV BANSAL\Documents\bolo-gemini\.venv\Scripts\python.exe" -m pytest -q
+```
+
+**Run a local server** (ADC is already logged in on this machine). In Git Bash:
+
+```bash
+cd "/c/Users/GARV BANSAL/Documents/gawah-wt/integration"
+export GOOGLE_GENAI_USE_VERTEXAI=TRUE GOOGLE_CLOUD_PROJECT=project-87422f42-5bfb-4827-875 GOOGLE_CLOUD_LOCATION=global \
+  GAWAH_LIVE_LOCATION=us-central1 GAWAH_LIVE_MODEL=gemini-3.8-live GAWAH_VISION_MODEL=gemini-3.8-flash GAWAH_LIVE_VIDEO=1 \
+  DATA_DIR="<a scratch dir>"
+"/c/Users/GARV BANSAL/Documents/bolo-gemini/.venv/Scripts/python.exe" -m uvicorn server.main:app --host 127.0.0.1 --port 8765
+```
+
+- Python changes need a server restart; static files don't.
+- Check pages in the built-in browser pane with `preview_start` and a URL. Plain navigation to localhost may be denied.
+
+**Real checks** (they call Gemini, so keep them few). Scripts are in `ops/tools/`; media is in `gawah-lanes\voice`.
+- **`live_e2e.py <wav> <station> [--no]`:** env `WS_BASE`, plus optional `WID`, a witness id to attach first.
+- **`video_check.py <wss base> <jpg> <wav>`:** shrink the jpg to 768 px / q80 first, because raw dial photos exceed the 150 KB frame cap.
+- **`late_photo_check.py <https base> <wss base> <jpg> <wav>`.**
+- **Dial witness:** `POST /api/witness` (multipart `file`, `station_id`; optional `spoken_c`).
+- **Review:** `POST /api/rows/{id}/review` with `{"decision": "accept_dial"|"accept_spoken"|"reject", "reviewer": "..."}`.
+- **Analyst:** `POST /api/analyst` with `{"question": "..."}`.
+
+**Known behaviour, not bugs:**
+- The dial check takes 9–55 s; start it while the worker speaks.
+- Analyst latency varies, about 3–30 s.
+- An occasional Live test failed only under heavy parallel load; fixed by the `no_leftover_sessions` fixture.
+
+## 6. Pickup protocol (so either Claude can continue the other's work)
+
+1. **Start:** `git pull gawah main`, read this file, then the newest entries at the bottom of `ops/lanes/STATUS.md`.
+2. **While working:**
+   - Code goes on a branch `claude/<task>`, cut from `main`, in a worktree under `gawah-wt`.
+   - Merge into `gawah/integration` only with the full suite green, then push both `gawah/integration:main` and the branch.
+   - Docs and ops-only changes can go straight to integration and main.
+3. **After each piece of work**, append to `ops/lanes/STATUS.md`: time (IST), what changed, commit, test count, what's next and what's blocked. Then commit and push. Also copy the line into the local `gawah-lanes\STATUS.md`.
+4. **Tag** every build meant for the official service (`gawah-release-2.2`, …), export it to `gawah-lanes\deploy\src`, and ask Garv to deploy.
+5. **Leave the task list in this file (§3) current:** tick items done, add new ones.
+
+## 7. Map of `ops/`
+
+- `lanes/`
+  - `STATUS.md`: running log.
+  - `FINAL-VERDICT.md`: the staging gate.
+  - `FINAL.md`: the last Codex brief; Parts A, C and D are done by Claude, B as well.
+  - All lane briefs: L0–L5, FIX, REVIEW, ANALYST, VIDEO, LAYOUT, PARSERFIX, DOCS.
+  - `out-*.md`: Codex lane reports.
+  - `common.md`: rules for Codex.
+  - The `*.ps1` launchers.
+- `deploy/`: the deploy scripts and `DEPLOY.md`.
+- `submission/`: submission text, demo script, judges' answers, deck outline.
+- `testplan/E2E_CHECKLIST.md`: the manual browser checklist.
+- `tools/`: real E2E scripts.
+- `probe/` and `probe-video/`: the Live and video API probes, with results. The video probe is why Live never states a dial number.
+- `bench-early/`: the first voice and dial bench.
+- `design/`: approved v3 design direction, components and screens.
+- `memory/`: Claude's saved project memory (release strategy).
+- `voice/RECORDING_SCRIPT.md`: the lines Garv recorded (audio not in git).

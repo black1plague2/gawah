@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gawah · Operator (mockup)</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body data-state="confirm">
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="1" seed="11" result="s"/>
+      <feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <path id="stamp-circle" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/>
+  </defs>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-batch" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></symbol>
+  <symbol id="i-machine" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="10" rx="1"/><path d="M7 9V5h5v4M16 13h2"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></symbol>
+  <symbol id="i-reject" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.5M10 10h.5M14 10h.5M18 10h.5M7 14h10"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-csv" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <!-- Gawah mark: a gauge arc of ticks over a witness tick, inside a stamp ring -->
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7.69 11.20L5.61 10.00"/><path d="M9.83 8.65L8.29 6.81"/><path d="M12.72 6.98L11.90 4.72"/><path d="M16.00 6.40L16.00 4.00"/><path d="M19.28 6.98L20.10 4.72"/><path d="M22.17 8.65L23.71 6.81"/><path d="M24.31 11.20L26.39 10.00"/></g><path d="M9.5 18.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- dial photo placeholder: a gauge face with a needle -->
+  <symbol id="i-dial" viewBox="0 0 88 88"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M18.0 59.0L12.8 62.0" stroke-width="2.4"/><path d="M13.9 54.9L10.2 56.3" stroke-width="1.2"/><path d="M12.5 49.6L8.5 50.3" stroke-width="1.2"/><path d="M12.0 44.0L8.0 44.0" stroke-width="1.2"/><path d="M14.5 38.8L8.5 37.7" stroke-width="2.4"/><path d="M13.9 33.1L10.2 31.7" stroke-width="1.2"/><path d="M16.3 28.0L12.8 26.0" stroke-width="1.2"/><path d="M19.5 23.4L16.4 20.9" stroke-width="1.2"/><path d="M24.7 21.0L20.9 16.4" stroke-width="2.4"/><path d="M28.0 16.3L26.0 12.8" stroke-width="1.2"/><path d="M33.1 13.9L31.7 10.2" stroke-width="1.2"/><path d="M38.4 12.5L37.7 8.5" stroke-width="1.2"/><path d="M44.0 14.0L44.0 8.0" stroke-width="2.4"/><path d="M49.6 12.5L50.3 8.5" stroke-width="1.2"/><path d="M54.9 13.9L56.3 10.2" stroke-width="1.2"/><path d="M60.0 16.3L62.0 12.8" stroke-width="1.2"/><path d="M63.3 21.0L67.1 16.4" stroke-width="2.4"/><path d="M68.5 23.4L71.6 20.9" stroke-width="1.2"/><path d="M71.7 28.0L75.2 26.0" stroke-width="1.2"/><path d="M74.1 33.1L77.8 31.7" stroke-width="1.2"/><path d="M73.5 38.8L79.5 37.7" stroke-width="2.4"/><path d="M76.0 44.0L80.0 44.0" stroke-width="1.2"/><path d="M75.5 49.6L79.5 50.3" stroke-width="1.2"/><path d="M74.1 54.9L77.8 56.3" stroke-width="1.2"/><path d="M70.0 59.0L75.2 62.0" stroke-width="2.4"/><circle cx="44" cy="44" r="4" fill="currentColor"/><path d="M44 44L62 28" stroke-width="3"/><path d="M8 80L34 70" stroke-width="1" opacity=".45"/></g></symbol>
+  <!-- rubber stamp: double ring, ring text, witness tick. Slightly imperfect via #ink. -->
+  <symbol id="i-stamp" viewBox="0 0 120 120"><g filter="url(#ink)" fill="none" stroke="currentColor">
+    <circle cx="60" cy="60" r="57" stroke-width="3.6"/><circle cx="60" cy="60" r="51" stroke-width="1.4"/><circle cx="60" cy="60" r="33" stroke-width="2.2"/>
+    <text fill="currentColor" stroke="none" font-family="Mukta, sans-serif" font-weight="800" font-size="11.5" letter-spacing="1.2"><textPath href="#stamp-circle" startOffset="0" textLength="266" lengthAdjust="spacing">GAWAH HAI · WITNESSED · GAWAH HAI · WITNESSED ·</textPath></text>
+    <path d="M45 62l10 10 21-25" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 84h32" stroke-width="2"/></g></symbol>
+</svg>
+<div class="phone">
+  <header class="band">
+    <div class="band-row">
+      <h1 class="station-name" id="station-name">Oven Line</h1>
+      <span class="chip chip--live" id="engine"><span class="dot"></span>Gemini Live</span>
+    </div>
+    <div class="band-row">
+      <p class="muted" id="operator">Ramesh · Shift A</p>
+      <div class="langs" id="langs" role="group" aria-label="Language">
+        <button type="button" aria-pressed="true" lang="hi">हिन्दी</button><button type="button" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="flow" aria-label="Log a batch">
+    <button type="button" class="mic" id="mic" aria-describedby="mic-note" data-state="listening" aria-pressed="true">
+        <span class="disc-wrap"><span class="mic-ring" id="mic-ring"></span><span class="mic-disc" id="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
+        <span class="mic-text"><span class="title" id="mic-label" lang="hi">सुन रहा हूँ…</span><span class="note" id="mic-note">Listening. Release when done.</span></span></button>
+
+    <div class="heard" aria-live="polite">
+      <p class="transcript" id="transcript" lang="hi">बैच दो हज़ार इकतालीस, मशीन तीन, तापमान दो सौ बारह, रिजेक्ट चार।</p>
+      <p class="reply" id="reply" lang="hi">बैच 2041, मशीन 3, तापमान 212, रिजेक्ट 4। सही है?</p>
+    </div>
+
+    <div class="values" id="values">
+      <div class="vbox vbox--wide" id="box-batch_no" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-batch"/></svg><span>Batch<small lang="hi">बैच नंबर</small></span></span><span class="value" id="val-batch_no">B-2041</span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka · confirmed</span></div>
+      <div class="vbox" id="box-machine" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-machine"/></svg><span>Machine<small lang="hi">मशीन</small></span></span><span class="value" id="val-machine">M3</span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka</span></div>
+      <div class="vbox" id="box-rejects" data-state="drafted"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-reject"/></svg><span>Rejects<small lang="hi">रिजेक्ट</small></span></span><span class="value" id="val-rejects">4</span><span class="status">Check karo · <span lang="hi">“चार”</span></span></div>
+      <div class="vbox vbox--wide" id="box-temperature_c" data-state="limit"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-temp"/></svg><span>Temp<small lang="hi">तापमान</small></span></span><span class="value" id="val-temperature_c">212<span class="unit">°C</span></span><span class="status">▲ Limit se bahar · limit 160–200 °C</span><span class="gauge" role="img" aria-label="212 degrees, above the 200 limit"><span class="needle" style="left:90%"></span></span><span class="gauge-scale" aria-hidden="true"><span style="left:0">140</span><span style="left:25%">160</span><span style="left:75%">200</span><span style="left:100%">220</span></span></div>
+    </div>
+
+    <div class="witness" data-result="mismatch"><span class="thumb" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span><div><p class="res"><svg class="i " aria-hidden="true"><use href="#i-alert"/></svg>Dial alag hai</p><p class="muted">Row review ke liye gaya.</p></div><div class="readings"><div><small>Dial</small><b>192°C</b></div><div><small>Aapne kaha</small><b>212°C</b></div></div></div>
+    <div class="row2">
+      <button type="button" class="btn btn--photo" id="photo-btn"><svg class="i " aria-hidden="true"><use href="#i-cam"/></svg>Dial ki photo</button>
+      <button type="button" class="btn" id="downtime-btn"><svg class="i " aria-hidden="true"><use href="#i-pause"/></svg>Machine band</button>
+    </div>
+    <p class="error" id="error" role="alert"><svg class="i " aria-hidden="true"><use href="#i-alert"/></svg><span>Live voice nahi mili. Browser voice chal rahi hai.</span></p>
+
+    <details id="tester" open><summary id="tester-summary"><svg class="i " aria-hidden="true"><use href="#i-keys"/></svg>No Hindi? No mic? Type instead</summary>
+      <form class="typed-row" id="typed-form"><label class="sr" for="typed">Type instead</label><input id="typed" type="text" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="batch 2041 machine 3 temp 185"><button type="submit" class="btn btn--quiet" id="send">Send</button></form></details>
+  </section>
+
+  <div class="actions" id="actions">
+    <div class="yesno" id="yesno"><button type="button" class="btn btn--yes" id="yes"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg><span id="yes-label" lang="hi">हाँ</span></button><button type="button" class="btn btn--no" id="no"><span id="no-label" lang="hi">नहीं</span></button></div>
+  </div>
+</div>
+<section class="state-sheet" aria-label="State sheet"><h2>State sheet: every state of each component</h2>
+<div class="grp"><h3>Talk button, hold to speak</h3><div class="cols">
+<div><button type="button" class="mic" data-state="idle" aria-pressed="false">
+        <span class="disc-wrap"><span class="mic-ring"></span><span class="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
+        <span class="mic-text"><span class="title" lang="hi">दबा के बोलो</span><span class="note">Hold and speak</span></span></button><span class="tag">idle</span></div>
+<div><button type="button" class="mic" data-state="listening" aria-pressed="true">
+        <span class="disc-wrap"><span class="mic-ring"></span><span class="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
+        <span class="mic-text"><span class="title" lang="hi">सुन रहा हूँ…</span><span class="note">Listening. Release when done.</span></span></button><span class="tag">listening · aria-pressed=true</span></div>
+<div><button type="button" class="mic" data-state="thinking" aria-pressed="false" aria-busy="true">
+        <span class="disc-wrap"><span class="mic-ring"></span><span class="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
+        <span class="mic-text"><span class="title" lang="hi">समझ रहा हूँ…</span><span class="note">Thinking</span></span></button><span class="tag">thinking · aria-busy</span></div>
+<div><button type="button" class="mic" data-state="speaking" aria-pressed="false">
+        <span class="disc-wrap"><span class="mic-ring"></span><span class="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
+        <span class="mic-text"><span class="title" lang="hi">बोल रहा हूँ…</span><span class="note">Speaking. Tap to interrupt.</span></span></button><span class="tag">speaking</span></div>
+</div></div>
+<div class="grp"><h3>Value box</h3><div class="cols">
+<div><div class="values"><div class="vbox vbox--wide" data-state="empty"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-batch"/></svg><span>Batch</span></span><span class="value">–</span></div></div><span class="tag">empty</span></div>
+<div><div class="values"><div class="vbox vbox--wide" data-state="drafted"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-machine"/></svg><span>Machine</span></span><span class="value">M3</span><span class="status">Suna: <span lang="hi">“तीन”</span> · check karo</span></div></div><span class="tag">drafted (your voice, not yet confirmed)</span></div>
+<div><div class="values"><div class="vbox vbox--wide" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-temp"/></svg><span>Temp</span></span><span class="value">185<span class="unit">°C</span></span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka · confirmed</span></div></div><span class="tag">confirmed</span></div>
+<div><div class="values"><div class="vbox vbox--wide" data-state="limit"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-reject"/></svg><span>Rejects</span></span><span class="value">38</span><span class="status">▲ Limit se bahar</span></div></div><span class="tag">out of limit</span></div>
+</div></div>
+<div class="grp"><h3>Witness result</h3><div class="cols">
+<div><div class="witness" data-result="match"><span class="thumb" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span><div><p class="res"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Dial se mel khaya</p></div><div class="readings"><div><small>Dial</small><b>185°C</b></div><div><small>Aapne kaha</small><b>185°C</b></div></div></div><span class="tag">match</span></div>
+<div><div class="witness" data-result="mismatch"><span class="thumb" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span><div><p class="res"><svg class="i " aria-hidden="true"><use href="#i-alert"/></svg>Dial alag hai</p><p class="muted">Row review ke liye gaya.</p></div><div class="readings"><div><small>Dial</small><b>192°C</b></div><div><small>Aapne kaha</small><b>212°C</b></div></div></div><span class="tag">mismatch</span></div>
+<div><div class="witness" data-result="unreadable"><span class="thumb" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span><div><p class="res"><svg class="i " aria-hidden="true"><use href="#i-alert"/></svg>Dial padh nahi paya</p><p class="muted">Photo dobara lein, seedhi aur roshni mein.</p></div></div><span class="tag">unreadable</span></div>
+</div></div>
+<div class="grp"><h3>Engine chip, downtime action, saved</h3><div class="cols">
+<div><div class="engines"><span class="chip chip--live"><span class="dot"></span>Gemini Live</span><span class="chip"><svg class="i " aria-hidden="true"><use href="#i-globe"/></svg>Browser</span><span class="chip"><svg class="i " aria-hidden="true"><use href="#i-keys"/></svg>Typed</span></div><span class="tag">engine chip: three engines</span></div>
+<div><button type="button" class="btn btn--ghost" style="width:100%"><svg class="i " aria-hidden="true"><use href="#i-pause"/></svg>Machine band · downtime</button><span class="tag">downtime quick action</span></div>
+<div><p class="saved" id="saved"><span class="stamp is-new" id="tick"><svg class="stamp-svg" aria-hidden="true"><use href="#i-stamp"/></svg><span class="sr">Sealed</span></span><span id="saved-text" lang="hi">दर्ज हो गया। गवाह है।</span></p><span class="tag">saved: the stamp presses in once</span></div>
+</div></div>
+</section>
+</body></html>

@@ -1,0 +1,3 @@
+﻿Set-Location 'C:\Users\GARV BANSAL\Documents\gawah-wt\l5'
+& 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1123.13983.0_x64__2p2nqsd0c76g0\app\resources\codex.exe' exec --sandbox danger-full-access -o 'C:\Users\GARV BANSAL\Documents\gawah-lanes\out-L5.md' resume 01a240b4-3b3b-7ad1-a212-4b596f192eb2 'Your usage limit has reset. Continue the L5 brief exactly where you stopped: check git status in C:\Users\GARV BANSAL\Documents\gawah-wt\l5 first, keep your uncommitted work, finish the remaining items, run the full suite, commit on your branch, and give the final report from common.md.' 2> 'C:\Users\GARV BANSAL\Documents\gawah-lanes\err-L5-resume.log'
+Write-Host 'L5 finished (exit ' $LASTEXITCODE ')' -ForegroundColor Green

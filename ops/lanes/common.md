@@ -1,0 +1,13 @@
+# Standing rules for every Gawah lane (read first)
+
+Repo: C:\Users\GARV BANSAL\Documents\bolo-gemini. Product name: **Gawah**. The plan is docs/GAWAH_PLAN.md and the facts are docs/research/*.md: read both before starting. Do not trust your memory for Gemini or ADK model names or API shapes. Verify them against the installed package source (site-packages) or the official docs, and note what you checked in your report.
+
+1. Work only on your lane's branch, in your lane's worktree, and only on the files your brief lists. Never push. Never merge. Never touch .env or secrets.
+2. Test first with your `tdd` skill for logic (parser, guards, seal, savings, tools). Gemini and ADK are always mocked in unit tests; no test may need a key or network.
+3. Before you finish: run the full test suite in the repo venv (`.venv\Scripts\python -m pytest -q`) and paste the last lines in your report. Red tests mean the lane is not done.
+4. Use your skills: `tdd`, `codebase-design` (deep modules, thin routes), `domain-modeling` (use docs/GLOSSARY.md terms), `writing-for-agents` for any agent prompt, and Superpowers verification-before-completion. Use subagents for independent parts if it saves time.
+5. Commits: short plain-English sentences, no prefixes or jargon. End each message with `Co-Authored-By: Codex <noreply@openai.com>`.
+6. Keep it simple and working: no feature beyond the brief. If something in the brief is impossible or wrong, stop that part and explain it in the report instead of guessing.
+7. Append 3–6 lines to docs/WORK_LOG.md (what changed, test count) and update docs/HANDOFF.md "Lane status".
+8. **Auth: no API keys.** Gemini is reached only through Vertex AI using Application Default Credentials. Locally that is `gcloud auth application-default login`; on Cloud Run it is the service account. Build every client as `genai.Client()` (or ADK defaults) driven by the env vars `GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, with `GAWAH_GEMINI_LOCATION` overriding the location. Live API: only `us-central1` works for this project (env `GAWAH_LIVE_LOCATION`, default us-central1); generateContent works on `global`. gemini-4-live is not available; use gemini-3.8-live. Project ID: `project-87422f42-5bfb-4827-875` (not secret; use it in .env.example and docs). "Live configured" means those env vars are set and ADC credentials load (`google.auth.default()` succeeds), checked once at startup and cached. Never read, print or log credential files. Never open `.env.txt` or any `.env*` file except `.env.example`.
+9. Final report (stdout): files changed, tests before and after, what you verified against real docs or source, open questions, risks.

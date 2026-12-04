@@ -1,0 +1,186 @@
+{
+ "model": "gemini-3.8-flash",
+ "spoken": 180,
+ "items": [
+  {
+   "file": "d01.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "180",
+   "condition": "clear",
+   "is_screen_image": "no",
+   "notes": "top window close-up; demo match photo for r01",
+   "model_output": {
+    "status": "unreadable",
+    "reading": null,
+    "unit": "°C",
+    "confidence": 0.95,
+    "note": "No scale markings or values align with the indicator triangle; the temperature scale is positioned away from the marker."
+   },
+   "error": null,
+   "grade": "wrong (said unreadable)",
+   "crosscheck": "unreadable",
+   "crosscheck_expected": "match"
+  },
+  {
+   "file": "d02.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "170",
+   "condition": "angled",
+   "is_screen_image": "no",
+   "notes": "set between 160 and the 180 dot; shot slightly from lower left",
+   "model_output": {
+    "status": "readable",
+    "reading": 170,
+    "unit": "°C",
+    "confidence": 0.9,
+    "note": "Pointer is set halfway between the 160° mark and the 180° dot mark."
+   },
+   "error": null,
+   "grade": "correct",
+   "crosscheck": "mismatch",
+   "crosscheck_expected": "mismatch"
+  },
+  {
+   "file": "d03.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "190",
+   "condition": "angled",
+   "is_screen_image": "no",
+   "notes": "side angle; parallax makes it look near 200",
+   "model_output": {
+    "status": "readable",
+    "reading": 200,
+    "unit": "°C",
+    "confidence": 0.95,
+    "note": "Dial aligned with 200° at the indicator arrow"
+   },
+   "error": null,
+   "grade": "near",
+   "crosscheck": "mismatch",
+   "crosscheck_expected": "mismatch"
+  },
+  {
+   "file": "d04.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "175",
+   "condition": "angled",
+   "is_screen_image": "no",
+   "notes": "from below",
+   "model_output": {
+    "status": "readable",
+    "reading": 180,
+    "unit": "°C",
+    "confidence": 0.95,
+    "note": "The indicator points to the dot mark between 160° and 200°, which represents 180°C."
+   },
+   "error": null,
+   "grade": "correct",
+   "crosscheck": "match",
+   "crosscheck_expected": "match"
+  },
+  {
+   "file": "d05.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "185",
+   "condition": "glare",
+   "is_screen_image": "no",
+   "notes": "light reflection on the bezel",
+   "model_output": {
+    "status": "readable",
+    "reading": 200,
+    "unit": "°C",
+    "confidence": 0.9,
+    "note": "Dial set to approximately 200°C (maximum setting)"
+   },
+   "error": null,
+   "grade": "wrong",
+   "crosscheck": "mismatch",
+   "crosscheck_expected": "match"
+  },
+  {
+   "file": "d06.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "180",
+   "condition": "blurry",
+   "is_screen_image": "no",
+   "notes": "motion blur",
+   "model_output": {
+    "status": "unreadable",
+    "reading": null,
+    "unit": "°C",
+    "confidence": 0.9,
+    "note": "The indicator arrow points to an unmarked area of the dial, so the setting cannot be reliably read."
+   },
+   "error": null,
+   "grade": "wrong (said unreadable)",
+   "crosscheck": "unreadable",
+   "crosscheck_expected": "match"
+  },
+  {
+   "file": "d07.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "",
+   "condition": "unreadable",
+   "is_screen_image": "no",
+   "notes": "thumb covers the window",
+   "model_output": {
+    "status": "unreadable",
+    "reading": null,
+    "unit": "°C",
+    "confidence": 0.0,
+    "note": "The dial and indicator marker are obstructed by a thumb."
+   },
+   "error": null,
+   "grade": "correct",
+   "crosscheck": "unreadable",
+   "crosscheck_expected": null
+  },
+  {
+   "file": "d08.jpg",
+   "instrument": "airfryer timer knob",
+   "unit": "min",
+   "true_reading": "0",
+   "condition": "clear",
+   "is_screen_image": "no",
+   "notes": "different instrument; timer pointer at 0",
+   "model_output": {
+    "status": "readable",
+    "reading": 0,
+    "unit": "min",
+    "confidence": 0.99,
+    "note": "timer dial pointing directly to 0"
+   },
+   "error": null,
+   "grade": "correct",
+   "crosscheck": null,
+   "crosscheck_expected": null
+  },
+  {
+   "file": "d10.jpg",
+   "instrument": "airfryer temperature dial",
+   "unit": "C",
+   "true_reading": "180",
+   "condition": "clear",
+   "is_screen_image": "no",
+   "notes": "extra close-up from the first test shot",
+   "model_output": {
+    "status": "readable",
+    "reading": 180,
+    "unit": "°C",
+    "confidence": 0.95,
+    "note": "The fixed triangular marker at the bottom rim points directly to the dot between 160° and 200°, representing 180°."
+   },
+   "error": null,
+   "grade": "correct",
+   "crosscheck": "match",
+   "crosscheck_expected": "match"
+  }
+ ]
+}

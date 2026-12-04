@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gawah · Dashboard (mockup)</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="1" seed="11" result="s"/>
+      <feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <path id="stamp-circle" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/>
+  </defs>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-batch" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></symbol>
+  <symbol id="i-machine" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="10" rx="1"/><path d="M7 9V5h5v4M16 13h2"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></symbol>
+  <symbol id="i-reject" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.5M10 10h.5M14 10h.5M18 10h.5M7 14h10"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-csv" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <!-- Gawah mark: a gauge arc of ticks over a witness tick, inside a stamp ring -->
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7.69 11.20L5.61 10.00"/><path d="M9.83 8.65L8.29 6.81"/><path d="M12.72 6.98L11.90 4.72"/><path d="M16.00 6.40L16.00 4.00"/><path d="M19.28 6.98L20.10 4.72"/><path d="M22.17 8.65L23.71 6.81"/><path d="M24.31 11.20L26.39 10.00"/></g><path d="M9.5 18.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- dial photo placeholder: a gauge face with a needle -->
+  <symbol id="i-dial" viewBox="0 0 88 88"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M18.0 59.0L12.8 62.0" stroke-width="2.4"/><path d="M13.9 54.9L10.2 56.3" stroke-width="1.2"/><path d="M12.5 49.6L8.5 50.3" stroke-width="1.2"/><path d="M12.0 44.0L8.0 44.0" stroke-width="1.2"/><path d="M14.5 38.8L8.5 37.7" stroke-width="2.4"/><path d="M13.9 33.1L10.2 31.7" stroke-width="1.2"/><path d="M16.3 28.0L12.8 26.0" stroke-width="1.2"/><path d="M19.5 23.4L16.4 20.9" stroke-width="1.2"/><path d="M24.7 21.0L20.9 16.4" stroke-width="2.4"/><path d="M28.0 16.3L26.0 12.8" stroke-width="1.2"/><path d="M33.1 13.9L31.7 10.2" stroke-width="1.2"/><path d="M38.4 12.5L37.7 8.5" stroke-width="1.2"/><path d="M44.0 14.0L44.0 8.0" stroke-width="2.4"/><path d="M49.6 12.5L50.3 8.5" stroke-width="1.2"/><path d="M54.9 13.9L56.3 10.2" stroke-width="1.2"/><path d="M60.0 16.3L62.0 12.8" stroke-width="1.2"/><path d="M63.3 21.0L67.1 16.4" stroke-width="2.4"/><path d="M68.5 23.4L71.6 20.9" stroke-width="1.2"/><path d="M71.7 28.0L75.2 26.0" stroke-width="1.2"/><path d="M74.1 33.1L77.8 31.7" stroke-width="1.2"/><path d="M73.5 38.8L79.5 37.7" stroke-width="2.4"/><path d="M76.0 44.0L80.0 44.0" stroke-width="1.2"/><path d="M75.5 49.6L79.5 50.3" stroke-width="1.2"/><path d="M74.1 54.9L77.8 56.3" stroke-width="1.2"/><path d="M70.0 59.0L75.2 62.0" stroke-width="2.4"/><circle cx="44" cy="44" r="4" fill="currentColor"/><path d="M44 44L62 28" stroke-width="3"/><path d="M8 80L34 70" stroke-width="1" opacity=".45"/></g></symbol>
+  <!-- rubber stamp: double ring, ring text, witness tick. Slightly imperfect via #ink. -->
+  <symbol id="i-stamp" viewBox="0 0 120 120"><g filter="url(#ink)" fill="none" stroke="currentColor">
+    <circle cx="60" cy="60" r="57" stroke-width="3.6"/><circle cx="60" cy="60" r="51" stroke-width="1.4"/><circle cx="60" cy="60" r="33" stroke-width="2.2"/>
+    <text fill="currentColor" stroke="none" font-family="Mukta, sans-serif" font-weight="800" font-size="11.5" letter-spacing="1.2"><textPath href="#stamp-circle" startOffset="0" textLength="266" lengthAdjust="spacing">GAWAH HAI · WITNESSED · GAWAH HAI · WITNESSED ·</textPath></text>
+    <path d="M45 62l10 10 21-25" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 84h32" stroke-width="2"/></g></symbol>
+</svg>
+<header class="band"><div class="desk-nav desk">
+  <a class="brand" href="home.html" id="home-link"><svg class="i " aria-hidden="true"><use href="#i-logo"/></svg>Gawah<span class="hi" lang="hi">गवाह</span></a>
+  <nav aria-label="Pages"><a href="operator.html">Operator</a><a href="dashboard.html" aria-current="page">Dashboard</a><a href="register.html">Register</a></nav>
+  <span class="grow"></span>
+  <span class="chip chip--seal" id="seal-chip"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Chain intact · 412 rows</span>
+  <span class="chip chip--live" id="offline-chip"><span class="dot"></span>Live</span>
+</div></header>
+<main class="desk grid">
+  <div class="page-head"><h1 lang="hi">ओवन लाइन, आज<small lang="en">Oven Line, today</small></h1><p>Sunday 6 December 2026 · numbers come from sealed rows only</p></div>
+  <section class="card savings span-8" id="savings-card" aria-labelledby="sv-h">
+    <h2 id="sv-h"><span lang="hi">बचत</span> <span class="meta">Savings this month</span> <span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>From sealed rows only</span></h2>
+    <div class="total-row"><div><p class="big" id="sv-total">₹ 1,24,500</p>
+      <p class="range-lbl" id="sv-range">Likely range <b>₹ 82,000 – ₹ 1,68,000</b></p></div></div>
+    <div class="rangebar" role="img" aria-label="Savings estimate 1,24,500 rupees, likely range 82,000 to 1,68,000, on a scale of 0 to 2,00,000">
+      <span class="track"></span><span class="band-fill" style="left:41%;width:43%"></span><span class="pt" style="left:62.25%"></span>
+      <span class="ruler"></span><span class="ends"><span>₹ 0</span><span>₹ 1,00,000</span><span>₹ 2,00,000</span></span></div>
+    <dl class="lines" id="sv-lines">
+      <div class="line"><dt class="ltr">A</dt><dd class="nm">Downtime avoided</dd><b>₹ 46,200</b></div>
+      <div class="line"><dt class="ltr">B</dt><dd class="nm">Scrap avoided</dd><b>₹ 38,100</b></div>
+      <div class="line"><dt class="ltr">C</dt><dd class="nm">Audit time saved</dd><b>₹ 24,800</b></div>
+      <div class="line"><dt class="ltr">D</dt><dd class="nm">Rework hours</dd><b>₹ 15,400</b></div>
+    </dl>
+    <form class="inputs" id="sv-inputs"><label>Cost per downtime hour (₹)<input type="number" value="4000" inputmode="numeric"></label><label>Cost per rejected piece (₹)<input type="number" value="180" inputmode="numeric"></label><label>Operator wage per hour (₹)<input type="number" value="120" inputmode="numeric"></label></form>
+  </section>
+
+  <section class="card span-4" id="shift" aria-labelledby="shift-title">
+    <h2 id="shift-title"><span lang="hi">शिफ्ट ए</span> <span class="meta">Oven Line · today</span></h2>
+    <div class="kv"><div><span>Batches logged</span><b id="count-all">38</b></div><div><span>Out of limit</span><b id="count-temp" class="is-limit">3</b></div><div><span>Rejects</span><b id="count-rejects">61</b></div></div>
+    <div class="meter" id="first-try"><div class="meter-top"><span>Saved on the first try</span><b>92%</b></div>
+      <div class="track" role="img" aria-label="92 percent"><i style="width:92%"></i></div><span class="ruler" aria-hidden="true"></span>
+      <p class="muted" id="first-try-by">Ramesh 95% · Sunil 88%</p></div>
+    <div><p class="muted" id="shift-last" style="margin-bottom:var(--s-2)">Last batch B-2041 at 14:52. Latest seals:</p>
+      <ul class="chain"><li><span>B-2041</span><span>a4f9…c21e</span></li><li><span>B-2040</span><span>9b02…77d0</span></li><li><span>B-1187</span><span>5c1e…a903</span></li></ul></div>
+  </section>
+
+  <section class="card span-8" id="log" aria-labelledby="log-h">
+    <h2 id="log-h"><span lang="hi">लाइव फ़ीड</span> <span class="meta" id="log-state">updated 3 s ago</span></h2>
+    <table class="t t--stack"><thead><tr><th>Time</th><th>Station</th><th class="n">Mach.</th><th class="n">Batch</th><th class="n">Temp</th><th class="n">Rej.</th><th>Dial</th><th>Status</th><th>Seal</th></tr></thead><tbody id="log-body">
+<tr data-flag="limit"><td data-l="Time" class="tm">14:52</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M3</td><td class="n" data-l="Batch">B-2041</td><td class="n temp is-limit" data-l="Temp">▲ 212 °C</td><td class="n" data-l="Rej.">4</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--danger"><svg class="i " aria-hidden="true"><use href="#i-alert"/></svg>Limit se bahar</span></td><td class="hash" data-l="Seal">a4f9…c21e</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">14:31</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M1</td><td class="n" data-l="Batch">B-2040</td><td class="n temp" data-l="Temp">184 °C</td><td class="n" data-l="Rej.">1</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">9b02…77d0</td></tr>
+<tr data-flag="review"><td data-l="Time" class="tm">14:10</td><td data-l="Station">Press 2</td><td class="n" data-l="Mach.">M7</td><td class="n" data-l="Batch">B-1187</td><td class="n temp" data-l="Temp">171 °C</td><td class="n" data-l="Rej.">0</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--warn"><svg class="i " aria-hidden="true"><use href="#i-alert"/></svg>Needs review</span></td><td class="hash" data-l="Seal">5c1e…a903</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">13:48</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M2</td><td class="n" data-l="Batch">B-2039</td><td class="n temp" data-l="Temp">186 °C</td><td class="n" data-l="Rej.">2</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">e07b…18aa</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">13:20</td><td data-l="Station">Press 2</td><td class="n" data-l="Mach.">M6</td><td class="n" data-l="Batch">B-1186</td><td class="n temp" data-l="Temp">169 °C</td><td class="n" data-l="Rej.">7</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">31d8…bb42</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">12:55</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M3</td><td class="n" data-l="Batch">B-2038</td><td class="n temp" data-l="Temp">183 °C</td><td class="n" data-l="Rej.">3</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">7a6c…0f19</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">12:21</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M1</td><td class="n" data-l="Batch">B-2037</td><td class="n temp" data-l="Temp">185 °C</td><td class="n" data-l="Rej.">2</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">18fe…92b7</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">11:48</td><td data-l="Station">Press 2</td><td class="n" data-l="Mach.">M7</td><td class="n" data-l="Batch">B-1185</td><td class="n temp" data-l="Temp">172 °C</td><td class="n" data-l="Rej.">1</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">c3d5…0a6e</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">11:20</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M2</td><td class="n" data-l="Batch">B-2036</td><td class="n temp" data-l="Temp">186 °C</td><td class="n" data-l="Rej.">2</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">44be…19d2</td></tr>
+<tr data-flag=""><td data-l="Time" class="tm">10:52</td><td data-l="Station">Oven Line</td><td class="n" data-l="Mach.">M3</td><td class="n" data-l="Batch">B-2035</td><td class="n temp" data-l="Temp">184 °C</td><td class="n" data-l="Rej.">3</td><td data-l="Dial"><span class="photo" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span></td><td data-l="Status"><span class="chip chip--seal"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Sealed</span></td><td class="hash" data-l="Seal">b81a…7e03</td></tr>
+</tbody></table>
+  </section>
+
+  <div class="stack span-4">
+    <section class="card" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span> <span class="chip chip--warn">2 needs review</span></h2>
+      <div class="review">
+        <div class="rq"><span class="thumb" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span><div><b class="num">B-2041 · M3</b><p class="why">Dial 192, worker said 212</p></div><div class="acts"><button class="btn btn--yes" type="button">Approve</button><button class="btn btn--no" type="button">Reject</button></div></div>
+        <div class="rq"><span class="thumb" role="img" aria-label="Dial photo thumbnail"><svg class="i " aria-hidden="true"><use href="#i-dial"/></svg></span><div><b class="num">B-1187 · M7</b><p class="why">Dial unreadable</p></div><div class="acts"><button class="btn btn--yes" type="button">Approve</button><button class="btn btn--no" type="button">Reject</button></div></div>
+      </div>
+      <p class="muted" style="font-size:var(--t-sm)">Read-only until the review endpoint exists.</p></section>
+    <section class="card" aria-labelledby="ag-h"><h2 id="ag-h">Agent activity</h2>
+      <ul class="agent"><li><span>get_pareto(downtime)</span><span class="muted">14:55</span></li><li><span>get_savings(month)</span><span class="muted">14:54</span></li><li><span>verify_seal()</span><span class="muted">14:54</span></li></ul></section>
+  </div>
+
+  <section class="card span-6" aria-labelledby="p1"><h2 id="p1"><span lang="hi">मशीन-वार रिजेक्ट</span> <span class="meta">Rejects by machine · pieces, last 7 days</span></h2>
+    <div role="img" aria-label="Rejects by machine: M3 41, M1 22, M7 12, M2 8. M3 is 49 percent.">
+<div class="pareto">
+<div class="names"><span>M3 · Oven</span><span>M1 · Oven</span><span>M7 · Press</span><span>M2 · Oven</span></div><svg height="200" aria-hidden="true"><line class="grid-l" x1="0.00%" x2="0.00%" y1="0" y2="176"/><text x="0.00%" y="194" text-anchor="start" font-family="var(--font-num)" font-size="14" fill="currentColor">0</text><line class="grid-l" x1="16.00%" x2="16.00%" y1="0" y2="176"/><text x="16.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">10</text><line class="grid-l" x1="32.00%" x2="32.00%" y1="0" y2="176"/><text x="32.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">20</text><line class="grid-l" x1="48.00%" x2="48.00%" y1="0" y2="176"/><text x="48.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">30</text><line class="grid-l" x1="64.00%" x2="64.00%" y1="0" y2="176"/><text x="64.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">40</text><line class="grid-l" x1="80.00%" x2="80.00%" y1="0" y2="176"/><text x="80.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">50</text><rect class="bar top" x="0" y="10" width="65.60%" height="24" rx="4"/><rect class="bar top" x="0" y="10" width="8" height="24"/><text class="val" x="65.60%" dx="8" y="22">41</text><rect class="bar" x="0" y="54" width="35.20%" height="24" rx="4"/><rect class="bar" x="0" y="54" width="8" height="24"/><text class="val" x="35.20%" dx="8" y="66">22</text><rect class="bar" x="0" y="98" width="19.20%" height="24" rx="4"/><rect class="bar" x="0" y="98" width="8" height="24"/><text class="val" x="19.20%" dx="8" y="110">12</text><rect class="bar" x="0" y="142" width="12.80%" height="24" rx="4"/><rect class="bar" x="0" y="142" width="8" height="24"/><text class="val" x="12.80%" dx="8" y="154">8</text></svg></div></div>
+    <p class="takeaway"><b>M3 alone is 49% of rejects.</b> Fix it first.</p></section>
+  <section class="card span-6" aria-labelledby="p2"><h2 id="p2"><span lang="hi">रुकने की वजह</span> <span class="meta">Downtime by reason · minutes, last 7 days</span></h2>
+    <div role="img" aria-label="Downtime by reason in minutes: mould change 310, no material 140, breakdown 95, power cut 40. Mould change is 53 percent.">
+<div class="pareto">
+<div class="names"><span>Mould change</span><span>No material</span><span>Breakdown</span><span>Power cut</span></div><svg height="200" aria-hidden="true"><line class="grid-l" x1="0.00%" x2="0.00%" y1="0" y2="176"/><text x="0.00%" y="194" text-anchor="start" font-family="var(--font-num)" font-size="14" fill="currentColor">0</text><line class="grid-l" x1="20.00%" x2="20.00%" y1="0" y2="176"/><text x="20.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">100</text><line class="grid-l" x1="40.00%" x2="40.00%" y1="0" y2="176"/><text x="40.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">200</text><line class="grid-l" x1="60.00%" x2="60.00%" y1="0" y2="176"/><text x="60.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">300</text><line class="grid-l" x1="80.00%" x2="80.00%" y1="0" y2="176"/><text x="80.00%" y="194" text-anchor="middle" font-family="var(--font-num)" font-size="14" fill="currentColor">400</text><rect class="bar top" x="0" y="10" width="62.00%" height="24" rx="4"/><rect class="bar top" x="0" y="10" width="8" height="24"/><text class="val" x="62.00%" dx="8" y="22">310</text><rect class="bar" x="0" y="54" width="28.00%" height="24" rx="4"/><rect class="bar" x="0" y="54" width="8" height="24"/><text class="val" x="28.00%" dx="8" y="66">140</text><rect class="bar" x="0" y="98" width="19.00%" height="24" rx="4"/><rect class="bar" x="0" y="98" width="8" height="24"/><text class="val" x="19.00%" dx="8" y="110">95</text><rect class="bar" x="0" y="142" width="8.00%" height="24" rx="4"/><rect class="bar" x="0" y="142" width="8" height="24"/><text class="val" x="8.00%" dx="8" y="154">40</text></svg></div></div>
+    <p class="takeaway"><b>Mould change is 53% of downtime.</b> Plan it, do not suffer it.</p></section>
+</main>
+</body></html>

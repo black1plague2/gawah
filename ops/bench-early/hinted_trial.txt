@@ -1,0 +1,6 @@
+d01.jpg true 180 -> readable 178 | The indicator triangle points just slightly to the left of the 180° dot (midpoint between 160° and 200°), at a
+d06.jpg true 180 -> readable 180 | The fixed triangle marker aligns directly with the dot between 160° and 200°, representing 180°C.
+d05.jpg true 185 -> readable 195 | The triangle marker points between the 180° dot and the 200° label, closer to 200° at approximately 195°.
+d03.jpg true 190 -> readable 200 | The indicator triangle at the bottom points directly at the 200° mark (the maximum temperature setting).
+d10.jpg true 180 -> readable 180 | The indicator triangle on the lower rim aligns just below the dot between 160° and 200°, which denotes 180°C (
+d07.jpg true None -> unreadable None | The indicator marker and target position on the dial are completely obscured by the user's thumb.

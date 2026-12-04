@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gawah · Production register (mockup)</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="1" seed="11" result="s"/>
+      <feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <path id="stamp-circle" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/>
+  </defs>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-batch" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></symbol>
+  <symbol id="i-machine" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="10" rx="1"/><path d="M7 9V5h5v4M16 13h2"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></symbol>
+  <symbol id="i-reject" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.5M10 10h.5M14 10h.5M18 10h.5M7 14h10"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-csv" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <!-- Gawah mark: a gauge arc of ticks over a witness tick, inside a stamp ring -->
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7.69 11.20L5.61 10.00"/><path d="M9.83 8.65L8.29 6.81"/><path d="M12.72 6.98L11.90 4.72"/><path d="M16.00 6.40L16.00 4.00"/><path d="M19.28 6.98L20.10 4.72"/><path d="M22.17 8.65L23.71 6.81"/><path d="M24.31 11.20L26.39 10.00"/></g><path d="M9.5 18.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- dial photo placeholder: a gauge face with a needle -->
+  <symbol id="i-dial" viewBox="0 0 88 88"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M18.0 59.0L12.8 62.0" stroke-width="2.4"/><path d="M13.9 54.9L10.2 56.3" stroke-width="1.2"/><path d="M12.5 49.6L8.5 50.3" stroke-width="1.2"/><path d="M12.0 44.0L8.0 44.0" stroke-width="1.2"/><path d="M14.5 38.8L8.5 37.7" stroke-width="2.4"/><path d="M13.9 33.1L10.2 31.7" stroke-width="1.2"/><path d="M16.3 28.0L12.8 26.0" stroke-width="1.2"/><path d="M19.5 23.4L16.4 20.9" stroke-width="1.2"/><path d="M24.7 21.0L20.9 16.4" stroke-width="2.4"/><path d="M28.0 16.3L26.0 12.8" stroke-width="1.2"/><path d="M33.1 13.9L31.7 10.2" stroke-width="1.2"/><path d="M38.4 12.5L37.7 8.5" stroke-width="1.2"/><path d="M44.0 14.0L44.0 8.0" stroke-width="2.4"/><path d="M49.6 12.5L50.3 8.5" stroke-width="1.2"/><path d="M54.9 13.9L56.3 10.2" stroke-width="1.2"/><path d="M60.0 16.3L62.0 12.8" stroke-width="1.2"/><path d="M63.3 21.0L67.1 16.4" stroke-width="2.4"/><path d="M68.5 23.4L71.6 20.9" stroke-width="1.2"/><path d="M71.7 28.0L75.2 26.0" stroke-width="1.2"/><path d="M74.1 33.1L77.8 31.7" stroke-width="1.2"/><path d="M73.5 38.8L79.5 37.7" stroke-width="2.4"/><path d="M76.0 44.0L80.0 44.0" stroke-width="1.2"/><path d="M75.5 49.6L79.5 50.3" stroke-width="1.2"/><path d="M74.1 54.9L77.8 56.3" stroke-width="1.2"/><path d="M70.0 59.0L75.2 62.0" stroke-width="2.4"/><circle cx="44" cy="44" r="4" fill="currentColor"/><path d="M44 44L62 28" stroke-width="3"/><path d="M8 80L34 70" stroke-width="1" opacity=".45"/></g></symbol>
+  <!-- rubber stamp: double ring, ring text, witness tick. Slightly imperfect via #ink. -->
+  <symbol id="i-stamp" viewBox="0 0 120 120"><g filter="url(#ink)" fill="none" stroke="currentColor">
+    <circle cx="60" cy="60" r="57" stroke-width="3.6"/><circle cx="60" cy="60" r="51" stroke-width="1.4"/><circle cx="60" cy="60" r="33" stroke-width="2.2"/>
+    <text fill="currentColor" stroke="none" font-family="Mukta, sans-serif" font-weight="800" font-size="11.5" letter-spacing="1.2"><textPath href="#stamp-circle" startOffset="0" textLength="266" lengthAdjust="spacing">GAWAH HAI · WITNESSED · GAWAH HAI · WITNESSED ·</textPath></text>
+    <path d="M45 62l10 10 21-25" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 84h32" stroke-width="2"/></g></symbol>
+</svg>
+<div class="noprint"><a class="brand" href="home.html"><svg class="i " aria-hidden="true"><use href="#i-logo"/></svg>Gawah</a><span style="display:flex;gap:8px"><a class="btn btn--quiet" href="dashboard.html">Dashboard</a><button class="btn btn--quiet" id="print" type="button" onclick="print()"><svg class="i " aria-hidden="true"><use href="#i-print"/></svg>Print</button><button class="btn btn--quiet" id="csv" type="button"><svg class="i " aria-hidden="true"><use href="#i-csv"/></svg>CSV</button></span></div>
+<article class="sheet" id="day">
+  <span class="stamp" role="img" aria-label="Sealed: witnessed"><svg><use href="#i-stamp"/></svg></span>
+  <header class="doc-top" id="head"><div>
+    <p class="doc-no">REG / OL-A / 2026-12-06 · Page 1 of 1</p>
+    <h1 lang="hi">उत्पादन रजिस्टर</h1><p>Production register · Oven Line, Shift A</p></div></header>
+  <dl class="meta">
+    <div><dt>Date</dt><dd id="date">6 Dec 2026</dd></div>
+    <div><dt>Operator</dt><dd id="operator">Ramesh</dd></div>
+    <div><dt>Batches</dt><dd class="num" id="n-all">8</dd></div>
+    <div><dt>Out of limit · rejects</dt><dd class="num"><span id="n-temp">1</span> · <span id="n-rejects">20</span></dd></div></dl>
+  <p class="limits" id="limits">Temperature limit 160–200 °C. Rows marked ▲ are outside it and print the flag in black and white too.</p>
+  <div class="table-wrap"><table class="t" id="record"><thead><tr><th>#</th><th>Time</th><th>Station</th><th class="n">Mach.</th><th class="n">Batch</th><th class="n">Temp °C</th><th class="n">Rej.</th><th>Flag</th><th class="n">Seal (first 8)</th></tr></thead><tbody id="rows">
+<tr><td class="sn num">01</td><td class="n">08:12</td><td>Oven Line</td><td class="n">M1</td><td class="n">B-2031</td><td class="n">183</td><td class="n">1</td><td class="flag"></td><td class="n seal-h">a4f9c21e</td></tr>
+<tr><td class="sn num">02</td><td class="n">08:47</td><td>Oven Line</td><td class="n">M3</td><td class="n">B-2032</td><td class="n">186</td><td class="n">2</td><td class="flag"></td><td class="n seal-h">9b0277d0</td></tr>
+<tr><td class="sn num">03</td><td class="n">09:30</td><td>Press 2</td><td class="n">M7</td><td class="n">B-1180</td><td class="n">170</td><td class="n">0</td><td class="flag"></td><td class="n seal-h">5c1ea903</td></tr>
+<tr data-flag="limit"><td class="sn num">04</td><td class="n">10:05</td><td>Oven Line</td><td class="n">M3</td><td class="n">B-2034</td><td class="n">212</td><td class="n">4</td><td class="flag">▲ LIMIT</td><td class="n seal-h">e07b18aa</td></tr>
+<tr><td class="sn num">05</td><td class="n">10:40</td><td>Oven Line</td><td class="n">M2</td><td class="n">B-2035</td><td class="n">185</td><td class="n">3</td><td class="flag"></td><td class="n seal-h">31d8bb42</td></tr>
+<tr><td class="sn num">06</td><td class="n">11:15</td><td>Press 2</td><td class="n">M6</td><td class="n">B-1183</td><td class="n">169</td><td class="n">7</td><td class="flag"></td><td class="n seal-h">7a6c0f19</td></tr>
+<tr><td class="sn num">07</td><td class="n">11:52</td><td>Oven Line</td><td class="n">M1</td><td class="n">B-2036</td><td class="n">184</td><td class="n">1</td><td class="flag"></td><td class="n seal-h">c3d50a6e</td></tr>
+<tr><td class="sn num">08</td><td class="n">12:30</td><td>Oven Line</td><td class="n">M3</td><td class="n">B-2037</td><td class="n">187</td><td class="n">2</td><td class="flag"></td><td class="n seal-h">18fe92b7</td></tr>
+<tr class="blank"><td class="sn num">09</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="blank"><td class="sn num">10</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="blank"><td class="sn num">11</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="blank"><td class="sn num">12</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="blank"><td class="sn num">13</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="blank"><td class="sn num">14</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+  <section class="verify" aria-label="Verification">
+    <div><p class="ok" id="state"><svg class="i " aria-hidden="true"><use href="#i-seal"/></svg>Chain verified · 412 rows · no breaks</p>
+      <p class="hash">head: 18fe92b7c3d50a6e7a6c0f1931d8bb42e07b18aa5c1ea9039b0277d0a4f9c21e</p>
+      <p class="how">Each row's seal covers the row and the seal before it. Any edit changes every seal after it. Scan to check this page against the live chain.</p></div>
+    <div class="qr"><svg viewBox="0 0 25 25" shape-rendering="crispEdges" role="img" aria-label="QR code to verify this register"><path fill="currentColor" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM11 2h1v1h-1zM15 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM0 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM1 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM13 15h1v1h-1zM17 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg></div></section>
+  <div class="signs"><div>Operator signature</div><div>Supervisor signature</div><div>Date and time</div></div>
+  <footer><span>Gawah · Bolo. Dikhao. Gawah hai.</span><span>Printed 6 Dec 2026 13:02</span></footer>
+</article></body></html>
