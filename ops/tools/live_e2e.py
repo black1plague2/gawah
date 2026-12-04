@@ -7,11 +7,13 @@ FRAME = 640
 AUDIO = []  # 20 ms of 16 kHz PCM16
 
 
-async def main(path, station, answer):
+async def main(path, station, answer, base=None):
+    """Returns {"draft_complete": bool, "saved": row dict or None}. base overrides WS_BASE."""
+    result = {"draft_complete": False, "saved": None}
     pcm = wave.open(path).readframes(10**9)
     t0 = time.perf_counter()
     stamp = lambda: f"{time.perf_counter() - t0:5.1f}s"
-    base = __import__("os").environ.get("WS_BASE", "ws://127.0.0.1:8765")
+    base = base or __import__("os").environ.get("WS_BASE", "ws://127.0.0.1:8765")
     async with connect(f"{base}/ws/live?station={station}&lang=hi", open_timeout=20) as ws:
         wid = __import__("os").environ.get("WID", "").strip()
         if wid:
@@ -45,9 +47,11 @@ async def main(path, station, answer):
             if k == "saved": short = {"type": "saved", "row": {x: e["row"].get(x) for x in ("id", "batch_no", "machine", "temperature_c", "rejects", "seal_hash", "needs_review")}}
             print(stamp(), json.dumps(short, ensure_ascii=False))
             if k == "draft" and e.get("status") == "complete" and not answered:
-                answered = True
+                answered = True; result["draft_complete"] = True
                 await asyncio.sleep(float(__import__("os").environ.get("TAPWAIT","1.5")))
                 await ws.send(json.dumps({"type": "text", "text": answer})); print(stamp(), "sent tap:", answer)
+            if k == "saved":
+                result["saved"] = e.get("row")
             if k == "saved" or (k == "tool" and e.get("name") == "confirm" and (e.get("result") or {}).get("status") == "discarded"):
                 await asyncio.sleep(1); break
         print(stamp(), f"audio received {audio_bytes} bytes")
@@ -55,6 +59,7 @@ async def main(path, station, answer):
     out=__import__("os").environ.get("OUTWAV")
     if out:
         w=wave.open(out,"wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"".join(AUDIO)); w.close()
+    return result
 
 
 if __name__ == "__main__":
