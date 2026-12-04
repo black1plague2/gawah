@@ -12,12 +12,7 @@ services:
       GAWAH_VISION_MODEL: ${GAWAH_VISION_MODEL:-gemini-3.8-flash}
     volumes:
       - gawah-data:/data
-      - type: bind
-        source: ${GAWAH_ADC_PATH:-${HOME}/.config/gcloud/application_default_credentials.json}
-        target: /root/.config/gcloud/application_default_credentials.json
-        read_only: true
-        bind:
-          create_host_path: false
+      - "${GAWAH_GCLOUD_DIR:-${HOME}/.config/gcloud}:/root/.config/gcloud:ro"
     restart: unless-stopped
 
 volumes:

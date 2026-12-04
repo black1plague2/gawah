@@ -11,10 +11,6 @@ from ..store import db
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 
 
-def _query(sql: str, params: tuple = ()) -> list[dict]:
-    return db.query(sql, params)
-
-
 def today() -> date:
     return db.now().astimezone(IST).date()
 
@@ -33,23 +29,24 @@ def to_ist(created_at: str) -> str:
 
 
 def add_event(station_id: str, kind: str, first_try: bool, engine: str, lang: str) -> None:
-    _query("INSERT INTO events (created_at, station_id, kind, first_try, engine, lang) VALUES (?, ?, ?, ?, ?, ?)",
+    db.query("INSERT INTO events (created_at, station_id, kind, first_try, engine, lang) VALUES (?, ?, ?, ?, ?, ?)",
            (db.iso(db.now()), station_id, kind, first_try, engine, lang))
 
 
 def events_on(station_id: str, day: date) -> list[dict]:
     start, end = day_bounds(day, day)
-    return _query("SELECT * FROM events WHERE station_id = ? AND created_at >= ? AND created_at < ? ORDER BY id",
+    return db.query("SELECT * FROM events WHERE station_id = ? AND created_at >= ? AND created_at < ? ORDER BY id",
                   (station_id, start, end))
 
 
 def rows_between(station_id: str, first: date, last: date) -> list[dict]:
     """Rows logged on the Asia/Kolkata days first to last, oldest first, with the flags as booleans."""
     start, end = day_bounds(first, last)
-    rows = _query("SELECT * FROM rows WHERE station_id = ? AND created_at >= ? AND created_at < ? ORDER BY id",
+    rows = db.query("SELECT * FROM rows WHERE station_id = ? AND created_at >= ? AND created_at < ? ORDER BY id",
                   (station_id, start, end))
     for r in rows:
         r["temp_out_of_limit"], r["rejects_over_limit"] = bool(r["temp_out_of_limit"]), bool(r["rejects_over_limit"])
+        r["needs_review"] = bool(r["needs_review"])
     return rows
 
 

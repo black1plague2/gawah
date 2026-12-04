@@ -15,7 +15,8 @@ from ..domain.contracts import ErrorBody, RowsRangeResponse
 router = APIRouter()
 
 CSV_COLUMNS = ["id", "created_at", "station_id", "station_name", "operator", "batch_no", "machine", "temperature_c",
-               "rejects", "temp_out_of_limit", "rejects_over_limit", "transcript", "source", "audio_url"]
+               "rejects", "temp_out_of_limit", "rejects_over_limit", "transcript", "source", "audio_url",
+               "photo_url", "photo_sha256", "witness_reading", "witness_status", "needs_review", "seal_hash", "prev_hash"]
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")  # a spreadsheet would run a cell starting with these as a formula
 
 

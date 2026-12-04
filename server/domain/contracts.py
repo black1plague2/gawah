@@ -88,11 +88,7 @@ class RowIn(BaseModel):
     transcript: Text = ""
     source: Source
     audio_url: Optional[AudioUrl] = None  # an app-served clip
-    photo_url: Optional[PhotoUrl] = None
-    witness_reading: Optional[int] = None
-    witness_status: WitnessStatus = "none"
-    needs_review: bool = False
-    # Hashes are deliberately absent from input: only the server sets them.
+    # Witness, photo metadata and hashes are set only by server code.
 
 
 class Row(BaseModel):
@@ -111,6 +107,7 @@ class Row(BaseModel):
     source: str  # historical provenance is preserved; RowIn enforces the current Source vocabulary
     audio_url: Optional[str] = None
     photo_url: Optional[str] = None
+    photo_sha256: Optional[str] = None
     witness_reading: Optional[int] = None
     witness_status: WitnessStatus = "none"
     needs_review: bool = False
@@ -240,3 +237,4 @@ class SealVerify(BaseModel):
     ok: bool
     checked: int = Field(ge=0)
     broken_at: Optional[int] = None
+    broken_kind: Literal["row", "downtime"] | None = None

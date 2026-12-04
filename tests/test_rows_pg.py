@@ -22,6 +22,7 @@ def client(monkeypatch):
     with psycopg.connect(PG_URL, autocommit=True) as conn:
         conn.execute("DROP TABLE IF EXISTS rows")
     monkeypatch.setenv("DATABASE_URL", PG_URL)
+    monkeypatch.setattr(db, "_pg_ready", False)
     from server.main import app
 
     return TestClient(app)

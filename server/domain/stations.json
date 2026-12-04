@@ -122,7 +122,29 @@
           "दूसरा कारण"
         ]
       }
-    ]
+    ],
+    "savings_defaults": {
+      "output_value_inr": 3120000,
+      "baseline_loss_pct": 0.018,
+      "share_avoided": 0.25,
+      "cost_factor": 1,
+      "downtime_hours": 0,
+      "share_recovered": 0,
+      "contribution_per_hour_inr": 0,
+      "operators": 6,
+      "shifts": 2,
+      "days": 26,
+      "paper_minutes": 21,
+      "gawah_minutes": 5,
+      "labour_rate_inr": 100,
+      "supervisor_hours_per_day": 1,
+      "supervisor_rate_inr": 200
+    },
+    "savings_assumptions": {
+      "kg_per_day": 2000,
+      "price_per_kg_inr": 60,
+      "note": "Monthly output = 2000 kg/day x 26 days x Rs 60/kg. No downtime saving assumed."
+    }
   },
   {
     "id": "moulding-line",
@@ -269,6 +291,31 @@
           "दूसरा कारण"
         ]
       }
-    ]
+    ],
+    "savings_defaults": {
+      "output_value_inr": 7800000,
+      "baseline_loss_pct": 0.05,
+      "share_avoided": 0.2,
+      "cost_factor": 0.6,
+      "downtime_hours": 416,
+      "share_recovered": 0.1,
+      "contribution_per_hour_inr": 600,
+      "operators": 8,
+      "shifts": 2,
+      "days": 26,
+      "paper_minutes": 21,
+      "gawah_minutes": 5,
+      "labour_rate_inr": 100,
+      "supervisor_hours_per_day": 1,
+      "supervisor_rate_inr": 200
+    },
+    "savings_assumptions": {
+      "machines": 10,
+      "hours_per_machine_day": 20,
+      "part_value_per_hour_inr": 1500,
+      "baseline_downtime_pct": 0.08,
+      "scrap_reduction_points": 1,
+      "note": "Monthly output = 10 x 20 h x 26 days x Rs 1500/h. One percentage point of 5% scrap is a 20% share avoided. Logging shifts, minutes, rates and supervisor time use bakery assumptions; these are editable estimates."
+    }
   }
 ]

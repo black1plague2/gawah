@@ -54,16 +54,17 @@ def test_existing_database_is_migrated_without_replacing_records(tmp_path):
     assert db.query("SELECT * FROM downtime") == []
 
 
-def test_photo_metadata_survives_storage_and_client_hashes_do_not():
+def test_client_cannot_set_witness_photo_review_or_hashes():
     with TestClient(app) as client:
         saved = client.post("/api/rows", json={"station_id": "oven-line", "batch_no": 14,
             "machine": "Oven 2", "temperature_c": 180, "rejects": 3, "source": "photo",
             "photo_url": "/photos/abc.jpg", "witness_reading": 210, "witness_status": "mismatch",
-            "needs_review": True, "seal_hash": "forged", "prev_hash": "forged"})
+            "needs_review": True, "photo_sha256": "forged", "seal_hash": "forged", "prev_hash": "forged"})
         assert saved.status_code == 201, saved.text
         row = client.get("/api/rows").json()["rows"][0]
-        assert row["photo_url"] == "/photos/abc.jpg" and row["witness_reading"] == 210
-        assert row["witness_status"] == "mismatch" and row["needs_review"] is True
+        assert row["photo_url"] is None and row["witness_reading"] is None
+        assert row["photo_sha256"] is None
+        assert row["witness_status"] == "none" and row["needs_review"] is False
         assert row["seal_hash"] is None and row["prev_hash"] is None
 
 
@@ -98,14 +99,19 @@ def test_live_readiness_requires_vertex_env_and_adc_and_is_cached(monkeypatch):
 
 
 
-@pytest.mark.parametrize("status", ["mismatch", "unreadable"])
-def test_witness_problem_cannot_be_cleared_by_client(status):
-    with TestClient(app) as client:
-        saved = client.post("/api/rows", json={"station_id": "oven-line", "batch_no": 14,
-            "machine": "Oven 2", "temperature_c": 180, "rejects": 3, "source": "live",
-            "witness_status": status, "needs_review": False})
-        assert saved.status_code == 201
-        assert saved.json()["needs_review"] is True
+@pytest.mark.parametrize("status,review", [("match", False), ("none", False), ("mismatch", True), ("unreadable", True)])
+def test_server_witness_sets_review_and_photo_metadata(status, review):
+    from server.domain.contracts import WitnessResult
+    fields = dict(batch_no=14, machine="Oven 2", temperature_c=180, rejects=3,
+                  source="live", transcript="", audio_url=None, needs_review=not review,
+                  witness_status="match", photo_sha256="forged")
+    witness = WitnessResult(reading=210, legible=True, reason="test", status=status)
+    row = db.add_row(config.STATION, fields, witness=witness,
+                     photo_url="/photos/abc.jpg", photo_sha256="a" * 64)
+    assert row["witness_status"] == status and bool(row["needs_review"]) is review
+    assert row["witness_reading"] == 210 and row["photo_url"] == "/photos/abc.jpg"
+    assert row["photo_sha256"] == "a" * 64
+    assert db.list_rows(0, 200)[0] == row
 
 
 def test_historical_source_is_readable_but_refused_for_new_records():
@@ -153,8 +159,129 @@ def test_live_json_discriminators_and_required_payloads():
         ServerMessage.model_validate({"type": "saved"})
 
 
-@pytest.mark.parametrize("url", ["https://example.com/dial.jpg", "/photos/../private.jpg", "/photos/a.jpg\n"])
-def test_photo_links_are_local_and_bounded(url):
+def test_row_input_has_no_server_owned_metadata():
+    assert not {"photo_url", "photo_sha256", "witness_reading", "witness_status",
+                "needs_review", "seal_hash", "prev_hash"} & RowIn.model_fields.keys()
+
+
+def test_seal_contract_identifies_broken_table():
+    from server.domain.contracts import SealVerify
+    assert SealVerify(ok=False, checked=1, broken_at=3, broken_kind="downtime").broken_kind == "downtime"
+    assert SealVerify(ok=True, checked=0).broken_kind is None
     with pytest.raises(ValidationError):
-        RowIn(station_id="oven-line", batch_no=14, machine="Oven 2", temperature_c=180,
-              rejects=3, source="photo", photo_url=url)
+        SealVerify(ok=False, checked=1, broken_kind="events")
+
+
+def test_seal_hook_covers_seed_rows_and_downtime_atomically(monkeypatch):
+    from server.store import seal
+    calls = []
+    def stamp(conn, table, values):
+        assert conn.in_transaction
+        calls.append((table, dict(values)))
+        return "previous", "sealed"
+    monkeypatch.setattr(seal, "stamp", stamp)
+    seeds = db.list_rows(0, 200)
+    assert len(calls) == len(seeds) == 5
+    assert all(r["prev_hash"] == "previous" and r["seal_hash"] == "sealed" for r in seeds)
+    downtime = db.add_downtime(DowntimeIn(station_id="oven-line", machine="Oven 2", minutes=25,
+                                        reason_code="power_cut", source="live"))
+    assert calls[-1][0] == "downtime"
+    assert downtime["prev_hash"] == "previous" and downtime["seal_hash"] == "sealed"
+    fields = dict(batch_no=14, machine="Oven 2", temperature_c=180, rejects=3, source="typed", transcript="", audio_url=None)
+    row = db.add_row(config.STATION, fields, photo_sha256="digest")
+    assert calls[-1][0] == "rows" and calls[-1][1]["photo_sha256"] == "digest"
+    assert row["seal_hash"] == "sealed"
+
+    def fail(conn, table, values):
+        conn.execute("UPDATE rows SET transcript = 'should roll back'")
+        raise RuntimeError("seal failed")
+    monkeypatch.setattr(seal, "stamp", fail)
+    with pytest.raises(RuntimeError, match="seal failed"):
+        db.add_row(config.STATION, fields)
+    with pytest.raises(RuntimeError, match="seal failed"):
+        db.add_downtime(DowntimeIn(station_id="oven-line", machine="Oven 2", minutes=1,
+                                   reason_code="other", source="typed"))
+    assert db.list_rows(0, 200)[0] == row
+    assert len(db.query("SELECT * FROM downtime")) == 1
+
+
+@pytest.mark.parametrize("fail_first", [False, True])
+def test_postgres_migrates_once_and_retries_failed_initialization(monkeypatch, fail_first):
+    import psycopg
+    statements = []
+    commits = []
+    class Connection:
+        description = None
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def execute(self, sql, params=()):
+            statements.append(sql)
+            return self
+        def fetchone(self):
+            return {"n": 5}
+        def commit(self):
+            commits.append(True)
+            if fail_first and len(commits) == 1:
+                raise RuntimeError("commit failed")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test")
+    monkeypatch.setattr(db, "_pg_ready", False)
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **kw: Connection())
+    if fail_first:
+        with pytest.raises(RuntimeError, match="commit failed"):
+            db.query("SELECT 1")
+        assert db._pg_ready is False
+        statements.clear()
+    db.query("SELECT 1")
+    migration_count = sum(sql.startswith("ALTER TABLE") for sql in statements)
+    assert migration_count > 0 and db._pg_ready is True
+    db.query("SELECT 2")
+    assert sum(sql.startswith("ALTER TABLE") for sql in statements) == migration_count
+
+
+def test_postgres_seal_hook_receives_seed_record_and_downtime(monkeypatch):
+    import psycopg
+    from server.store import seal
+    observations = []
+    connections = []
+    class Connection:
+        def __init__(self):
+            self.locked = False
+            self.result = None
+        def __enter__(self):
+            connections.append(self)
+            return self
+        def __exit__(self, *args):
+            return False
+        def commit(self):
+            self.locked = False
+        def execute(self, sql, params=()):
+            if "pg_advisory_xact_lock" in sql:
+                self.locked = True
+            if sql.startswith("INSERT"):
+                assert self.locked
+                columns = sql.split("(", 1)[1].split(")", 1)[0].split(", ")
+                self.result = dict(zip(columns, params), id=len(observations))
+            else:
+                self.result = {"n": 0}
+            return self
+        def fetchone(self):
+            return self.result
+    def stamp(conn, table, values):
+        assert conn in connections and conn.locked
+        observations.append((table, dict(values)))
+        return "previous", "sealed"
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test")
+    monkeypatch.setattr(db, "_pg_ready", False)
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **kw: Connection())
+    monkeypatch.setattr(seal, "stamp", stamp)
+    row = db.add_row(config.STATION, dict(batch_no=14, machine="Oven 2", temperature_c=180,
+                     rejects=3, transcript="", source="typed", audio_url=None), photo_sha256="digest")
+    downtime = db.add_downtime(DowntimeIn(station_id="oven-line", machine="Oven 2", minutes=25,
+                                        reason_code="power_cut", source="live"))
+    assert len(observations) == 7  # five seeds, one record, one downtime
+    assert [table for table, _ in observations] == ["rows"] * 6 + ["downtime"]
+    assert observations[-2][1]["photo_sha256"] == "digest"
+    assert row["prev_hash"] == downtime["prev_hash"] == "previous"
+    assert row["seal_hash"] == downtime["seal_hash"] == "sealed"

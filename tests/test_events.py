@@ -24,6 +24,7 @@ def backend(request, monkeypatch, tmp_path):
             conn.execute("DROP TABLE IF EXISTS rows")
             conn.execute("DROP TABLE IF EXISTS events")
         monkeypatch.setenv("DATABASE_URL", PG_URL)
+        monkeypatch.setattr(db, "_pg_ready", False)
     else:
         monkeypatch.delenv("DATABASE_URL", raising=False)
     return request.param

@@ -15,7 +15,8 @@ client = TestClient(app)
 PG_URL = os.environ.get("GAWAH_TEST_PG_URL", "")
 IST = timezone(timedelta(hours=5, minutes=30))
 HEADER = ["id", "created_at", "station_id", "station_name", "operator", "batch_no", "machine", "temperature_c",
-          "rejects", "temp_out_of_limit", "rejects_over_limit", "transcript", "source", "audio_url"]
+          "rejects", "temp_out_of_limit", "rejects_over_limit", "transcript", "source", "audio_url",
+          "photo_url", "photo_sha256", "witness_reading", "witness_status", "needs_review", "seal_hash", "prev_hash"]
 DEVANAGARI = "बैच इक्कीस, ओवन एक, एक सौ छियानवे डिग्री, सात रिजेक्ट"
 
 
@@ -30,6 +31,7 @@ def clock(request, monkeypatch, tmp_path):
             conn.execute("DROP TABLE IF EXISTS rows")
             conn.execute("DROP TABLE IF EXISTS events")
         monkeypatch.setenv("DATABASE_URL", PG_URL)
+        monkeypatch.setattr(db, "_pg_ready", False)
     else:
         monkeypatch.delenv("DATABASE_URL", raising=False)
     now = {"t": datetime(2026, 11, 20, 6, 0, tzinfo=timezone.utc)}
@@ -69,11 +71,11 @@ def test_csv_matches_known_rows_cell_by_cell(clock):
     assert table == [
         HEADER,
         ["6", "2026-11-28T09:00:05+05:30", "oven-line", "Oven Line", "Sunita", "21", "Oven 1", "196", "7", "yes", "yes",
-         DEVANAGARI, "live", "/audio/a1.webm"],
+         DEVANAGARI, "live", "/audio/a1.webm", "", "", "", "none", "no", "", ""],
         ["7", "2026-11-28T14:45:02+05:30", "oven-line", "Oven Line", "Sunita", "22", "Oven 2", "180", "0", "no", "no",
-         "batch twenty two, oven two, \"one eighty\" degree, zero reject", "typed", ""],
+         "batch twenty two, oven two, \"one eighty\" degree, zero reject", "typed", "", "", "", "", "none", "no", "", ""],
         ["8", "2026-11-28T23:59:59+05:30", "oven-line", "Oven Line", "Sunita", "23", "Oven 1", "170", "6", "no", "yes",
-         "'=1+1", "typed", ""],  # a cell a spreadsheet would run as a formula is written as text
+         "'=1+1", "typed", "", "", "", "", "none", "no", "", ""],  # a cell a spreadsheet would run as a formula is written as text
     ]
 
 

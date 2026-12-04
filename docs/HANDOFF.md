@@ -10,7 +10,7 @@ Live conversation, photo witness, downtime, sealing, savings and the new UI are 
 
 | Lane | Status | Branch / start point | Required result |
 |---|---|---|---|
-| L0 Foundation | Built; awaiting lead audit | `gawah/l0` from `gawah/plan` | Frozen contracts/schema, clean base, green suite and typed flow |
+| L0 Foundation | L0FIX complete; awaiting lead re-audit | `gawah/l0` from `gawah/plan` | Frozen contracts/schema, clean base, green suite and typed flow |
 | L1 Live core | Blocked by audited L0 | `gawah/l1`, `../gawah-wt/l1` | Guarded Live conversation and browser audio engine |
 | L2 Witness | Blocked by audited L0 | `gawah/l2`, `../gawah-wt/l2` | Tested photo upload, reading and review hand-off |
 | L3 Store | Blocked by audited L0 | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
@@ -43,8 +43,16 @@ L0 verification (4 Dec 2026):
 ## Coordination edges
 
 - L2 exposes `check_dial_for_session(session_state)` for L1 to wire in; L2 does not edit L1 tools. HTTP witness upload is independently testable before Live integration.
-- L0 supplied server-side `needs_review` enforcement in the store write interface: mismatch and unreadable always require review, regardless of client input. L2 can reuse it without editing the shared store.
-- L3 needs a public transaction interface that seals inserts atomically, including seeds, without changing the frozen schema. If L0 lacks that interface, coordinate a store edit with the integrator; do not add a parallel write path.
-- L3 savings defaults need station configuration while station data is frozen with L0. Confirm the foundation defaults or request an integrator-owned change. Research worked totals omit some inputs; reconcile the explicit assumptions before asserting exact fixtures.
+- L0FIX removes witness, photo and review fields from `RowIn`. L2 calls `db.add_row(station, fields, witness=WitnessResult(...), photo_url=..., photo_sha256=...)`; metadata in `fields` is ignored. Review is derived only from the server witness status (mismatch or unreadable). The digest must cover stored photo bytes.
+- L0FIX supplies `seal.stamp(conn, table, values) -> (prev_hash, seal_hash)` inside every seed, record and downtime insert transaction. L3 implements stamping in `server/store/seal.py` only; use `db.add_downtime(DowntimeIn(...))` for downtime writes. `table` is `rows` or `downtime`; SQLite holds its write lock and Postgres the common advisory transaction lock. Verification distinguishes overlapping IDs with `broken_kind`. Mounting routes remains integrator work.
+- L0FIX provides station `savings_defaults` matching `SavingsInputs` and `savings_assumptions` explaining source quantities. Bakery output is 2000 x 26 x Rs 60 = Rs 3,120,000; moulding output is 10 x 20 x 26 x Rs 1500 = Rs 7,800,000, downtime 416 h, scrap share avoided 0.2 (one percentage point of 5%). Moulding logging shifts, times, rates and supervisor inputs explicitly reuse bakery assumptions. Formula totals are Rs 27,560 and Rs 88,053.33; research approximate totals are not exact fixtures.
 - L3's minimal audit hash/footer edit and all shared route mounting must be integrated before L4 restyles. L4 preserves Live and witness IDs and logic.
 - L5 can score production records before L3 lands; downtime scoring is an integration extension after the downtime parser is available. Real-network measurements are separate from offline unit tests.
+
+## L0FIX verification (4 Dec 2026)
+
+- Based on `899827c` on `gawah/l0`. Closed client-authored witness metadata; added read-only photo digest migration and seal break kind; wired atomic stamping for seeds, records and downtime with a null stub for L3.
+- Postgres initialization runs once per process under a thread lock and marks ready only after migration/seed commit. Tests reset `_pg_ready` when destroying their schema. Failed initialization retries. The configured database is assumed stable for the process lifetime.
+- Compose mounts the gcloud directory read-only with a default and permits startup without ADC. README documents `%APPDATA%\gcloud` and the location override; `.env.example` sets the supplied project and `global` location. Removed the Vercel storage branch and events query wrapper; CSV includes witness/review/photo/seal fields.
+- Baseline: **864 passed, 17 skipped in 41.80s**. Final: **869 passed, 17 skipped in 13.92s** (`.venv\Scripts\python -m pytest -q`); `pip check` reported no broken requirements and `git diff --check` passed. A real local Uvicorn HTTP smoke verified startup without ADC, `/operator`, `/dashboard`, `/audit`, typed parse -> haan -> save -> list -> CSV; forged witness/photo/review fields were ignored. Installed genai `_api_client.py` was checked for Vertex flag, project/location defaults and enterprise-variable precedence; `google/auth/_default.py` documents the ADC function shape. No Google calls, credential files or local environment files were opened. Model defaults are unchanged and model access remains unverified.
+- Real Postgres, Docker (CLI unavailable), real Gemini/ADC and live URL verification remain skipped release checks. Seal hashes remain null until L3; there is no implemented seal verification yet.

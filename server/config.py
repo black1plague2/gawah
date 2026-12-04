@@ -14,8 +14,7 @@ DOMAIN_DIR = SERVER_DIR / "domain"
 
 def data_dir() -> Path:
     """Database and stored audio live here. Read on every call so tests can point it elsewhere."""
-    default = "/tmp/bolo" if os.environ.get("VERCEL") else "./.data"  # a Vercel function can write only /tmp
-    path = Path(os.environ.get("DATA_DIR", default))
+    path = Path(os.environ.get("DATA_DIR", "./.data"))
     (path / "audio").mkdir(parents=True, exist_ok=True)
     return path
 

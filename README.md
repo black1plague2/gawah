@@ -23,9 +23,9 @@ Google access uses Vertex AI and Application Default Credentials (ADC). Locally 
 | Variable | Value / purpose |
 |---|---|
 | `GOOGLE_GENAI_USE_VERTEXAI` | `TRUE` |
-| `GOOGLE_CLOUD_PROJECT` | Your Google Cloud project |
-| `GOOGLE_CLOUD_LOCATION` | A region supporting the selected models |
-| `GAWAH_GEMINI_LOCATION` | Optional override of the Google location |
+| `GOOGLE_CLOUD_PROJECT` | `project-87422f42-5bfb-4827-875` |
+| `GOOGLE_CLOUD_LOCATION` | `global` by default; must support the selected models |
+| `GAWAH_GEMINI_LOCATION` | Overrides `GOOGLE_CLOUD_LOCATION` before the cached startup ADC check |
 | `GAWAH_LIVE_MODEL` | `gemini-3.8-live` |
 | `GAWAH_VISION_MODEL` | `gemini-3.8-flash` |
 | `DATA_DIR` | Optional; defaults to `./.data` |
@@ -43,13 +43,13 @@ Runtime dependencies are in `requirements.txt`; test dependencies are in `requir
 docker compose up --build
 ```
 
-Compose uses service `gawah` and volume `gawah-data`. It mounts the local ADC file read-only at `/root/.config/gcloud/application_default_credentials.json`. The host default is `$HOME/.config/gcloud/application_default_credentials.json` on Linux/macOS; on Windows set `GAWAH_ADC_PATH` to `%APPDATA%\gcloud\application_default_credentials.json`, for example:
+Compose uses service `gawah` and volume `gawah-data`. It mounts the gcloud directory read-only at `/root/.config/gcloud`. The default host directory is `$HOME/.config/gcloud` on Linux/macOS. On Windows set `GAWAH_GCLOUD_DIR` to `%APPDATA%\gcloud`, for example:
 
 ```powershell
-$env:GAWAH_ADC_PATH = "$env:APPDATA\gcloud\application_default_credentials.json"
+$env:GAWAH_GCLOUD_DIR = "$env:APPDATA\gcloud"
 ```
 
-Run the ADC login first so the file exists. The app does not load environment files itself. If an older Docker deployment has data, attach its existing volume explicitly before starting the renamed service; the new volume name otherwise creates a fresh database.
+The directory mount allows startup without ADC; typed records and browser speech remain available. Run `gcloud auth application-default login` to enable Google access, then restart the app. The app does not load environment files itself. If an older Docker deployment has data, attach its existing volume explicitly before starting the renamed service; the new volume name otherwise creates a fresh database.
 
 ## Verify and continue
 

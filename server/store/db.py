@@ -5,9 +5,11 @@ import os
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from threading import Lock
 
 from .. import config
-from . import seed
+from . import seed, seal
+from ..domain.contracts import DowntimeIn, WitnessResult
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS rows (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,6 +33,7 @@ COLUMNS = ("created_at", "station_id", "station_name", "operator", "batch_no", "
 
 ROW_ADDITIONS = {
     "photo_url": "TEXT",
+    "photo_sha256": "TEXT",
     "witness_reading": "INTEGER",
     "witness_status": "TEXT NOT NULL DEFAULT 'none' CHECK (witness_status IN ('match', 'mismatch', 'unreadable', 'none'))",
     "needs_review": "INTEGER NOT NULL DEFAULT 0",
@@ -38,7 +41,7 @@ ROW_ADDITIONS = {
     "prev_hash": "TEXT",
 }
 COLUMNS += tuple(ROW_ADDITIONS)
-ROW_DEFAULTS = {"photo_url": None, "witness_reading": None, "witness_status": "none",
+ROW_DEFAULTS = {"photo_url": None, "photo_sha256": None, "witness_reading": None, "witness_status": "none",
                 "needs_review": False, "seal_hash": None, "prev_hash": None}
 DOWNTIME_SCHEMA = """CREATE TABLE IF NOT EXISTS downtime (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -68,7 +71,7 @@ def _row_values(station: dict, fields: dict, created_at: datetime) -> dict:
     return {**ROW_DEFAULTS, "created_at": iso(created_at), "station_id": station["id"],
             "station_name": station["name"], "operator": station["operator"], **fields,
             "seal_hash": None, "prev_hash": None,
-            "needs_review": bool(fields.get("needs_review")) or fields.get("witness_status") in ("mismatch", "unreadable"),
+            "needs_review": fields.get("witness_status") in ("mismatch", "unreadable"),
             **flags(station, fields["temperature_c"], fields["rejects"])}
 
 
@@ -87,10 +90,28 @@ def flags(station: dict, temperature_c: int, rejects: int) -> dict:
             "rejects_over_limit": rejects > lim["rejects"]["max"]}
 
 
-def _insert(conn: sqlite3.Connection, station: dict, fields: dict, created_at: datetime) -> int:
-    row = _row_values(station, fields, created_at)
-    cur = conn.execute(f"INSERT INTO rows ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
-                       [row[c] for c in COLUMNS])
+DOWNTIME_COLUMNS = ("created_at", "station_id", "machine", "minutes", "reason_code",
+                    "transcript", "source", "prev_hash", "seal_hash")
+
+
+def _insert_values(station, fields, created_at, table):
+    if table == "rows":
+        values = _row_values(station, fields, created_at)
+        columns = COLUMNS
+    elif table == "downtime":
+        values = {**fields, "created_at": iso(created_at)}
+        columns = DOWNTIME_COLUMNS
+    else:
+        raise ValueError("Unsupported observation table")
+    return values, columns
+
+
+def _insert(conn: sqlite3.Connection, station: dict | None, fields: dict, created_at: datetime,
+            *, table: str = "rows") -> int:
+    row, columns = _insert_values(station, fields, created_at, table)
+    row["prev_hash"], row["seal_hash"] = seal.stamp(conn, table, row)
+    cur = conn.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
+                       [row[c] for c in columns])
     return cur.lastrowid
 
 
@@ -129,6 +150,8 @@ PG_SCHEMA = """CREATE TABLE IF NOT EXISTS rows (
     source TEXT NOT NULL,
     audio_url TEXT
 )"""
+_pg_ready = False
+_pg_init_lock = Lock()
 PG_SEED_LOCK = 4242  # advisory lock id: one transaction at a time creates and seeds the table
 
 
@@ -136,40 +159,65 @@ def _pg_url() -> str:
     return os.environ.get("DATABASE_URL", "").strip()
 
 
-def _pg_insert(conn, station: dict, fields: dict, created_at: datetime) -> dict:
-    row = _row_values(station, fields, created_at)
-    return conn.execute(f"INSERT INTO rows ({', '.join(COLUMNS)}) VALUES ({', '.join(['%s'] * len(COLUMNS))}) RETURNING *",
-                        [row[c] for c in COLUMNS]).fetchone()
+def _pg_insert(conn, station: dict | None, fields: dict, created_at: datetime, *, table: str = "rows") -> dict:
+    row, columns = _insert_values(station, fields, created_at, table)
+    # Serializes chain advancement across both observation tables, including seeds.
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (PG_SEED_LOCK,))
+    row["prev_hash"], row["seal_hash"] = seal.stamp(conn, table, row)
+    return conn.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(['%s'] * len(columns))}) RETURNING *",
+                        [row[c] for c in columns]).fetchone()
 
 
 def _pg(work):
-    """Run work(conn) in one Postgres transaction, after creating and seeding the table if needed."""
+    """Initialize once per process, then run work in one Postgres transaction."""
     import psycopg
     from psycopg.rows import dict_row
 
-    with psycopg.connect(_pg_url(), row_factory=dict_row, connect_timeout=10) as conn:  # commits on exit
-        conn.execute("SELECT pg_advisory_xact_lock(%s)", (PG_SEED_LOCK,))
-        conn.execute(PG_SCHEMA)
-        for name, definition in ROW_ADDITIONS.items():
-            if name == "needs_review":
-                definition = "BOOLEAN NOT NULL DEFAULT FALSE"
-            conn.execute(f"ALTER TABLE rows ADD COLUMN IF NOT EXISTS {name} {definition}")
-        conn.execute(DOWNTIME_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
-        conn.execute(EVENTS_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
-                     .replace("first_try INTEGER", "first_try BOOLEAN"))
-        if conn.execute("SELECT COUNT(*) AS n FROM rows").fetchone()["n"] == 0:
-            for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
-                _pg_insert(conn, config.STATION, fields, created_at)
+    global _pg_ready
+    with psycopg.connect(_pg_url(), row_factory=dict_row, connect_timeout=10) as conn:
+        if not _pg_ready:
+            with _pg_init_lock:
+                if not _pg_ready:
+                    conn.execute("SELECT pg_advisory_xact_lock(%s)", (PG_SEED_LOCK,))
+                    conn.execute(PG_SCHEMA)
+                    for name, definition in ROW_ADDITIONS.items():
+                        if name == "needs_review":
+                            definition = "BOOLEAN NOT NULL DEFAULT FALSE"
+                        conn.execute(f"ALTER TABLE rows ADD COLUMN IF NOT EXISTS {name} {definition}")
+                    conn.execute(DOWNTIME_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
+                    conn.execute(EVENTS_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+                                 .replace("first_try INTEGER", "first_try BOOLEAN"))
+                    if conn.execute("SELECT COUNT(*) AS n FROM rows").fetchone()["n"] == 0:
+                        for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
+                            _pg_insert(conn, config.STATION, fields, created_at)
+                    conn.commit()
+                    _pg_ready = True  # only after migration and seed commit succeeds
         return work(conn)
 
 
-def add_row(station: dict, fields: dict) -> dict:
-    """Insert a validated row; returns it as stored."""
+def add_row(station: dict, fields: dict, *, witness: WitnessResult | None = None,
+            photo_url: str | None = None, photo_sha256: str | None = None) -> dict:
+    """Insert validated fields with server-owned witness and photo metadata."""
+    fields = {**fields, **ROW_DEFAULTS, "photo_url": photo_url, "photo_sha256": photo_sha256,
+              "witness_reading": witness.reading if witness else None,
+              "witness_status": witness.status if witness else "none"}
     if _pg_url():
         return dict(_pg(lambda conn: _pg_insert(conn, station, fields, now())))
-    with closing(_connect()) as conn:
+    with closing(_connect()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
         row_id = _insert(conn, station, fields, now())
         return dict(conn.execute("SELECT * FROM rows WHERE id = ?", (row_id,)).fetchone())
+
+
+def add_downtime(data: DowntimeIn) -> dict:
+    """Insert validated downtime through the same transactional seal hook as rows."""
+    fields = data.model_dump()
+    if _pg_url():
+        return dict(_pg(lambda conn: _pg_insert(conn, None, fields, now(), table="downtime")))
+    with closing(_connect()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row_id = _insert(conn, None, fields, now(), table="downtime")
+        return dict(conn.execute("SELECT * FROM downtime WHERE id = ?", (row_id,)).fetchone())
 
 
 def list_rows(after_id: int, limit: int) -> list[dict]:
