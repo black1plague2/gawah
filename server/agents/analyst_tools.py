@@ -1,7 +1,8 @@
 """Read-only Owner Analyst summaries. Dates are inclusive Asia/Kolkata days.
 
 Only application-owned SELECTs cross the store query interface. No caller can
-supply SQL, table names or a write function. Seed examples are not observations.
+supply SQL, table names or a write function. Sample (seed) records are counted, exactly as the
+dashboard shows them.
 """
 from datetime import date, timedelta
 
