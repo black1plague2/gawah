@@ -5,8 +5,8 @@ import { sketchBox } from "/shared/sketch.js";
 
 const POLL_MS = 2000;
 const $ = (id) => document.getElementById(id);
-const ENGINES = { browser: "Browser speech", sarvam: "Sarvam", sample: "Sample", typed: "Typed" };
-const SPOKEN = ["browser", "sarvam"]; // "heard right first time" counts speech only: a sample click or a typed line was not heard
+const ENGINES = { browser: "Browser speech", live: "Live voice", sample: "Sample", typed: "Typed" };
+const SPOKEN = ["browser", "live"]; // "heard right first time" counts speech only: a sample click or a typed line was not heard
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);

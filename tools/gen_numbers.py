@@ -11,7 +11,7 @@ table exactly as committed. Tamil merges two sets: `spellout-numbering` has the 
 1) and `spellout-cardinal` the forms said before a noun (ஒரு for 1, பதினொரு for 11); an operator may say
 either, so one value can have several phrases in that table.
 
-Output: server/lang/numbers_<code>.json. Never edit that file by hand; spoken forms that CLDR does
+Output: server/domain/lang/numbers_<code>.json. Never edit that file by hand; spoken forms that CLDR does
 not have go in the language pack's `numbers.colloquial` list.
 
 Rule syntax handled (ICU rule-based number format, as written in the CLDR 49 files):
@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CLDR = ROOT / "tools" / "cldr" / "release-49"
-OUT = ROOT / "server" / "lang"
+OUT = ROOT / "server" / "domain" / "lang"
 LIMIT = 1000
 SETS = {"ta": ["spellout-numbering", "spellout-cardinal"]}  # every other language: spellout-cardinal
 SYNTAX = set("<>[]=%|")
@@ -104,7 +104,7 @@ def write(code, set_names):
     phrases = table(CLDR / f"{code}.xml", set_names)
     lines = ",\n".join(f"  {json.dumps(p, ensure_ascii=False)}: {v}" for p, v in phrases.items())
     path = OUT / f"numbers_{code}.json"
-    path.write_text("{\n" + lines + "\n}\n", encoding="utf-8")
+    path.write_text("{\n" + lines + "\n}\n", encoding="utf-8", newline="\n")
     print(f"{path.relative_to(ROOT)}: {len(phrases)} phrases for 0 to {LIMIT - 1}")
 
 

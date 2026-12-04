@@ -23,7 +23,7 @@ Tagline: **"Bolo. Dikhao. Gawah hai."** (Say it. Show it. It's witnessed.)
 3. **Speech hints:** `input_audio_transcription.custom_vocabulary` built from station machine names, units and Hindi number words.
 4. **Numbers are never trusted to the model's memory.** The agent calls `propose_record(text)`, and the existing rule parser checks it against the limits. The agent reads back the parser's `say` text exactly. Then `save_record()` runs, and a `before_tool_callback` refuses it unless the session has a "haan" confirmation for the same draft. The tool returns the saved row, and the agent speaks those values.
 5. **Agents, shallow:** one root live agent with tools: `propose_record`, `save_record`, `log_downtime`, `check_dial`, `shift_status`. `check_dial` is a plain non-live Gemini Flash call (`gemini-3.8-flash`, JSON schema: reading, unit, scale_min, scale_max, legible, reason). Owner Analyst is a separate text ADK agent (`run_async`) with SQL and chart tools. No ParallelAgent or LoopAgent on the live path, and no `transfer_to_agent` in live.
-6. **Fallbacks:** if Live fails, typed input and the browser's speech feed the same parser path. The old Sarvam code is deleted.
+6. **Fallbacks:** if Live fails, typed input and the browser's speech feed the same parser path. The retired speech provider code is deleted.
 7. **Deploy:** Cloud Run (`gcloud run deploy --source .`), request timeout 3600 s, min-instances 1 on demo day, SQLite on a volume or Cloud SQL Postgres (`DATABASE_URL` already works).
 8. **Gemini Enterprise:** stretch only. Registration needs Agent Runtime hosting, so we would register only the text Owner Analyst, if time allows.
 
@@ -58,7 +58,7 @@ Skills used: mattpocock `domain-modeling` (GLOSSARY.md and ADRs), `codebase-desi
 
 ```
 server/
-  main.py, config.py            app + settings (GEMINI_API_KEY, GAWAH_LIVE_MODEL, ...)
+  main.py, config.py            app + settings (Vertex ADC, GAWAH_LIVE_MODEL, ...)
   domain/   contracts.py, stations.json, lang/, parser/   pure, no network
   store/    db.py, events.py, seal.py                    rows, downtime, events, hash chain
   agents/   live_agent.py, tools.py, guards.py, analyst.py, witness.py, prompts/
@@ -72,7 +72,7 @@ docs/       GAWAH_PLAN.md, GLOSSARY.md, adr/, research/, measurements.md, HANDOF
 ## Frozen contracts (freeze before parallel lanes start)
 
 - **WebSocket `/ws/live?station=&lang=`.** Client → server: binary PCM16 16 kHz frames; JSON `{type: "activity_start" | "activity_end" | "text" | "photo" | "end"}` (photo carries base64 JPEG). Server → client: binary PCM16 24 kHz frames; JSON `{type: "transcript_in" | "transcript_out" | "draft" | "saved" | "flag" | "witness" | "interrupted" | "tool" | "error", ...}`. `draft` and `saved` carry the existing `Fields`/`Row` shapes.
-- **Row additions:** `seal_hash`, `prev_hash`, `witness_reading`, `witness_status` (`match|mismatch|unreadable|none`), `photo_url`, `needs_review`. `Source` gains `live` and `photo`; `mic_sarvam` is removed.
+- **Row additions:** `seal_hash`, `prev_hash`, `witness_reading`, `witness_status` (`match|mismatch|unreadable|none`), `photo_url`, `needs_review`. `Source` gains `live` and `photo`; the retired microphone source is removed.
 - **New table `downtime`:** id, created_at, station_id, machine, minutes, reason_code, transcript, seal_hash.
 - **`GET /api/savings?from&to`** gives each line A/B/C/D with inputs. **`GET /api/seal/verify`** gives `{ok, broken_at}`.
 
@@ -80,7 +80,7 @@ docs/       GAWAH_PLAN.md, GLOSSARY.md, adr/, research/, measurements.md, HANDOF
 
 | Lane | Model | Effort | Why |
 |---|---|---|---|
-| L0 Foundation (rename, remove Sarvam, restructure, contracts, docs) | gpt-6.1-sol | high | Touches everything; must be right |
+| L0 Foundation (rename, remove retired speech code, restructure, contracts, docs) | gpt-6.1-sol | high | Touches everything; must be right |
 | L1 Live core (ADK run_live, WS proxy, guards, AudioWorklet) | gpt-6-astra | high | New APIs, async, hardest |
 | L2 Witness (vision call, photo route, mismatch flow) | gpt-6.1-sol | medium | Ordinary feature work |
 | L3 Store: downtime, seal, savings API | gpt-6.1-sol | medium | TDD-friendly |
@@ -95,7 +95,7 @@ Claude: Opus plans, writes briefs and audits diffs. Sonnet subagents run browser
 
 | When | Lane | Owner | Output |
 |---|---|---|---|
-| Fri 4 Dec, evening | L0 Foundation | Codex | Rename to Gawah, remove Sarvam, new structure, fresh venv with tests green, GLOSSARY, ADR-001..004, AGENTS.md, tickets |
+| Fri 4 Dec, evening | L0 Foundation | Codex | Rename to Gawah, remove retired speech code, new structure, fresh venv with tests green, GLOSSARY, ADR-001..004, AGENTS.md, tickets |
 | Fri night → Sat noon | L1 Live core | Codex (sol, high) | `/ws/live` + ADK agent + tools + guards + AudioWorklet client, mocked-Gemini tests |
 | | L2 Witness | Sonnet | `check_dial` + photo route + mismatch flow, tests with 6 dial photos |
 | | L3 Data and seal | Codex (sol, medium) | Row additions, downtime, hash chain, savings API, TDD |
@@ -107,3 +107,7 @@ Claude: Opus plans, writes briefs and audits diffs. Sonnet subagents run browser
 | Sun 6 Dec | Measure + polish + submit | All | Real-voice noise run, README, video script, Garv records demo, submit |
 
 Usage rule: Claude stays lean (weekly limit was 51% on 4 Dec). Codex carries the heaviest lanes. Opus reads diffs and writes briefs, not code.
+
+## L0 auth clarification
+
+The common lane brief supersedes earlier key-based wording: Google clients use Vertex AI with ADC, never API keys. See [HANDOFF.md](HANDOFF.md) for verified dependency and model references.

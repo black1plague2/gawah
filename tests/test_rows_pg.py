@@ -1,7 +1,7 @@
-"""The Postgres storage path (used by the hosted demo). Runs only when BOLO_TEST_PG_URL points at a throwaway database:
+"""The Postgres storage path (used by the hosted demo). Runs only when GAWAH_TEST_PG_URL points at a throwaway database:
 
-    docker run -d --rm --name bolo-pg -e POSTGRES_PASSWORD=pw -p 55432:5432 postgres:17-alpine
-    BOLO_TEST_PG_URL=postgresql://postgres:pw@localhost:55432/postgres .venv/bin/python -m pytest -q tests/test_rows_pg.py
+    docker run -d --rm --name gawah-pg -e POSTGRES_PASSWORD=pw -p 55432:5432 postgres:17-alpine
+    GAWAH_TEST_PG_URL=postgresql://postgres:pw@localhost:55432/postgres .venv/bin/python -m pytest -q tests/test_rows_pg.py
 
 The test drops the rows table, so never point it at a real database.
 """
@@ -11,8 +11,8 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 
-PG_URL = os.environ.get("BOLO_TEST_PG_URL", "")
-pytestmark = pytest.mark.skipif(not PG_URL, reason="BOLO_TEST_PG_URL not set")
+PG_URL = os.environ.get("GAWAH_TEST_PG_URL", "")
+pytestmark = pytest.mark.skipif(not PG_URL, reason="GAWAH_TEST_PG_URL not set")
 
 
 @pytest.fixture()

@@ -7,7 +7,7 @@ from contextlib import closing
 import pytest
 from fastapi.testclient import TestClient
 
-from server import db, seed
+from server.store import db, seed
 from server.main import app
 
 client = TestClient(app)

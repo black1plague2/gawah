@@ -1,4 +1,4 @@
-"""First-try events and GET /api/stats (package 7). Runs on SQLite always, and on Postgres too when BOLO_TEST_PG_URL
+"""First-try events and GET /api/stats (package 7). Runs on SQLite always, and on Postgres too when GAWAH_TEST_PG_URL
 points at a throwaway database (the fixture drops the rows and events tables, so never point it at a real one)."""
 import os
 from datetime import datetime, timedelta, timezone
@@ -6,15 +6,15 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from server import db
+from server.store import db
 from server.main import app
 
 client = TestClient(app)
-PG_URL = os.environ.get("BOLO_TEST_PG_URL", "")
+PG_URL = os.environ.get("GAWAH_TEST_PG_URL", "")
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
-@pytest.fixture(params=["sqlite", pytest.param("pg", marks=pytest.mark.skipif(not PG_URL, reason="BOLO_TEST_PG_URL not set"))])
+@pytest.fixture(params=["sqlite", pytest.param("pg", marks=pytest.mark.skipif(not PG_URL, reason="GAWAH_TEST_PG_URL not set"))])
 def backend(request, monkeypatch, tmp_path):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     if request.param == "pg":
@@ -61,7 +61,7 @@ KNOWN = [
     ("saved", False, "sample", "hi-IN"),
     ("saved", True, "browser", "hi-IN"),
     ("discarded", False, "browser", "mr-IN"),
-    ("saved", True, "sarvam", "mr-IN"),
+    ("saved", True, "live", "mr-IN"),
     ("saved", True, "typed", "hi-IN"),
 ]
 
@@ -81,7 +81,7 @@ def test_events_are_stored_and_counted_per_engine_and_language(clock):
     assert body["by_engine"] == {
         "browser": tally(2, 1, 1, 1, 0.5),
         "sample": tally(4, 3, 2, 1, 0.5),
-        "sarvam": tally(1, 1, 1, 0, 1.0),
+        "live": tally(1, 1, 1, 0, 1.0),
         "typed": tally(1, 1, 1, 0, 1.0),
     }
     assert body["by_lang"] == {"hi-IN": tally(6, 5, 4, 1, 0.6667), "mr-IN": tally(2, 1, 1, 1, 0.5)}

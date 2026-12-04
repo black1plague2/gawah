@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import config, parser
+from server import config
+from server.domain import parser
 from server.main import app
 from tools import gen_numbers
 
@@ -204,7 +205,7 @@ def test_tamil_samples_have_no_recording_and_parse():
 
 # ---------- the generated number table ----------
 def table():
-    return json.loads((ROOT / "server" / "lang" / "numbers_ta.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "server" / "domain" / "lang" / "numbers_ta.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("phrase, value", [
@@ -228,7 +229,7 @@ def test_committed_table_is_what_the_generator_writes(tmp_path, monkeypatch):
     monkeypatch.setattr(gen_numbers, "OUT", tmp_path)
     monkeypatch.setattr(gen_numbers, "ROOT", tmp_path)  # only for the printed path; CLDR stays the vendored folder
     gen_numbers.main(["ta"])
-    assert (tmp_path / "numbers_ta.json").read_bytes() == (ROOT / "server" / "lang" / "numbers_ta.json").read_bytes()
+    assert (tmp_path / "numbers_ta.json").read_bytes() == (ROOT / "server" / "domain" / "lang" / "numbers_ta.json").read_bytes()
 
 
 def test_vendored_cldr_file_matches_the_recorded_hash():

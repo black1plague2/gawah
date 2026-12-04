@@ -14,7 +14,7 @@ const COLUMNS = [
   ["machine", "Machine"], ["temp", "Temp (°C)"], ["rejects", "Rejects"], ["status", "Status"],
 ];
 const SOURCES = {
-  mic_browser: "Microphone (browser speech)", mic_sarvam: "Microphone (Sarvam speech)",
+  mic_browser: "Microphone (browser speech)", live: "Live voice", photo: "Photo",
   sample: "Sample", typed: "Typed", seed: "Seed row",
 };
 

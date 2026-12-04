@@ -1,4 +1,4 @@
-"""The generated number tables (server/lang/numbers_<code>.json) and the generator (tools/gen_numbers.py).
+"""The generated number tables (server/domain/lang/numbers_<code>.json) and the generator (tools/gen_numbers.py).
 
 Spot values are typed by hand from the research file, never read back from the generator.
 """
@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from server import config, parser
+from server import config
+from server.domain import parser
 from tools import gen_numbers
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +18,7 @@ CODES = ["hi", "mr"]
 
 
 def load(code):
-    return json.loads((ROOT / "server" / "lang" / f"numbers_{code}.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "server" / "domain" / "lang" / f"numbers_{code}.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("code, phrase, value", [

@@ -1,14 +1,23 @@
 import mimetypes
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, routes_config, routes_events, routes_export, routes_parse, routes_rows, routes_stt, routes_tts
+from . import config
+from .api import routes_config, routes_events, routes_export, routes_parse, routes_rows
 
-app = FastAPI(title="Bolo Line", version=routes_config.VERSION)
-for module in (routes_config, routes_parse, routes_rows, routes_stt, routes_tts, routes_events, routes_export):
+
+@asynccontextmanager
+async def lifespan(app):
+    config.live_configured()
+    yield
+
+
+app = FastAPI(title="Gawah", version=routes_config.VERSION, lifespan=lifespan)
+for module in (routes_config, routes_parse, routes_rows, routes_events, routes_export):
     app.include_router(module.router)
 
 
@@ -38,14 +47,6 @@ def operator_page():
 @app.get("/tour", include_in_schema=False)
 def tour_start():
     return RedirectResponse("/operator?tour=1", status_code=307)
-
-
-def _site_page(name: str):
-    return lambda: FileResponse(WEB / "site" / f"{name}.html")
-
-
-for _name in ("how-it-works", "use-cases", "owners", "languages", "try", "faq"):
-    app.add_api_route(f"/{_name}", _site_page(_name), methods=["GET"], include_in_schema=False)
 
 
 @app.get("/dashboard", include_in_schema=False)

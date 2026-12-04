@@ -10,11 +10,13 @@ def test_health():
     assert r.status_code == 200 and r.json()["status"] == "ok"
 
 
-def test_config_without_key(monkeypatch):
-    monkeypatch.delenv("SARVAM_API_KEY", raising=False)
+def test_config_without_vertex(monkeypatch):
+    from server import config
+    config.live_configured.cache_clear()
+    monkeypatch.delenv("GOOGLE_GENAI_USE_VERTEXAI", raising=False)
     body = client.get("/api/config").json()
     assert body["station"]["id"] == "oven-line"
-    assert body["engines"]["sarvam"] == {"configured": False, "message": "key not set"}
+    assert body["engines"]["live"] == {"configured": False}
     assert [s["id"] for s in body["samples"]] == ["s1", "s2", "s3", "s3b", "s4"]
     assert body["prompts"]["saved"]["roman"] == "Save ho gaya"
 
@@ -25,9 +27,9 @@ def test_pages_and_assets():
         assert client.get(path).status_code == 200, path
 
 
-def test_stt_without_key():
-    r = client.post("/api/stt")
-    assert r.status_code == 503 and r.json()["error"] == "key_not_set"
+def test_removed_speech_routes():
+    for path in ("/api/stt", "/api/tts"):
+        assert client.post(path).status_code == 404
 
 
 def test_malformed_body_uses_error_shape():

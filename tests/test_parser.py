@@ -5,7 +5,8 @@ Expected values are typed from the PRD, never computed by the parser.
 import pytest
 from fastapi.testclient import TestClient
 
-from server import config, parser
+from server import config
+from server.domain import parser
 from server.main import app
 
 client = TestClient(app)
@@ -183,7 +184,7 @@ def test_number_word(word, n):
     assert body["fields"]["rejects"] == n
 
 
-# PRD 3.5: the stored samples, read from server/samples.json, through the endpoint.
+# PRD 3.5: the stored samples, read from server/domain/samples.json, through the endpoint.
 def test_samples():
     sample = {s["id"]: s["text"] for s in config.SAMPLES}
     s1 = post_parse(sample["s1"])
@@ -364,7 +365,7 @@ def test_none_answer_marathi():
 
 # B1's report: a number directly followed by a degree word is the temperature, never the machine's number, so
 # "batch 12, machine, 220 degree, 4 reject" asks for the machine and keeps 220. Checked on both stations' machine
-# words in every pack. MOULDING mirrors the Moulding Line in B1's server/stations.json.
+# words in every pack. MOULDING mirrors the Moulding Line in B1's server/domain/stations.json.
 MOULDING = {
     "id": "moulding-line", "name": "Moulding Line", "operator": "Imran",
     "machines": [{"name": f"Machine {n}", "name_hi": f"मशीन {n}", "type": "machine", "number": n} for n in (1, 2, 3)],

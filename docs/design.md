@@ -1,6 +1,6 @@
 # Design contract: Sketchnote as the product UI
 
-Bolo Line uses the "sketchnote" style from the Lemo-Opuscar style library, chosen after a review of every style in the library. That style is written for a film; this file is its translation into a web app UI. Every screen uses these tokens and rules; nobody invents colours, fonts or radii.
+Gawah uses the "sketchnote" style from the Lemo-Opuscar style library, chosen after a review of every style in the library. That style is written for a film; this file is its translation into a web app UI. Every screen uses these tokens and rules; nobody invents colours, fonts or radii.
 
 Source: the Lemo-Opuscar `sketchnote` style brief (CC BY-NC 4.0), adapted here as a UI theme. Its film rules about frames, 24 fps, camera moves, subtitles and sound do not apply to the app.
 

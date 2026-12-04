@@ -1,12 +1,10 @@
-"""Size and shape limits on what anyone can send (audit SEC-1 and ROB-4), and the daily Sarvam limits reaching
-the Docker route (CLAIM-4). Each test gets its own empty DATA_DIR."""
+"""Size and shape limits on requests. Each test gets an empty data directory."""
 import re
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from server import budget
 from server.main import app
 
 client = TestClient(app)
@@ -38,7 +36,7 @@ def test_transcript_over_the_cap_uses_the_error_shape():
 
 @pytest.mark.parametrize("url", [
     None,
-    "/audio/0123456789abcdef0123456789abcdef.webm",  # what POST /api/stt returns
+    "/audio/0123456789abcdef0123456789abcdef.webm",  # a stored clip
     "/audio/0123456789abcdef0123456789abcdef.m4a",
     "/samples/s1.m4a",                               # what a sample click sends
     "/samples/s3b.m4a",
@@ -89,10 +87,3 @@ def test_rows_limit_still_defaults_to_200():
 def test_parse_and_confirm_text_is_capped_at_1000_characters(path, body, n, status):
     r = client.post(path, json={**body, "text": "ह" * n})
     assert r.status_code == status, r.text
-
-
-def test_compose_passes_the_daily_limits():  # the README documents them right after `docker compose up`
-    compose = (Path(__file__).parent.parent / "docker-compose.yml").read_text()
-    env = re.search(r"\n    environment:\n((?:      \S.*\n)+)", compose).group(1).splitlines()
-    for var in (budget.STT_CALLS, budget.TTS_CHARS):
-        assert f"      {var}: ${{{var}:-}}" in env  # unset stays empty, which budget.py reads as no limit

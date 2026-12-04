@@ -5,7 +5,6 @@
 import {
   sketchBox, sketchCircle, sketchLoop, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon, reducedMotion,
 } from "/shared/sketch.js";
-import { sarvamConfigured, transcribe } from "/shared/stt_sarvam.js";
 import * as speech from "/station/speech.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
@@ -15,7 +14,6 @@ const LANG_KEY = "bolo.lang"; // localStorage: the language last chosen on this 
 const SHORT_PRESS_MS = 500;
 const SAVED_MS = 2500;
 const BOIL_MS = 135;
-const STT_WAIT_MS = 12000; // Calibration knob: Sarvam speech-to-text slower than this counts as failed
 
 const $ = (id) => document.getElementById(id);
 function el(tag, cls, text) {
@@ -29,7 +27,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms))
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
 const st = {
   mode: "loading", res: null, utterances: [], source: null, audioUrl: null, unclear: 0,
-  busy: false, listening: false, micOk: false, engine: "browser", gen: 0,
+  busy: false, listening: false, micOk: false, gen: 0,
   loop: null, savedTimer: 0, arrow: null, press: null, boil: 0,
 };
 const boxes = {}; // field -> { wrap, box, labelText, heard, value, note, swash, strike }
@@ -87,24 +85,9 @@ function buildBoxes() {
   }
 }
 
-function buildEngine(config) {
+function buildEngine() {
   const e = $("engine");
-  if (sarvamConfigured(config)) {
-    const set = el("fieldset", "engine-switch");
-    set.append(el("legend", null, "Speech engine"));
-    for (const [value, text] of [["browser", "Browser (no key needed)"], ["sarvam", "Sarvam"]]) {
-      const label = el("label");
-      const input = el("input");
-      Object.assign(input, { type: "radio", name: "engine", value, checked: value === st.engine });
-      input.addEventListener("change", () => { st.engine = value; renderMic(); });
-      label.append(input, ` ${text}`);
-      set.append(label);
-    }
-    e.append(set);
-  } else {
-    e.append(el("span", "engine-badge", "Speech engine: Browser (no key needed)"),
-      el("span", "note", `Sarvam: ${config.engines.sarvam.message}`));
-  }
+  e.append(el("span", "engine-badge", "Speech engine: Browser"));
   sketchBox(e, { fill: "marker-1", shadow: false });
 }
 
@@ -172,7 +155,7 @@ function renderControls() {
   document.body.dataset.listening = st.listening ? "yes" : "no";
 }
 
-function renderMic(ok = st.engine === "sarvam" ? speech.canRecord() : speech.canListen()) {
+function renderMic(ok = speech.canListen()) {
   st.micOk = ok;
   $("mic").disabled = !st.micOk;
   $("mic-label").textContent = st.micOk ? lang.labels.mic : lang.labels.mic_unavailable;
@@ -601,10 +584,9 @@ function stopBoil() {
 function pressStart() {
   if (st.press || st.busy || !st.micOk || st.mode === "loading") return;
   beginUtterance();
-  const engine = st.engine;
   let ctl;
   try {
-    ctl = engine === "sarvam" ? speech.record() : speech.listen(writeWords, lang.locale);
+    ctl = speech.listen(writeWords, lang.locale);
   } catch {
     return micUnavailable();
   }
@@ -613,7 +595,7 @@ function pressStart() {
   st.listening = true;
   renderControls();
   startBoil();
-  ctl.done.then((result) => heard(press, engine, result));
+  ctl.done.then((result) => heard(press, result));
 }
 
 function pressEnd() {
@@ -636,40 +618,11 @@ function endListening(press) {
   renderControls();
 }
 
-function heard(press, engine, result) {
+function heard(press, result) {
   if (press.cancelled) return;
   endListening(press);
   if (speech.MIC_ERRORS.has(result.error)) return micUnavailable();
-  busy(async () => {
-    if (engine === "sarvam") {
-      let r;
-      try {
-        // ponytail: a late answer is dropped, not aborted (transcribe() takes no signal); pass an
-        // AbortSignal through web/shared/stt_sarvam.js if the dropped calls ever matter.
-        r = await Promise.race([transcribe(result.blob, lang.locale), timeout(STT_WAIT_MS)]);
-      } catch (err) {
-        return sarvamFailed(err);
-      }
-      writeWords(r.text);
-      return handleText(r.text, "mic_sarvam", r.audio_url ?? null);
-    }
-    return handleText(result.text, "mic_browser");
-  });
-}
-
-const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer in ${ms / 1000} s`)), ms));
-
-// Sarvam failed for any reason (its daily budget, no credit, the network, or no answer in time).
-// The engine goes to the browser's speech, or, where the browser cannot listen, the mic turns off and
-// the samples open. The row on screen stays as it was; the operator says the sentence again.
-function sarvamFailed(err) {
-  console.warn("Sarvam speech-to-text failed; switching to the browser engine.", err?.message ?? err);
-  st.engine = "browser";
-  const radio = document.querySelector('input[name="engine"][value="browser"]');
-  if (radio) radio.checked = true;
-  renderMic();
-  $("error").textContent = `Sarvam is not available right now. ${st.micOk ? "Using the browser's speech." : "Use a sample or type below."}`;
-  $("error").hidden = false;
+  busy(() => handleText(result.text, "mic_browser"));
 }
 
 // A press under 0.5 s: nothing was said. In the middle of a question the question stays open.
@@ -729,13 +682,10 @@ async function init() {
   $("station-name").textContent = station.name;
   $("operator").textContent = `Operator: ${station.operator}`;
   showExample();
-  // Sarvam is the accurate engine, so it is the default whenever a key is set and the browser can record.
-  if (sarvamConfigured(config) && (speech.canRecord() || !speech.canListen())) st.engine = "sarvam";
-  speech.useSarvamVoice(sarvamConfigured(config));
   await document.fonts.ready;
 
   $("mic-disc").append(icon("mic"));
-  buildEngine(config);
+  buildEngine();
   buildLangs();
   buildStations(config.stations, params.has("tester"));
   // A station's own samples replace the oven ones; they carry no `lang`, so they show with Hindi only.

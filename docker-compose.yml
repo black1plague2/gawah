@@ -1,15 +1,24 @@
 services:
-  bolo-line:
+  gawah:
     build: .
     ports:
       - "8000:8000"
     environment:
-      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      SARVAM_DAILY_STT_CALLS: ${SARVAM_DAILY_STT_CALLS:-}
-      SARVAM_DAILY_TTS_CHARS: ${SARVAM_DAILY_TTS_CHARS:-}
+      GOOGLE_GENAI_USE_VERTEXAI: ${GOOGLE_GENAI_USE_VERTEXAI:-TRUE}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-}
+      GAWAH_GEMINI_LOCATION: ${GAWAH_GEMINI_LOCATION:-}
+      GAWAH_LIVE_MODEL: ${GAWAH_LIVE_MODEL:-gemini-3.8-live}
+      GAWAH_VISION_MODEL: ${GAWAH_VISION_MODEL:-gemini-3.8-flash}
     volumes:
-      - bolo-data:/data
+      - gawah-data:/data
+      - type: bind
+        source: ${GAWAH_ADC_PATH:-${HOME}/.config/gcloud/application_default_credentials.json}
+        target: /root/.config/gcloud/application_default_credentials.json
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped
 
 volumes:
-  bolo-data:
+  gawah-data:

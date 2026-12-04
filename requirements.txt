@@ -1,7 +1,8 @@
 fastapi==0.165.0
+starlette==1.10.0
 uvicorn==0.54.0
 pydantic==2.14.4
 python-multipart==0.0.34
-httpx==0.29.0
 psycopg[binary]==3.3.9
-pytest==9.2.0
+google-genai==3.7.0
+google-adk==2.16.0

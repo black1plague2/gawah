@@ -1,4 +1,4 @@
-"""Language packs (server/lang/<code>.json): what every pack must hold, what `/api/config` shows of
+"""Language packs (server/domain/lang/<code>.json): what every pack must hold, what `/api/config` shows of
 them, and that a caller who sends no `lang` still gets the body from before the packs existed.
 
 The shape tests run over every pack in the folder, so a new language is checked by adding its file.
@@ -8,7 +8,8 @@ import string
 import pytest
 from fastapi.testclient import TestClient
 
-from server import config, parser
+from server import config
+from server.domain import parser
 from server.main import app
 
 client = TestClient(app)
@@ -88,7 +89,7 @@ def test_a_pack_whose_phrase_means_two_numbers_is_refused():
 
 
 def test_hindi_pack_prompts_are_the_prompts_file():
-    # server/prompts.json is still what `/api/config` serves as `prompts`; the Hindi pack holds the
+    # server/domain/prompts.json is still what `/api/config` serves as `prompts`; the Hindi pack holds the
     # same eleven lines in the pack shape. This keeps the two copies from drifting.
     pack = config.LANGS["hi"]["prompts"]
     assert set(pack) - set(config.PROMPTS) == {"wrong_language"}
@@ -174,7 +175,7 @@ def test_precomposed_nukta_letter_reads_like_the_two_code_point_form():
 
 
 def test_old_prompt_templates_still_format():
-    # server/prompts.json names the spoken machine {machine_hi} and {machines_hi}; a caller that
+    # server/domain/prompts.json names the spoken machine {machine_hi} and {machines_hi}; a caller that
     # passes those templates gets the same lines as before.
     say = parser.parse(SENTENCE, config.STATION, config.PROMPTS)["say"]
     assert say["hi"] == "बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?"
@@ -221,11 +222,3 @@ def test_dont_know_without_lang_is_unclear():
 @pytest.mark.parametrize("pack", PACKS, ids=IDS)
 def test_every_unsure_phrase_of_a_pack_is_unclear(pack):
     assert [p for p in pack["unsure"] if parser.confirm(f"hmm {p} hmm", pack["code"]) != "unclear"] == []
-
-
-def test_every_pack_has_its_own_sarvam_voice():
-    # Voice ids read from docs.sarvam.ai text-to-speech/voices on 29 Nov 2026 (bulbul:v4-flash).
-    from server import tts_sarvam
-    assert {p["locale"]: tts_sarvam.SPEAKERS.get(p["locale"]) for p in PACKS} == {
-        "hi-IN": "aparna_hi_customer", "mr-IN": "ishita_mr_conversational", "gu-IN": "pooja_gu_customer",
-        "ta-IN": "gokul_ta_narration"}

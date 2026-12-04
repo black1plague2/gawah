@@ -25,34 +25,21 @@ def test_demo_points_at_operator():
     assert r.status_code == 200 and "/operator?tester=1" in r.text
 
 
-SITE_PAGES = {
-    "/": "Bolo Line: a voice logbook for frontline work",
-    "/how-it-works": "How Bolo Line works: one sentence, four fields, a clear yes",
-    "/use-cases": "Bolo Line use cases: one voice logbook, many registers",
-    "/owners": "Bolo Line for owners: see a bad batch in the same shift",
-    "/languages": "Bolo Line languages: Hindi and Hinglish ready; Marathi, Gujarati and Tamil in beta",
-    "/try": "Try Bolo Line: guided tour, operator screen, dashboard",
-    "/faq": "Bolo Line FAQ: accuracy, cost, privacy, offline",
-}
+def test_home_is_gawah_placeholder():
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "<title>Gawah</title>" in r.text and "<h1>Gawah</h1>" in r.text
 
 
-def test_site_pages_answer_with_their_titles():
-    for path, title in SITE_PAGES.items():
-        r = client.get(path)
-        assert r.status_code == 200, path
-        assert f"<title>{title}</title>" in r.text, path
+def test_removed_marketing_pages_return_not_found():
+    for path in ("/how-it-works", "/use-cases", "/owners", "/languages", "/try", "/faq"):
+        assert client.get(path).status_code == 404, path
 
 
-def test_every_internal_link_on_the_site_answers():
+def test_home_links_open_working_screens():
     import re
 
-    targets = set()
-    for path in SITE_PAGES:
-        html = client.get(path).text
-        for ref in re.findall(r'(?:href|src)="(/[^"#]*)', html):
-            if not ref.startswith("//"):
-                targets.add(ref)
-    assert len(targets) > 10, targets  # the pages link to the app, each other and their assets
-    for ref in sorted(targets):
-        status = client.get(ref, follow_redirects=False).status_code
-        assert status in (200, 307), (ref, status)
+    targets = re.findall(r'href="(/[^"#]*)', client.get("/").text)
+    assert targets == ["/operator", "/dashboard", "/audit"]
+    for ref in targets:
+        assert client.get(ref).status_code == 200, ref
