@@ -120,3 +120,5 @@
 - A bad Frame with the flag on is dropped with a non-fatal `invalid_frame` error instead of closing the socket. Full suite 1167 passed, 17 skipped.
 - FIX2: A late dial photo is never attached to the next record. witness.js drops an upload still in flight when the record is saved or discarded and says so; the server stamps each upload's receive time and rejects a WitnessAttach older than the session's last save or discard (invalid_witness).
 - The draft reset already cleared witness_id; it now also stamps last_closed_at. Tests added: browser-fake save and discard during upload, server stale/fresh attach after save and discard, reset clears witness.
+
+- 5 Dec, Claude (release 2): merged review, Ask Gawah, layout and dial guidance; all 8 Cloud Run staging checks passed; fixed operator phone overflow; rewrote README for judges. 1263 passed, 18 skipped.
