@@ -1,0 +1,35 @@
+"""Downtime and Pareto HTTP adapters."""
+from datetime import date
+
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+
+from .. import config
+from ..domain.contracts import Downtime, DowntimeIn
+from ..store import downtime, events
+
+router = APIRouter()
+
+
+@router.post("/api/downtime", response_model=Downtime, status_code=201)
+def add(data: DowntimeIn):
+    station = config.get_station(data.station_id)
+    if station is None or data.machine not in {m["name"] for m in station["machines"]}:
+        return JSONResponse(status_code=422, content={"error": "invalid_downtime", "message": "Unknown station or machine"})
+    if data.reason_code not in {reason["code"] for reason in station["downtime_reasons"]}:
+        return JSONResponse(status_code=422, content={"error": "invalid_downtime", "message": "Unknown reason"})
+    return downtime.add_downtime(data)
+
+
+@router.get("/api/downtime", response_model=list[Downtime])
+def list_records(date: date | None = None, station_id: str = config.STATION["id"]):
+    if config.get_station(station_id) is None:
+        return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
+    return downtime.list_downtime(station_id, date or events.today())
+
+
+@router.get("/api/pareto")
+def pareto(date: date | None = None, station_id: str = config.STATION["id"]):
+    if config.get_station(station_id) is None:
+        return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
+    return events.pareto(station_id, date or events.today())

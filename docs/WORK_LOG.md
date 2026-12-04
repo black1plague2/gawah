@@ -20,3 +20,10 @@
 - Expanded CSV evidence, removed dead query/config branches, supplied explicit savings defaults/assumptions, and corrected Compose gcloud mounting and configuration docs.
 - Baseline: 864 passed, 17 skipped; final: 869 passed, 17 skipped in 13.92s. Red/green regressions cover client forgery and transactional stamping; mocked Postgres checks cover initialization and observation hooks.
 - Real local HTTP flow and startup without ADC passed; pip check and diff whitespace check passed. Verified installed genai environment defaults and google.auth.default source; real Postgres, Docker, Gemini/ADC and live URL checks remain unverified.
+
+## 2026-12-04 — L3 store work
+
+- Implemented the shared observation seal, voice-text downtime parser, downtime and Pareto APIs, savings model and print-register seal display.
+- Mounted the L3 routers and updated two foundation seal assertions with explicit user authorization; Live-agent and photo integration remain cross-lane work.
+- Baseline: 869 passed, 17 skipped. Latest full run: 913 passed, 1 failed, 17 skipped; the CSV fixture still expects empty seal fields. Focused L3 tests: 45 passed.
+- Verified parser/store/API flow and tampering locally; real Postgres, photo-file verification, browser print rendering and live URL checks remain unverified.
