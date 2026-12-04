@@ -51,3 +51,6 @@
 - ~23:59 IST 4 Dec: Claude finished the staging gate: all 8 PASS, verdict GREEN. Fixed operator phone overflow (f2d1aeb on gawah/next). Codex FINAL lane: start at Part B.
 - ~00:10 IST 5 Dec: Claude merged next into integration (1858cbf), tagged gawah-release-2, exported deploy/src, deploy.ps1 now GAWAH_LIVE_VIDEO=1. Audit clean. Codex FINAL = docs only (Part B), base gawah-release-2.
 - ~02:30 IST 5 Dec: Claude tagged gawah-release-2.1 (README), created ops/ handoff, pushed everything to github.com/black1plague2/gawah (private). Next: see ops/HANDOFF_FOR_CLAUDE.md section 3.
+
+## Sat 5 Dec (new Claude session)
+- ~20:38 IST 5 Dec: New Claude (Opus) picked up. Pulled main (87b7ad5), suite 1263 passed 18 skipped. deploy/src matches tag gawah-release-2 exactly. Official still 1.1 before Garv's deploy (revision gawah-00004, no video key, seal ok 6, all pages 200). Savings from code defaults: bakery Rs 27,560 (A 14,040, C 8,320, D 5,200); moulding Rs 88,053 (A 46,800, B 24,960, C 11,093, D 5,200), not the ~87,000 in SUBMISSION_TEXT. Next: smoke check once Garv says release 2 is deployed; 4 read-only Sonnet agents mapping frontend, backend, doc claims, demo script. Blocked: deploy (Garv).
