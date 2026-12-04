@@ -18,8 +18,8 @@ const GAP = 16; // room between the sheet and the control it points at
 const STEPS = [
   { target: () => $("#mic"), title: "The operator's phone",
     text: 'On the floor, the operator holds this button and says the batch record in one sentence. In this tour a sample clip speaks for you. One row, marked "Sample", will be saved to the shared demo log.' },
-  { target: () => [...document.querySelectorAll("#samples .sample")].find(shown), until: "readback", title: "Play the sample",
-    text: 'Click "Normal batch". The clip says: "Batch chaudah, oven do, ek sau assi degree, teen reject."' },
+  { target: () => $("#samples-open"), until: "readback", title: "Play the sample",
+    text: 'Open "Try a sample", then click "Normal batch". The clip says: "Batch chaudah, oven do, ek sau assi degree, teen reject."' },
   { target: () => $("#values"), backOnIdle: true, title: "One sentence, four fields",
     text: 'Batch 14, Oven 2, 180 °C, 3 rejects. The app reads them back and asks "Sahi hai?" ("Is that right?"). Nothing is saved yet.' },
   { target: () => $("#yes"), until: "saved", backOnIdle: true, title: "Say yes",
