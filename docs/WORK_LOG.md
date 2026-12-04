@@ -28,3 +28,9 @@
 - Rescored cached transcripts offline: quiet script 22/22, Devanagari/Roman 18/22; noisy transcripts remain 11/12. Quiet r02/r15/r20/r22 pass in all forms; no cache files or Google clients used.
 - Local HTTP adapter follow-up/read-back/haan/save passed with temporary SQLite and mocked Live readiness; parser, pack-loader and CLDR source consistency verified. No contracts, routes, generated tables or Marathi pack changed.
 - Real Postgres, Gemini/ADC, browser audio and live URL remain unchecked; accepted measured एटी spelling and retained safe follow-ups for transcription errors. See HANDOFF for details.
+
+## 2026-12-04 — PARSERFIX revalidation
+
+- Found the completed lane implementation at `3c2a87f`; reviewed the parser, Hindi pack and public-interface regression tests against the brief. No code changes needed.
+- Fresh full suite: 941 passed, 17 skipped in 99.73s; cached bench reconfirmed quiet script 22/22 and both transcript scripts 18/22, including all requested records.
+- Local HTTP temperature question -> corrected 175 -> read-back -> haan -> save passed with temporary SQLite and mocked Live readiness. Updated lane status; external release checks remain open.

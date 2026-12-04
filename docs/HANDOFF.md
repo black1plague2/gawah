@@ -16,7 +16,7 @@ Live conversation, photo witness, downtime, sealing, savings and the new UI are 
 | L3 Store | Blocked by audited L0 | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
 | L4 UI | Blocked by integrated L1–L3 | `gawah/l4`, `../gawah-wt/l4` | Accessible operator, dashboard and printable register |
 | L5 Noise bench | Blocked by audited L0 | `gawah/l5`, `../gawah-wt/l5` | Repeatable SNR measurements and recording script |
-| PARSERFIX | Complete locally; awaiting lead review and live URL gate | `gawah/parserfix` from `gawah/l0` | Half-hundreds, transcript spellings, phonetic English numbers and safe unknown-temperature follow-up |
+| PARSERFIX | Complete locally; reverified 4 Dec; awaiting lead review and live URL gate | `gawah/parserfix` from `gawah/l0` | Half-hundreds, transcript spellings, phonetic English numbers and safe unknown-temperature follow-up |
 
 See [lane tickets](tickets/) for acceptance checks and coordination edges. L1, L2, L3 and L5 can build independently from the audited L0 head. The integrator resolves shared app mounting, operator hook-up and store insert edits; L4 begins on their integrated result. No lane may change frozen contracts or schema without asking the integrator.
 
@@ -43,6 +43,7 @@ L0 verification (4 Dec 2026):
 
 ## Coordination edges
 
+- PARSERFIX revalidation (4 Dec 2026): existing implementation commit `3c2a87f` required no code changes. Fresh full suite: **941 passed, 17 skipped in 99.73s**. Offline cached rescoring reconfirmed quiet script **22/22**, Devanagari/Roman **18/22**, noisy script **12/12** and noisy transcripts **11/12**; r02/r15/r20/r22 pass in all forms. Local TestClient follow-up -> corrected 175 -> read-back -> haan -> save returned 201 with temporary SQLite and mocked Live readiness. Release gates below remain open.
 - PARSERFIX (4 Dec 2026): baseline **869 passed, 17 skipped**; final **941 passed, 17 skipped in 10.19s**. Each reported defect was reproduced by failing public-parser tests before its fix. The worktree's ignored `.venv` junction reuses the main checkout's installed environment. `git diff --check` passed.
 - Cached early-bench rescoring used `run_voice.py`'s `parse_all` and `score_voice.py`'s `score` in memory with this worktree's parser. The entry point hard-codes the main checkout and creates a Google client even for cached runs, so it was not invoked; no cache/results file was changed and no Google client was created. Quiet script text improved **21/22 -> 22/22**, Devanagari **15/22 -> 18/22**, Roman **16/22 -> 18/22**; noisy script **12/12**, Devanagari/Roman **11/12** remain unchanged. Quiet r02/r15/r20/r22 pass in all three forms.
 - Verified the local HTTP adapters with TestClient: half-hundred out-of-limit flag, phonetic English read-back, unknown hundred tail -> temperature question -> corrected 175 -> haan -> saved 201. Temporary SQLite and mocked Live readiness; no credentials or network. Existing source (`parser`, pack loading, route adapters) and generated CLDR consistency tests were checked; no Gemini/ADK API or model changes required external verification.
