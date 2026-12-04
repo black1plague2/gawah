@@ -14,3 +14,6 @@
   .sheet .t tr { break-inside: avoid; }
   .verify, .signs { break-inside: avoid; }
 }
+
+.register-header { display: block; max-width: none; margin: 0 0 14px; }
+@media screen and (max-width: 840px) { .register-header { margin-inline: 0; } }

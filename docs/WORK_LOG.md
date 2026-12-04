@@ -76,3 +76,10 @@
 - Made rejected photo IDs nonfatal and retained the latest ID for new connections until save, discard or rejection; polished warning color and mobile samples.
 - Full suite: 1117 passed, 17 skipped before; 1136 passed, 17 skipped in 30.94s after. Changed JS syntax checks and 27 focused browser-fake checks passed.
 - Socket drops fall back to browser mode and clear the draft; the held photo is reattached when Live is reselected. Gemini, real browser/audio and 375 px checks remain unverified.
+
+
+## 2026-12-04 - LAYOUT
+
+- Reordered the operator, dashboard and demo; moved secondary controls into disclosures and dialogs and aligned register navigation.
+- Baseline: 1138 passed, 17 skipped. Latest full run: 1 failed, 1137 passed, 17 skipped; isolated Live witness tests: 9 passed.
+- Browser host unavailable: viewport captures, scrolling, focus, keyboard and live user flows remain unverified. Records are limited to the newest 200 by the existing API.

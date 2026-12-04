@@ -7,23 +7,51 @@ const photo = row => {
   if (!row.photo_url || !row.photo_url.startsWith("/" ) || row.photo_url.startsWith("//")) return null;
   const img = node("img", null, "photo"); img.src = row.photo_url; img.alt = `Dial photo for batch ${row.batch_no}`; return img;
 };
+const embedded = new URLSearchParams(location.search).get("embed") === "1";
+if (embedded) document.body.classList.add("embed");
+let showAll = false;
+let currentRows = [];
+function openDialog(id, trigger) {
+  const dialog = $(id); dialog._trigger = trigger; dialog.showModal();
+}
+for (const trigger of document.querySelectorAll("[data-open]")) trigger.addEventListener("click", () => openDialog(trigger.dataset.open, trigger));
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => dialog._trigger?.focus());
+}
+function showPhoto(row, trigger) {
+  const detail = $("photo-detail"); detail.replaceChildren();
+  const img = photo(row); if (img) detail.append(img);
+  detail.append(node("p", `Dial ${row.witness_reading ?? "\u2014"} \u00b0C; worker said ${row.temperature_c} \u00b0C`));
+  openDialog("photo-dialog", trigger);
+}
+function showRecord(row, trigger) {
+  const detail = $("record-detail"); detail.replaceChildren();
+  const img = photo(row); if (img) detail.append(img);
+  for (const text of [`Batch ${row.batch_no} \u00b7 ${row.machine}`, `Heard: ${row.transcript || "No transcript"}`, `Source: ${row.source}`, `Temperature: ${row.temperature_c} \u00b0C`, `Rejects: ${row.rejects}`, `Dial: ${row.witness_status || "none"}`, `Flags: ${[row.temp_out_of_limit && "Temperature out of limit", row.rejects_over_limit && "Rejects above limit", row.needs_review && "Needs review"].filter(Boolean).join(", ") || "None"}`, `Seal: ${row.seal_hash || "Unsealed"}`]) detail.append(node("p", text));
+  if (row.audio_url && row.audio_url.startsWith("/") && !row.audio_url.startsWith("//")) { const audio = node("audio"); audio.controls = true; audio.preload = "none"; audio.src = row.audio_url; detail.append(audio); }
+  openDialog("record-dialog", trigger);
+}
 function renderRows(rows) {
+  currentRows = rows;
   const body = $("log-body"); body.replaceChildren();
-  for (const row of rows) {
+  const visible = rows.slice(0, embedded ? 5 : showAll ? rows.length : 10);
+  for (const row of visible) {
     const tr = node("tr");
     const add = (label, content, cls) => { const td = node("td", null, cls); td.dataset.l = label; td.append(content instanceof Node ? content : document.createTextNode(String(content))); tr.append(td); };
     add("Time", new Date(row.created_at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"}), "tm");
     add("Station", row.station_name); add("Machine", row.machine, "n");
-    const details = node("details"); const summary = node("summary", String(row.batch_no)); details.append(summary, node("p", `Heard: ${row.transcript || "No transcript"}`), node("p", `Source: ${row.source}`));
-    if (row.audio_url && row.audio_url.startsWith("/") && !row.audio_url.startsWith("//")) { const audio = node("audio"); audio.controls = true; audio.preload = "none"; audio.src = row.audio_url; details.append(audio); }
-    add("Batch", details); add("Temp", `${row.temp_out_of_limit ? "▲ " : ""}${row.temperature_c} °C`, `n temp${row.temp_out_of_limit ? " is-limit" : ""}`); add("Rejects", row.rejects, "n"); add("Dial", photo(row) || "—");
-    const status = node("div"); if (row.temp_out_of_limit) status.append(node("span", "▲ Temp out of limit", "chip chip--danger")); if (row.rejects_over_limit) status.append(node("span", "▲ Rejects high", "chip chip--danger")); if (row.needs_review) status.append(node("span", "Needs review", "chip chip--warn")); if (!status.childNodes.length) status.append(node("span", row.seal_hash ? "Sealed" : "Unsealed", row.seal_hash ? "chip chip--seal" : "chip")); add("Status", status); add("Seal", shortHash(row.seal_hash), "hash"); body.append(tr);
+    const button = node("button", String(row.batch_no), "record-button"); button.type = "button"; button.setAttribute("aria-label", `View record for batch ${row.batch_no}`); button.addEventListener("click", () => showRecord(row, button));
+    add("Batch", button); add("Temp", `${row.temp_out_of_limit ? "\u25b2 " : ""}${row.temperature_c} \u00b0C`, `n temp${row.temp_out_of_limit ? " is-limit" : ""}`); add("Rejects", row.rejects, "n"); add("Dial", photo(row) || "\u2014");
+    const status = node("div"); if (row.temp_out_of_limit) status.append(node("span", "\u25b2 Temp out of limit", "chip chip--danger")); if (row.rejects_over_limit) status.append(node("span", "\u25b2 Rejects high", "chip chip--danger")); if (row.needs_review) status.append(node("span", "Needs review", "chip chip--warn")); if (!status.childNodes.length) status.append(node("span", row.seal_hash ? "Sealed" : "Unsealed", row.seal_hash ? "chip chip--seal" : "chip")); add("Status", status); add("Seal", shortHash(row.seal_hash), "hash"); body.append(tr);
   }
-  $("log-state").textContent = rows.length ? `Showing latest ${rows.length} records` : "No batches logged yet";
-  const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review);
+  $("log-state").textContent = rows.length ? `Showing ${visible.length} of ${rows.length} latest records` : "No batches logged yet";
+  $("show-all").hidden = embedded || rows.length <= 10; $("show-all").textContent = showAll ? "Show latest 10 records" : "Show latest 200 records";
+  const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review); $("count-review").textContent = pending.length;
   if (!pending.length) review.append(node("p", "No records need review in the latest 200 records.", "muted"));
-  for (const row of pending) { const item = node("div", null, "rq"); const img = photo(row); if (img) item.append(img); else item.classList.add("no-photo"); const info = node("div"); info.append(node("b", `Batch ${row.batch_no} · ${row.machine}`, "num"), node("p", row.witness_status === "mismatch" ? `Dial ${row.witness_reading ?? "—"} °C; worker said ${row.temperature_c} °C` : "Dial unreadable", "why")); item.append(info); review.append(item); }
+  for (const row of (embedded ? pending.slice(0, 2) : pending)) { const item = node("div", null, "rq"); const img = photo(row); if (img) { const button = node("button", null, "photo-button"); button.type = "button"; button.setAttribute("aria-label", `View photo for batch ${row.batch_no}`); button.append(img); button.addEventListener("click", () => showPhoto(row, button)); item.append(button); } else item.classList.add("no-photo"); const info = node("div"); info.append(node("b", `Batch ${row.batch_no} \u00b7 ${row.machine}`, "num"), node("p", row.witness_status === "mismatch" ? `Dial ${row.witness_reading ?? "\u2014"} \u00b0C; worker said ${row.temperature_c} \u00b0C` : "Dial unreadable", "why")); item.append(info); review.append(item); }
 }
+$("show-all").addEventListener("click", () => { showAll = !showAll; renderRows(currentRows); $("show-all").focus(); });
 function renderStats(s) {
   const shift = s.shift; $("count-all").textContent = shift.batches; $("shift-batches").textContent = shift.batches;
   $("count-temp").textContent = shift.out_of_limit.filter(x => x.field === "temperature_c").length;

@@ -176,13 +176,19 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const elements = new Map();
 class Element {
-  constructor(tag = 'div') { this.tagName = tag; this.hidden = false; this.disabled = false; this.dataset = {}; this.children = []; this.handlers = {}; this.classList = {toggle(){}}; }
+  constructor(tag = 'div') { this.tagName = tag; this.hidden = false; this.disabled = false; this.dataset = {}; this.children = []; this.handlers = {}; this.classList = {toggle(){}, add(){}}; this.open = false; }
   set id(value) { this._id = value; elements.set(value, this); } get id() { return this._id; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   addEventListener(name, handler) { this.handlers[name] = handler; }
   setAttribute() {} remove() {} scrollIntoView() {} focus() {}
-  querySelector() { return null; } querySelectorAll() { return []; }
+  querySelector(selector) {
+    if (selector === '.dialog-close') return this.closeButton ??= new Element('button');
+    return null;
+  }
+  querySelectorAll() { return []; }
+  showModal() { this.open = true; }
+  close() { if (this.open) { this.open = false; this.handlers.close?.(); } }
   click() { this.handlers.click?.({preventDefault(){}}); }
 }
 const get = (id) => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };

@@ -161,6 +161,7 @@ function setEngine(value) {
       $("error").textContent = message;
       $("error").hidden = false;
       $("tester").open = true;
+      if (!$("samples-dialog").open) $("samples-dialog").showModal();
     },
   }) : null;
   $("live-reply").hidden = true;
@@ -201,7 +202,7 @@ function buildSamples(samples) {
     b.dataset.when = s.when;
     b.dataset.lang = s.lang ?? "hi"; // the samples outside a language pack are the Hindi ones
     b.append(el("span", null, s.label), el("span", "note", s.audio_url ? "Sample clip (computer voice)" : "Sample sentence, no recording"));
-    b.addEventListener("click", () => runSample(s));
+    b.addEventListener("click", () => { $("samples-dialog").close(); runSample(s); });
     $("samples").append(b);
     sampleButtons.push(b);
     sketchBox(b, { shadow: false });
@@ -242,7 +243,7 @@ function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
   $("mic-label").textContent = st.micOk ? lang.labels.mic : lang.labels.mic_unavailable;
   $("mic-note").textContent = st.micOk ? "hold and speak" : "Use a sample or type below";
   sketchCircle($("mic-disc"), { fill: st.micOk ? "yellow" : "marker-1" });
-  if (!st.micOk) $("tester").open = true;
+
 }
 
 // Everything on the screen that is written in the selected language.
@@ -258,7 +259,8 @@ function renderLang() {
   $("saved-text").textContent = prompts.saved.roman;
   $("voice-note").textContent = `${lang.name_en} voice not available on this device`;
   $("voice-note").hidden = true;
-  $("tester-summary").textContent = `No ${lang.name_en}? No mic? Try a sample`;
+  $("tester-summary").textContent = `Samples in ${lang.name_en}`;
+  $("language-open").textContent = lang.name;
 }
 
 function setLang(code) {
@@ -530,7 +532,7 @@ function showMisheard(reply) {
 // The words are in another script than the selected language's, so nothing was read. The language
 // buttons come into view; a question that is open stays open.
 function wrongLanguage(res) {
-  $("langs").scrollIntoView({ block: "nearest" });
+  if (!$("language-dialog").open) $("language-dialog").showModal();
   if (st.mode === "idle") return showMisheard(res.say);
   strikeWords();
   showReply(res.say.roman, true);
@@ -817,7 +819,18 @@ async function init() {
   sketchBox($("send"), { shadow: false });
   sketchBox($("yes"), { fill: "yellow" });
   sketchBox($("no"));
-  $("tester").open = matchMedia("(min-width: 900px)").matches || params.has("tester");
+  $("tester").open = true;
+  if (params.has("embed")) document.body.classList.add("embed");
+  for (const [buttonId, dialogId] of [["language-open", "language-dialog"], ["settings-open", "settings-dialog"], ["samples-open", "samples-dialog"]]) {
+    const button = $(buttonId), dialog = $(dialogId);
+    button.addEventListener("click", () => dialog.showModal());
+    dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => button.focus());
+  }
+  $("langs").addEventListener("click", (event) => {
+    if (event.target.closest("button")) $("language-dialog").close();
+  });
+  if (params.has("tester")) $("samples-dialog").showModal();
   renderLang();
   renderMic();
   wireMic();
