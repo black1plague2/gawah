@@ -67,3 +67,7 @@ _Avoid_: Unclassified free text
 **Savings line**:
 One estimate of monthly savings: A scrap avoided, B downtime recovered, C logging time, or D supervisor compiling time; every estimate has explicit inputs.
 _Avoid_: Guaranteed saving, measured financial return
+
+**Owner Analyst**:
+A read-only text agent that answers the owner's questions only from saved records through fixed read tools, quoting each figure with its date range; it can never create, change or seal anything.
+_Avoid_: Chatbot, advisor, root-cause finder

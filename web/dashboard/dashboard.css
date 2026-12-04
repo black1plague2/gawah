@@ -147,3 +147,6 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
   #log .t--stack td:nth-child(8) .chip { font-size: var(--t-xs); padding-inline: var(--s-2); max-width: 100%; }
   #log .t--stack td:nth-child(7) { align-self: center; }
 }
+
+/* Ask Gawah is for the owner page; the demo embed stays compact. */
+.embed .analyst { display: none; }

@@ -89,3 +89,21 @@
 - Added review POST/list routes, nullable summaries, dashboard decisions and sealed review register; savings unchanged.
 - Baseline: 1138 passed, 17 skipped. Final: 1166 passed, 18 skipped in 39.42s; JS syntax and diff checks pass.
 - Local HTTP and simulated DOM flows pass. Postgres, rendered/mobile/print and live URL checks remain unverified; browser host unavailable.
+## 2026-12-04 - ANALYST Owner Analyst
+
+- Added `POST /api/analyst` (ADK LlmAgent on gemini-3.8-flash, Vertex global, ADC), five read-only tools, a prompt, a 20 s timeout with a one-at-a-time lock, and the "Ask Gawah" dashboard panel with three example questions.
+- Answers fail closed with 503 unless every number and date range comes from this request's tool figures; markdown-fenced JSON from the model is now accepted.
+- Real Vertex check on a seeded temporary store: reject totals and periods matched the data; one Hindi and one "why" question needed no invented numbers. A single call occasionally fails validation and returns 503.
+- Full suite: 1183 passed, 17 skipped before; 1184 passed, 17 skipped after. `node --check` passes on analyst.js.
+
+## 2026-12-04 - ANALYST explains changes and retries once
+
+- Added the read-only `compare_periods` tool and prompt rules so "why did scrap go up" compares today with yesterday and names contributors from tool figures only.
+- Validation failures are logged by reason and retried once with the reason told to the model; root cause of most 503s was `max_output_tokens=1200` truncating the JSON (thinking tokens count), now 4096 with thinking level LOW. Numbers compare sign-insensitively; change figures need both date ranges.
+- Timeout raised from 20 s to 40 s: live "why" answers took 11-20 s and sometimes longer. Full suite 1191 passed, 17 skipped.
+
+## 2026-12-04 - ANALYST one-turn answers
+
+- Added `analyst_tools.snapshot`: today/yesterday and this/last week by machine for rejects, out-of-limit and downtime, plus today's review flags and downtime reasons. It is read once per request and sent with the question as compact figure lines (date ranges listed once); validation and the one retry are unchanged.
+- The prompt answers from the snapshot first and calls a tool only for uncovered questions. The panel aborts at 45 s so it never hangs.
+- Real run (8 calls, 4 questions twice): 8/8 answered in 5, 5, 5, 6, 6, 10, 12 and 17 s (median 6 s). Full suite 1194 passed, 17 skipped.

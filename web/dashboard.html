@@ -9,6 +9,21 @@
 <div class="card kpi"><span>Batches today</span><b id="count-all">—</b></div><div class="card kpi"><span>Temperature out of limit</span><b id="count-temp" class="is-limit">—</b></div><div class="card kpi"><span>Rejects above limit</span><b id="count-rejects">—</b></div><a class="card kpi review-link" href="#review-section"><span>Needs review</span><b id="count-review">—</b></a>
 </section>
 <section class="today-section"><h2><span lang="hi">आज</span><span class="meta">Today</span></h2><div class="charts"><div class="card"><h3>Rejects by machine</h3><div id="pareto-rejects"></div></div><div class="card"><h3>Downtime by reason</h3><div id="pareto-downtime"></div></div></div></section>
+<section class="card analyst" id="analyst" aria-labelledby="analyst-title">
+<h2 id="analyst-title"><span lang="hi">गवाह से पूछें</span><span class="meta">Ask Gawah</span></h2>
+<p class="muted" id="analyst-help">Ask about rejects, downtime or records needing review. Answers use saved records; savings are estimates.</p>
+<form class="inputs" id="analyst-form" aria-busy="false">
+<label for="analyst-question">Your question · Hindi or English<input id="analyst-question" name="question" type="text" maxlength="300" required dir="auto" aria-describedby="analyst-help" placeholder="Why did scrap go up today?"></label>
+<div><button class="btn btn--primary btn--quiet" id="analyst-submit" type="submit">Ask Gawah</button></div>
+</form>
+<div class="band-row" role="group" aria-label="Example questions">
+<button class="btn btn--quiet" type="button" data-analyst-example>Why did scrap go up today?</button>
+<button class="btn btn--quiet" type="button" data-analyst-example>Which machine lost the most time this week?</button>
+<button class="btn btn--quiet" type="button" data-analyst-example>Which records need review today?</button>
+</div>
+<p class="muted" id="analyst-status" role="status" aria-live="polite">Up to 300 characters. Gawah only reads your records.</p>
+<div id="analyst-result" hidden><p id="analyst-answer" dir="auto"></p><div id="analyst-figures-section" hidden><h3>Figures used</h3><ul id="analyst-figures"></ul></div></div>
+</section>
 <section class="card" id="review-section" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">A review clears the flag and seals the decision. The original record stays unchanged.</p></section>
 <section class="card" id="log" aria-labelledby="log-h"><h2 id="log-h"><span lang="hi">रिकॉर्ड</span><span class="meta">Records</span></h2><p id="log-state" role="status">Reading the log…</p><table class="t t--stack"><thead><tr><th>Time</th><th>Station</th><th>Machine</th><th>Batch</th><th>Temp</th><th>Rejects</th><th>Dial</th><th>Status</th><th>Seal</th></tr></thead><tbody id="log-body"></tbody></table><button id="show-all" class="btn btn--quiet" type="button" hidden>Show latest 200 records</button></section>
 <details class="shift-detail"><summary>Shift details</summary><div id="shift"><span id="shift-batches" hidden></span><p id="shift-last">Loading shift…</p><p id="first-try">—</p><p class="muted" id="first-try-by"></p><ul id="shift-out" hidden></ul><ul id="shift-rejects" hidden></ul></div></details>
@@ -16,4 +31,4 @@
 <dialog id="assumptions-dialog" aria-labelledby="assumptions-title"><div class="dialog-head"><h2 id="assumptions-title">Edit assumptions</h2><button type="button" data-close aria-label="Close">×</button></div><form class="inputs" id="sv-inputs"><label>Monthly output value (₹)<input name="output_value_inr" type="number" min="0" step="any" required></label><label>Contribution per downtime hour (₹)<input name="contribution_per_hour_inr" type="number" min="0" step="any" required></label><label>Labour rate per hour (₹)<input name="labour_rate_inr" type="number" min="0" step="any" required></label><button type="submit">Update estimate</button></form></dialog>
 <dialog id="record-dialog" aria-labelledby="record-title"><div class="dialog-head"><h2 id="record-title">Record</h2><button type="button" data-close aria-label="Close">×</button></div><div id="record-detail"></div></dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Dial photo</h2><button type="button" data-close aria-label="Close">×</button></div><div id="photo-detail"></div></dialog>
-<script type="module" src="/dashboard/dashboard.js"></script></body></html>
+<script type="module" src="/dashboard/dashboard.js"></script><script type="module" src="/dashboard/analyst.js"></script></body></html>
