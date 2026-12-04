@@ -1,63 +1,125 @@
-# Gawah
+# Gawah — बोलो। दिखाओ। गवाह है।
 
-Gawah is a voice production logbook for small factories. A worker speaks Hindi or Hinglish, checks the read-back, and confirms the record. Owners see saved batches, rejects and values outside the station limits.
+**Bolo. Dikhao. Gawah hai.** (Say it. Show it. It's witnessed.)
 
-This foundation supports typed records, sample sentences and browser speech. Gemini Live, dial-photo witness checks, downtime, seals and savings are defined for the next lanes; they are not active yet.
+Gawah is a Hindi voice production logbook for small factory lines.
+- A worker speaks the batch record and confirms the read-back with "haan".
+- A photo of the dial is checked separately.
+- Every saved row is sealed in a hash chain, so later edits show.
+
+**Live:** https://gawah-508139759160.asia-south1.run.app (start at `/demo`)
+
+![Operator and dashboard side by side](docs/img/ui/demo-1440.png)
+
+## The problem
+
+Most small factories in India record production on paper.
+- Operators write the temperature, batch and rejects late, often at the end of the shift.
+- Supervisors copy the numbers up by hand.
+- Owners cannot tell which numbers to trust.
+
+Factory software is English-first and priced for large plants. Gawah lets the worker speak the record in their own language, at the machine, and makes each record hard to fake.
+
+## What the worker does (`/operator`)
+
+1. Hold the mic and say: *"Batch chaudah, oven do, ek sau assi degree, teen reject."*
+2. Gemini Live reads it back in Hindi: *"बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?"*
+3. Tap **Haan** or say "haan" to save, or "nahi" to change it.
+   - Only a Haan tap or a plain yes/no answer can confirm. The model cannot save on its own.
+4. Optionally take a **Dial photo**. Gemini vision reads the gauge without being told the spoken number.
+   - If the two differ by more than 5 °C, or the dial is unreadable, the record is saved marked **Needs review**.
+5. **Show dial** (optional camera view): Live sees the gauge and only helps frame it ("move closer", "the dial is covered").
+   - It never says a number. The decisive check is always the separate still photo.
+6. **Machine band** logs downtime by voice, with a reason.
+
+## What the owner sees (`/dashboard`, `/audit`)
+
+- **Headline tiles:** estimated monthly savings, batches today, out-of-limit temperatures, rejects above the limit and records needing review.
+- **Charts:** rejects by machine and downtime by reason.
+- **Needs review:** a supervisor sees the photo, the dial reading and the spoken value. They accept the dial value, accept the spoken value, or reject the record. The decision is sealed in its own entry, and the original record never changes.
+- **Ask Gawah:** plain-language questions such as "Which records need review today?" or "Why were rejects higher today than yesterday?".
+  - The answer is built from fixed database queries, so every number comes from the records, not from the model.
+- **Register** (`/audit`): a printable sealed register. **Chain intact** verifies every row, downtime entry and review. If a row is edited behind the app, verification names the first broken entry.
+- **Savings card:** scrap avoided, downtime recovered, logging time and compiling time, all from inputs the owner can edit.
+
+## How Gemini is used
+
+| Part | Model and API | What it does |
+|---|---|---|
+| Voice logging | `gemini-3.8-live` native audio via **ADK** `Runner.run_live` on Vertex AI (us-central1) | Hindi or Hinglish speech in and out, push-to-talk turns, and tool calls: `propose_record`, `confirm`, `save_record`, `log_downtime`. Server-side session state refuses any save the worker has not confirmed. |
+| Dial witness | `gemini-3.8-flash` vision with structured JSON output | Reads the dial (reading, unit, legible) **without** the spoken number, so it can't be swayed by it. The server compares the two values and seals the photo's SHA-256 with the row. |
+| Dial guidance | Live video frames (1 per second, 768 px) | Helps the worker point the camera. Guidance only. |
+| Ask Gawah | `gemini-3.8-flash` through an ADK agent with read-only query tools | Answers owner questions; the answer is rejected unless its figures match the tool results. |
+
+No API keys are used anywhere. The server reaches Vertex AI with Application Default Credentials; on Cloud Run, that is the service account.
+
+## Architecture
+
+```
+Worker phone (mic, dial photo, camera)
+   │  PCM16 audio + JSON over WebSocket /ws/live      photo → POST /api/witness
+   ▼
+FastAPI on Cloud Run ──run_live──► ADK agent ◄──► Gemini Live (Vertex AI)
+   │                                   │ tools: propose → confirm guard → save
+   │                                   ▼
+   │                       Rule parser (station limits, read-back text)
+   ▼
+Store: SQLite or Postgres, one SHA-256 chain over rows, downtime and reviews
+   ▼
+Owner dashboard · Register · Ask Gawah · Seal verify
+```
+
+`server/domain` holds the pure contracts, parser and station data. `server/store` holds storage and the seal. `server/agents` holds Live, the witness and the analyst. `server/api` holds thin routes. `web/` is plain HTML, CSS and ES modules.
+
+## Measured
+
+- **Noise bench:** one speaker, 12 scripted lines per cell (full table in [docs/measurements.md](docs/measurements.md)).
+  - Live gets every field right on 10/12 clean lines, and 11/12 beside a running mixer grinder.
+  - With synthetic noise mixed in, it scores 71% at 20 dB and 10 dB, and collapses near 0 dB.
+  - Median Live transcription latency is about 0.48 s.
+- **End-to-end on Cloud Run:** the spoken read-back starts about 2.4 s after the worker stops talking.
+  - The dial check takes 9–55 s, so start it while speaking.
+  - Ask Gawah answers in about 3–14 s.
+- **Tests:** 1263 passing, offline, with Gemini and ADK mocked.
+
+Not yet proven: other speakers and accents, a real factory floor, and the savings figures, which are modelled, not measured. A two-week pilot is the next step.
 
 ## Run locally
 
-Use Python 3.12. In PowerShell:
+Use Python 3.12 and a Google Cloud project with Vertex AI.
 
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
+gcloud auth application-default login
+$env:GOOGLE_GENAI_USE_VERTEXAI = "TRUE"
+$env:GOOGLE_CLOUD_PROJECT = "<your-project>"
+$env:GOOGLE_CLOUD_LOCATION = "global"
+$env:GAWAH_LIVE_LOCATION = "us-central1"
+$env:GAWAH_LIVE_MODEL = "gemini-3.8-live"
+$env:GAWAH_VISION_MODEL = "gemini-3.8-flash"
+$env:GAWAH_LIVE_VIDEO = "1"   # optional: the Show dial camera guidance
 .venv\Scripts\python -m uvicorn server.main:app --reload
 ```
 
-Open [operator](http://localhost:8000/operator), [dashboard](http://localhost:8000/dashboard) or [register](http://localhost:8000/audit). Type a batch sentence, check its read-back, then confirm. Browser speech depends on the browser and installed voices. Hindi and Hinglish are ready; Marathi, Gujarati and Tamil remain beta.
+Open http://localhost:8000/demo. Without credentials, the app still runs with browser speech and typed input. `.env.example` lists every setting; the app never loads env files itself.
 
-## Google configuration
+**Docker:** `docker compose up --build`. It mounts your gcloud directory read-only; on Windows, set `GAWAH_GCLOUD_DIR` to `%APPDATA%\gcloud`.
 
-Google access uses Vertex AI and Application Default Credentials (ADC). Locally run `gcloud auth application-default login`, then set these process environment variables. Cloud Run uses its service account.
-
-| Variable | Value / purpose |
-|---|---|
-| `GOOGLE_GENAI_USE_VERTEXAI` | `TRUE` |
-| `GOOGLE_CLOUD_PROJECT` | `project-87422f42-5bfb-4827-875` |
-| `GOOGLE_CLOUD_LOCATION` | `global` by default; must support the selected models |
-| `GAWAH_GEMINI_LOCATION` | Overrides `GOOGLE_CLOUD_LOCATION` before the cached startup ADC check |
-| `GAWAH_LIVE_MODEL` | `gemini-3.8-live` |
-| `GAWAH_VISION_MODEL` | `gemini-3.8-flash` |
-| `DATA_DIR` | Optional; defaults to `./.data` |
-| `DATABASE_URL` | Optional Postgres connection; otherwise SQLite |
-
-No API key is used. `/api/config` reports Live configured only when the Vertex variables are set and ADC loads successfully. Readiness is cached once per process; restart after changing configuration. This does not prove model access or enable the later Live route. Keep local environment and credential files private.
-
-SQLite keeps the existing `bolo.db` filename and default data directory. Existing databases receive additive columns and an empty downtime table; records are preserved. Legacy source and engine values in stored history are retained as compatibility values, while new requests use the Gawah vocabulary.
-
-## Docker
-
-Runtime dependencies are in `requirements.txt`; test dependencies are in `requirements-dev.txt`.
-
-```powershell
-docker compose up --build
-```
-
-Compose uses service `gawah` and volume `gawah-data`. It mounts the gcloud directory read-only at `/root/.config/gcloud`. The default host directory is `$HOME/.config/gcloud` on Linux/macOS. On Windows set `GAWAH_GCLOUD_DIR` to `%APPDATA%\gcloud`, for example:
-
-```powershell
-$env:GAWAH_GCLOUD_DIR = "$env:APPDATA\gcloud"
-```
-
-The directory mount allows startup without ADC; typed records and browser speech remain available. Run `gcloud auth application-default login` to enable Google access, then restart the app. The app does not load environment files itself. If an older Docker deployment has data, attach its existing volume explicitly before starting the renamed service; the new volume name otherwise creates a fresh database.
-
-## Verify and continue
+## Tests
 
 ```powershell
 .venv\Scripts\python -m pytest -q
-.venv\Scripts\python -m pip check
 ```
 
-Tests run offline with mocked Google calls and temporary databases. Postgres integration tests require `GAWAH_TEST_PG_URL` pointing to a throwaway database; they drop test tables. Live deployment and real model checks are separate release work.
+The tests need no network or credentials. The Postgres tests run only when `GAWAH_TEST_PG_URL` points to a throwaway database.
 
-Read the [plan](docs/GAWAH_PLAN.md), [handoff](docs/HANDOFF.md), [glossary](docs/GLOSSARY.md), [decisions](docs/adr/) and [lane tickets](docs/tickets/). Contracts and schema are frozen for parallel lanes. Previously named Bolo Line, this project replaces the earlier prototype described in historical research.
+## Limits
+
+- Gemini Live is used from `us-central1` only.
+- The demo service keeps data in temporary storage, so records reset when it scales to zero.
+- Hindi and Hinglish are ready; Marathi, Gujarati and Tamil are beta.
+
+## More
+
+[Plan](docs/GAWAH_PLAN.md) · [Decisions](docs/adr/) · [Glossary](docs/GLOSSARY.md) · [Handoff](docs/HANDOFF.md) · [Design](docs/design.md) · [Measurements](docs/measurements.md)
