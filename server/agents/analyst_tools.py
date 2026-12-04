@@ -40,7 +40,8 @@ def _scope(period, station_id):
         raise ValueError("Unknown station")
     first, last = period_bounds(period)
     start, end = day_bounds(first, last)
-    where = "created_at >= ? AND created_at < ? AND source <> 'seed'"
+    # Count the same records the dashboard shows, sample records included.
+    where = "created_at >= ? AND created_at < ?"
     params = (start, end)
     if station_id is not None:
         where += " AND station_id = ?"
@@ -50,7 +51,7 @@ def _scope(period, station_id):
 
 def _result(first, last, station_id, figures, **metadata):
     period = f"{first.isoformat()} to {last.isoformat()} (IST)"
-    return {"period": period, "station_id": station_id, "excluded_seed_records": True,
+    return {"period": period, "station_id": station_id, 
             "figures": [{**f, "period": period} for f in figures[:MAX_ITEMS]],
             "truncated": len(figures) > MAX_ITEMS, **metadata}
 
@@ -90,12 +91,18 @@ def temperature_out_of_limit(period: str | dict, station_id: str | None = None) 
 def review_flags(period: str | dict, station_id: str | None = None) -> dict:
     """Counts of overlapping review/limit flags; flagged_records counts records once."""
     first, last, where, params = _scope(period, station_id)
-    rows = query("SELECT needs_review, temp_out_of_limit, rejects_over_limit FROM rows WHERE " + where, params)
-    labels = {"needs_review": "Needs review records", "temp_out_of_limit": "Out-of-limit temperature records",
-              "rejects_over_limit": "Rejects over limit records"}
-    return _result(first, last, station_id,
-                   [{"label": label, "value": sum(bool(r[key]) for r in rows)} for key, label in labels.items()],
-                   flagged_records=sum(any(r.values()) for r in rows), records=len(rows))
+    # A sealed supervisor review clears a needs-review flag without changing the record.
+    rows = query("SELECT needs_review, temp_out_of_limit, rejects_over_limit, "
+                 "EXISTS (SELECT 1 FROM reviews WHERE reviews.row_id = rows.id) AS reviewed FROM rows WHERE "
+                 + where, params)
+    pending = sum(bool(r["needs_review"]) and not r["reviewed"] for r in rows)
+    figures = [{"label": "Needs review records", "value": pending},
+               {"label": "Reviewed records", "value": sum(bool(r["reviewed"]) for r in rows)},
+               {"label": "Out-of-limit temperature records", "value": sum(bool(r["temp_out_of_limit"]) for r in rows)},
+               {"label": "Rejects over limit records", "value": sum(bool(r["rejects_over_limit"]) for r in rows)}]
+    flagged = sum(bool(r["temp_out_of_limit"] or r["rejects_over_limit"] or (r["needs_review"] and not r["reviewed"]))
+                  for r in rows)
+    return _result(first, last, station_id, figures, flagged_records=flagged, records=len(rows))
 
 
 def downtime_by(period: str | dict, group_by: str, station_id: str | None = None) -> dict:
@@ -179,7 +186,7 @@ def compare_periods(metric: str, period_a: str | dict, period_b: str | dict, gro
                      "value": a.get(key, 0) - b.get(key, 0), "period": both},
                     {"label": f"{key} {metric}", "value": a.get(key, 0), "period": label_a},
                     {"label": f"{key} {metric}", "value": b.get(key, 0), "period": label_b}]
-    return {"period": both, "station_id": station_id, "metric": metric, "excluded_seed_records": True,
+    return {"period": both, "station_id": station_id, "metric": metric, 
             "figures": figures[:MAX_ITEMS], "truncated": len(keys) > max_groups}
 
 

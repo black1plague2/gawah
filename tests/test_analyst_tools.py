@@ -27,6 +27,11 @@ def observations(tmp_path, monkeypatch):
     record("2026-12-04T06:00:00Z", machine="Oven 2", rejects=7, temp=230, review=True)
     record("2026-12-04T06:00:00Z", station="moulding-line", machine="Machine 1", rejects=5, temp=220)
     record("2026-12-04T18:30:00Z", rejects=200)  # Tomorrow.
+    # The store adds sample records on first use; each test adds any it needs itself.
+    # Remove them and re-chain, so the samples do not leave a gap in the seal.
+    from contextlib import closing
+    with closing(db._connect()) as conn, conn:
+        conn.execute("DELETE FROM rows WHERE source = 'seed'")
     clock[0] = datetime(2026, 12, 4, 6, tzinfo=timezone.utc)
     return record, clock
 
@@ -38,7 +43,6 @@ def test_reject_groups_use_ist_bounds_and_station_scope(observations):
     assert [(x["label"], x["value"]) for x in result["figures"]] == [("Oven 2 rejects", 7), ("Oven 1 rejects", 3)]
     assert result["period"] == "2026-12-04 to 2026-12-04 (IST)"
     assert result["total"] == 10
-    assert result["excluded_seed_records"] is True
     assert rejects_by("today", "day", "oven-line")["figures"][0]["value"] == 10
     stations = rejects_by("today", "station")
     assert [(x["label"], x["value"]) for x in stations["figures"]] == [("oven-line rejects", 10), ("moulding-line rejects", 5)]
@@ -72,7 +76,8 @@ def test_temperature_and_review_counts_include_overlapping_flags(observations):
     assert [(f["label"], f["value"]) for f in temp["figures"]] == [("Oven 2 out-of-limit temperature records", 1)]
     review = review_flags("today", "oven-line")
     assert {f["label"]: f["value"] for f in review["figures"]} == {
-        "Needs review records": 1, "Out-of-limit temperature records": 1, "Rejects over limit records": 1}
+        "Needs review records": 1, "Reviewed records": 0, "Out-of-limit temperature records": 1,
+        "Rejects over limit records": 1}
     assert review["flagged_records"] == 1
 
 
@@ -185,3 +190,22 @@ def test_snapshot_is_small_read_only_and_station_scoped(observations):
     assert 0 < len(figures) <= 100
     assert len(json.dumps(figures)) < 25000
     assert all("moulding" not in f["label"] for f in figures)
+
+
+def test_counts_match_the_dashboard_and_reviewed_records_are_not_pending(observations):
+    """The analyst counts the records the owner sees, and a sealed review clears the flag."""
+    from server.agents.analyst_tools import review_flags
+    from server.store import reviews
+
+    record, clock = observations
+    seed = db.add_row(config.get_station("oven-line"), dict(batch_no=2, machine="Oven 1", temperature_c=230,
+                      rejects=0, transcript="", source="seed", audio_url=None))
+    flagged = record("2026-12-04T07:00:00Z", machine="Oven 1", review=True)
+    clock[0] = datetime(2026, 12, 4, 8, tzinfo=timezone.utc)
+    reviews.create(flagged["id"], reviews.ReviewIn(decision="accept_spoken", reviewer="Asha"))
+
+    figures = {x["label"]: x["value"] for x in review_flags("today", "oven-line")["figures"]}
+    assert seed["temp_out_of_limit"]
+    assert figures["Out-of-limit temperature records"] == 2  # the 230 °C record and the 230 °C seed
+    assert figures["Needs review records"] == 1  # flagged and not yet reviewed
+    assert figures["Reviewed records"] == 1
