@@ -20,3 +20,11 @@
 - Expanded CSV evidence, removed dead query/config branches, supplied explicit savings defaults/assumptions, and corrected Compose gcloud mounting and configuration docs.
 - Baseline: 864 passed, 17 skipped; final: 869 passed, 17 skipped in 13.92s. Red/green regressions cover client forgery and transactional stamping; mocked Postgres checks cover initialization and observation hooks.
 - Real local HTTP flow and startup without ADC passed; pip check and diff whitespace check passed. Verified installed genai environment defaults and google.auth.default source; real Postgres, Docker, Gemini/ADC and live URL checks remain unverified.
+
+## 2026-12-04 — PARSERFIX
+
+- Added Hindi half-hundred/thousand modifiers, measured spelling variants and pack-driven phonetic English numbers; reject unknown hundred tails before degree rather than accepting a partial temperature.
+- Reproduced each reported defect with failing public-parser tests before fixing it; baseline 869 passed, 17 skipped; final 941 passed, 17 skipped in 10.19s.
+- Rescored cached transcripts offline: quiet script 22/22, Devanagari/Roman 18/22; noisy transcripts remain 11/12. Quiet r02/r15/r20/r22 pass in all forms; no cache files or Google clients used.
+- Local HTTP adapter follow-up/read-back/haan/save passed with temporary SQLite and mocked Live readiness; parser, pack-loader and CLDR source consistency verified. No contracts, routes, generated tables or Marathi pack changed.
+- Real Postgres, Gemini/ADC, browser audio and live URL remain unchecked; accepted measured एटी spelling and retained safe follow-ups for transcription errors. See HANDOFF for details.

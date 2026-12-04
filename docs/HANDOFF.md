@@ -16,6 +16,7 @@ Live conversation, photo witness, downtime, sealing, savings and the new UI are 
 | L3 Store | Blocked by audited L0 | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
 | L4 UI | Blocked by integrated L1–L3 | `gawah/l4`, `../gawah-wt/l4` | Accessible operator, dashboard and printable register |
 | L5 Noise bench | Blocked by audited L0 | `gawah/l5`, `../gawah-wt/l5` | Repeatable SNR measurements and recording script |
+| PARSERFIX | Complete locally; awaiting lead review and live URL gate | `gawah/parserfix` from `gawah/l0` | Half-hundreds, transcript spellings, phonetic English numbers and safe unknown-temperature follow-up |
 
 See [lane tickets](tickets/) for acceptance checks and coordination edges. L1, L2, L3 and L5 can build independently from the audited L0 head. The integrator resolves shared app mounting, operator hook-up and store insert edits; L4 begins on their integrated result. No lane may change frozen contracts or schema without asking the integrator.
 
@@ -41,6 +42,11 @@ L0 verification (4 Dec 2026):
 
 
 ## Coordination edges
+
+- PARSERFIX (4 Dec 2026): baseline **869 passed, 17 skipped**; final **941 passed, 17 skipped in 10.19s**. Each reported defect was reproduced by failing public-parser tests before its fix. The worktree's ignored `.venv` junction reuses the main checkout's installed environment. `git diff --check` passed.
+- Cached early-bench rescoring used `run_voice.py`'s `parse_all` and `score_voice.py`'s `score` in memory with this worktree's parser. The entry point hard-codes the main checkout and creates a Google client even for cached runs, so it was not invoked; no cache/results file was changed and no Google client was created. Quiet script text improved **21/22 -> 22/22**, Devanagari **15/22 -> 18/22**, Roman **16/22 -> 18/22**; noisy script **12/12**, Devanagari/Roman **11/12** remain unchanged. Quiet r02/r15/r20/r22 pass in all three forms.
+- Verified the local HTTP adapters with TestClient: half-hundred out-of-limit flag, phonetic English read-back, unknown hundred tail -> temperature question -> corrected 175 -> haan -> saved 201. Temporary SQLite and mocked Live readiness; no credentials or network. Existing source (`parser`, pack loading, route adapters) and generated CLDR consistency tests were checked; no Gemini/ADK API or model changes required external verification.
+- Hindi pack adds optional `half_more` and `english_numbers` data; generated tables remain unchanged. Marathi remains unchanged: its CLDR/colloquial joined forms have no equivalent compositional rule in this brief, and native-language expansion remains beta work. The 70s/80s/90s spelling sweep retained existing normalization and added the missing requested `pachahattar`, `sattahattar`, `unyasi` forms. `एटी` is accepted as eighty per the measured transcript; lexical ambiguity outside a number context remains a risk. Lost batch labels and "no reject" remain transcription follow-ups. Real Postgres (17 skipped tests), Gemini/ADC, browser audio and live URL checks remain unverified release gates.
 
 - L2 exposes `check_dial_for_session(session_state)` for L1 to wire in; L2 does not edit L1 tools. HTTP witness upload is independently testable before Live integration.
 - L0FIX removes witness, photo and review fields from `RowIn`. L2 calls `db.add_row(station, fields, witness=WitnessResult(...), photo_url=..., photo_sha256=...)`; metadata in `fields` is ignored. Review is derived only from the server witness status (mismatch or unreadable). The digest must cover stored photo bytes.

@@ -56,6 +56,25 @@ def test_pack_shape(pack):
 
 
 @pytest.mark.parametrize("pack", PACKS, ids=IDS)
+def test_optional_english_number_shape(pack):
+    english = pack["numbers"].get("english_numbers")
+    if english is None:
+        return
+    assert set(english) == {"small", "tens", "hundred", "thousand"}
+    assert set(english["small"]) == {str(n) for n in range(20)}
+    assert set(english["tens"]) == {str(n) for n in range(20, 100, 10)}
+    values = {}
+    for group in ("small", "tens"):
+        for value, spellings in english[group].items():
+            assert spellings and isinstance(spellings, str)
+            for word in spellings.split():
+                assert values.setdefault(parser.norm(word), int(value)) == int(value)
+    for scale in ("hundred", "thousand"):
+        assert isinstance(english[scale], list) and english[scale]
+        assert all(isinstance(word, str) and len(word.split()) == 1 for word in english[scale])
+
+
+@pytest.mark.parametrize("pack", PACKS, ids=IDS)
 def test_every_pack_word_is_in_the_packs_own_script(pack):
     # A word in another Indic script could never match: the script check refuses the sentence first.
     P = parser.PACKS[pack["code"]]
@@ -64,6 +83,10 @@ def test_every_pack_word_is_in_the_packs_own_script(pack):
     listed += [a for m in pack["machines"].values() for a in m["aliases"] + [m["name"]]]
     listed += n["hundred"] + n["thousand"] + list(n["half_hundred"]) + [c["phrase"] for c in n["colloquial"]]
     listed += [w for s in n["words"].values() for w in s.split()] + list(n["table"] or {})
+    listed += n.get("half_more", [])
+    english = n.get("english_numbers", {})
+    listed += [w for group in ("small", "tens") for s in english.get(group, {}).values() for w in s.split()]
+    listed += english.get("hundred", []) + english.get("thousand", [])
     listed += [t["text"] for t in pack["prompts"].values()] + [s["text"] for s in pack["samples"]]
     assert len(listed) > 60
     assert [w for w in listed if parser._other_script(w, P)] == []

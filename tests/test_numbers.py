@@ -17,6 +17,28 @@ CLDR = ROOT / "tools" / "cldr" / "release-49"
 CODES = ["hi", "mr"]
 
 
+@pytest.mark.parametrize("phrase, value", [
+    ("saadhe teen hazaar", 3500), ("साढ़े तीन हजार", 3500),
+    ("saadhe ek sau", 150), ("saadhe nau sau", 950),
+])
+def test_half_scale_numbers(phrase, value):
+    assert parser.parse(f"batch {phrase}", config.STATION)["fields"]["batch_no"] == value
+
+
+@pytest.mark.parametrize("phrase, value", [
+    ("ज़ीरो", 0), ("वन", 1), ("टू", 2), ("थ्री", 3), ("फोर", 4), ("फाइव", 5),
+    ("सिक्स", 6), ("सेवन", 7), ("एट", 8), ("नाइन", 9), ("टेन", 10), ("इलेवन", 11),
+    ("ट्वेल्व", 12), ("थर्टीन", 13), ("फोर्टीन", 14), ("फिफ्टीन", 15), ("सिक्सटीन", 16),
+    ("सेवेन्टीन", 17), ("सेवनटीन", 17), ("एटीन", 18), ("नाइनटीन", 19),
+    ("ट्वेंटी", 20), ("थर्टी", 30), ("फोर्टी", 40), ("फिफ्टी", 50), ("सिक्स्टी", 60),
+    ("सेवेंटी", 70), ("सेवेन्टी", 70), ("एटी", 80), ("एइटी", 80), ("नाइंटी", 90), ("नाइनटी", 90),
+    ("वन हंड्रेड एटी फाइव", 185), ("टू थाउजेंड", 2000),
+])
+def test_phonetic_english_numbers(phrase, value):
+    field, keyword = ("rejects", "reject") if value == 0 else ("batch_no", "batch")
+    assert parser.parse(f"{keyword} {phrase}", config.STATION)["fields"][field] == value
+
+
 def load(code):
     return json.loads((ROOT / "server" / "domain" / "lang" / f"numbers_{code}.json").read_text(encoding="utf-8"))
 
