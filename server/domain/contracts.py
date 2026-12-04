@@ -88,6 +88,7 @@ class RowIn(BaseModel):
     transcript: Text = ""
     source: Source
     audio_url: Optional[AudioUrl] = None  # an app-served clip
+    witness_id: Optional[Annotated[str, StringConstraints(min_length=1, max_length=64)]] = None
     # Witness, photo metadata and hashes are set only by server code.
 
 

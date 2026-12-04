@@ -1,6 +1,7 @@
 [
   {
     "id": "oven-line",
+    "dial_hint": "The temperature dial is a rotating drum seen through a window. Labels appear every 40 degrees: 80, 120, 160, 200, with a dot halfway between labels. A fixed triangle marker below the window shows the setting. Read the value above the marker and interpolate; a dot counts as its value. Mark unreadable only if the marker or numbers are hidden or the reading cannot be determined clearly.",
     "name": "Oven Line",
     "operator": "Sunita",
     "machines": [
@@ -148,6 +149,7 @@
   },
   {
     "id": "moulding-line",
+    "dial_hint": "Read the indicator on the analog temperature gauge against its numbered scale. Interpolate between clearly visible markings; if the indicator or scale cannot be read clearly, mark it unreadable.",
     "name": "Moulding Line",
     "operator": "Imran",
     "machines": [

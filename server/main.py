@@ -18,6 +18,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Gawah", version=routes_config.VERSION, lifespan=lifespan)
+from .api.routes_witness import router as witness_router; app.include_router(witness_router)
 for module in (routes_config, routes_parse, routes_rows, routes_events, routes_export,
                routes_downtime, routes_savings, routes_seal):
     app.include_router(module.router)

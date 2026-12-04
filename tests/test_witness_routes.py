@@ -1,0 +1,135 @@
+from hashlib import sha256
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server.agents import witness
+from server.domain.contracts import WitnessResult
+from server.main import app
+
+client = TestClient(app)
+PNG = b"\x89PNG\r\n\x1a\n" + b"synthetic image payload"
+GOOD = dict(station_id="oven-line", batch_no=14, machine="Oven 2", temperature_c=180,
+            rejects=3, source="typed")
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(witness.config, "live_configured", MagicMock(return_value=True))
+
+
+def upload(data=PNG, mime="image/png", **fields):
+    return client.post("/api/witness", data={"station_id": "oven-line", "spoken_c": "180", **fields},
+                       files={"file": ("../../unsafe.png", data, mime)})
+
+
+def fake_read(monkeypatch, **changes):
+    result = WitnessResult(reading=165, unit="C", legible=True, reason="Visible", status="none")
+    monkeypatch.setattr(witness, "read_dial", lambda *_, **kwargs: result.model_copy(update=changes))
+
+
+def test_upload_returns_independent_reading_and_serves_exact_bytes(monkeypatch):
+    fake_read(monkeypatch)
+    response = upload()
+    assert response.status_code == 200
+    data = response.json()
+    assert data["reading"] == 165 and data["status"] == "mismatch"
+    assert data["witness_id"]
+    assert client.get(data["photo_url"]).content == PNG
+
+
+@pytest.mark.parametrize("payload,mime,extension", [
+    (b"\xff\xd8\xffdata", "image/jpeg", ".jpg"),
+    (b"RIFF\x04\x00\x00\x00WEBPdata", "image/webp", ".webp"),
+])
+def test_other_supported_image_formats(monkeypatch, payload, mime, extension):
+    fake_read(monkeypatch)
+    response = upload(payload, mime)
+    assert response.status_code == 200
+    assert response.json()["photo_url"].endswith(extension)
+    assert client.get(response.json()["photo_url"]).content == payload
+
+
+def test_upload_passes_station_hint_to_reader(monkeypatch):
+    from server import config
+    reader = MagicMock(return_value=WitnessResult(reading=180, unit="C", legible=True,
+                                                   reason="Visible", status="none"))
+    monkeypatch.setattr(witness, "read_dial", reader)
+    assert upload().status_code == 200
+    assert reader.call_args.kwargs["dial_hint"] == config.get_station("oven-line")["dial_hint"]
+
+
+@pytest.mark.parametrize("payload,mime,code", [
+    (b"not an image", "image/png", 415), (PNG, "text/plain", 415),
+    (PNG, "image/jpeg", 415), (PNG + b"x" * (5 * 1024 * 1024), "image/png", 413),
+])
+def test_upload_rejects_unsupported_and_large_files(payload, mime, code):
+    assert upload(payload, mime).status_code == code
+
+
+def test_upload_requires_vertex_readiness(monkeypatch):
+    monkeypatch.setattr(witness.config, "live_configured", MagicMock(return_value=False))
+    assert upload().json()["error"] == "gemini_not_configured"
+    assert upload().status_code == 503
+
+
+def test_vision_failure_is_sanitized(monkeypatch):
+    def failed(*_, **kwargs):
+        raise RuntimeError("private provider details")
+    monkeypatch.setattr(witness, "read_dial", failed)
+    response = upload()
+    assert response.status_code == 502
+    assert response.json()["error"] == "vision_failed"
+    assert "private" not in response.text
+
+
+def test_session_hook_resolves_uploaded_observation(monkeypatch):
+    fake_read(monkeypatch)
+    data = upload().json()
+    result = witness.check_dial_for_session({"station_id": "oven-line",
+        "witness_id": data["witness_id"], "draft": {"temperature_c": 165}})
+    assert result["result"]["status"] == "match"
+    assert result["photo_url"] == data["photo_url"]
+
+
+@pytest.mark.parametrize("changes, expected, review", [
+    ({}, "mismatch", True),
+    ({"legible": False}, "unreadable", True),
+    ({"reading": 180}, "match", False),
+])
+def test_saved_record_uses_server_witness(monkeypatch, changes, expected, review):
+    fake_read(monkeypatch, **changes)
+    photo = upload().json()
+    response = client.post("/api/rows", json={**GOOD, "witness_id": photo["witness_id"],
+                           "witness_status": "match", "needs_review": False})
+    assert response.status_code == 201
+    row = response.json()
+    assert (row["witness_status"], row["needs_review"]) == (expected, review)
+    assert row["photo_url"] == photo["photo_url"]
+    assert row["photo_sha256"] == sha256(PNG).hexdigest()
+
+
+def test_saved_record_compares_final_temperature(monkeypatch):
+    fake_read(monkeypatch)
+    photo = upload().json()
+    response = client.post("/api/rows", json={**GOOD, "temperature_c": 165, "witness_id": photo["witness_id"]})
+    assert response.status_code == 201
+    assert response.json()["witness_status"] == "match"
+    assert not response.json()["needs_review"]
+
+
+@pytest.mark.parametrize("identifier", ["not-an-id", "a" * 32, "../secret"])
+def test_unknown_or_forged_witness_id_rejected(identifier):
+    response = client.post("/api/rows", json={**GOOD, "witness_id": identifier})
+    assert response.status_code == 422
+
+
+def test_wrong_station_and_modified_photo_rejected(monkeypatch, tmp_path):
+    fake_read(monkeypatch)
+    photo = upload().json()
+    other = {**GOOD, "station_id": "moulding-line", "machine": "Machine 1", "witness_id": photo["witness_id"]}
+    assert client.post("/api/rows", json=other).status_code == 422
+    (tmp_path / photo["photo_url"].lstrip("/")).write_bytes(b"changed")
+    assert client.post("/api/rows", json={**GOOD, "witness_id": photo["witness_id"]}).status_code == 422

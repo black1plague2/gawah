@@ -1,0 +1,50 @@
+"""Server-owned photo observations, persisted by opaque ID without changing the DB schema."""
+from hashlib import sha256
+import json
+import re
+from uuid import uuid4
+
+from .. import config
+from ..domain.contracts import WitnessResult
+
+
+def save(station_id: str, image: bytes, extension: str, result: WitnessResult) -> dict:
+    witness_id = uuid4().hex
+    root = config.data_dir()
+    photos, records = root / "photos", root / "witness"
+    photos.mkdir(exist_ok=True)
+    records.mkdir(exist_ok=True)
+    photo = photos / f"{witness_id}.{extension}"
+    record = {"station_id": station_id, "result": result.model_dump(),
+              "photo_url": f"/photos/{photo.name}", "photo_sha256": sha256(image).hexdigest()}
+    try:
+        photo.write_bytes(image)
+        (records / f"{witness_id}.json").write_text(json.dumps(record), encoding="utf-8")
+    except OSError:
+        photo.unlink(missing_ok=True)
+        (records / f"{witness_id}.json").unlink(missing_ok=True)
+        raise
+    return {"witness_id": witness_id, **record}
+
+
+def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
+    """Attach only a server-held observation; compare again against the saved draft."""
+    from ..agents.witness import compare
+
+    if not re.fullmatch(r"[0-9a-f]{32}", witness_id):
+        raise ValueError("Unknown witness ID")
+    try:
+        record = json.loads((config.data_dir() / "witness" / f"{witness_id}.json").read_text(encoding="utf-8"))
+        if record["station_id"] != station_id:
+            raise ValueError("Witness belongs to another station")
+        result = WitnessResult.model_validate(record["result"])
+        photo_url = record["photo_url"]
+        if not re.fullmatch(rf"/photos/{witness_id}\.(jpg|png|webp)", photo_url):
+            raise ValueError("Invalid witness photo")
+        image = (config.data_dir() / "photos" / photo_url.rsplit("/", 1)[1]).read_bytes()
+        if sha256(image).hexdigest() != record["photo_sha256"]:
+            raise ValueError("Witness photo changed")
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Unknown or invalid witness ID") from exc
+    return {"witness": result.model_copy(update={"status": compare(spoken_c, result)}),
+            "photo_url": photo_url, "photo_sha256": record["photo_sha256"]}

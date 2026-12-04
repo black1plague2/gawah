@@ -40,3 +40,9 @@
 - Rescored cached transcripts offline: quiet script 22/22, Devanagari/Roman 18/22; noisy transcripts remain 11/12. Quiet r02/r15/r20/r22 pass in all forms; no cache files or Google clients used.
 - Local HTTP adapter follow-up/read-back/haan/save passed with temporary SQLite and mocked Live readiness; parser, pack-loader and CLDR source consistency verified. No contracts, routes, generated tables or Marathi pack changed.
 - Real Postgres, Gemini/ADC, browser audio and live URL remain unchecked; accepted measured एटी spelling and retained safe follow-ups for transcription errors. See HANDOFF for details.
+## 2026-12-04 — L2 witness check
+
+- Added Vertex structured dial reading with per-station hints, comparison, validated photo upload, and server-owned witness IDs for saved records.
+- Added operator camera control, supervisor review messages, six synthetic gauges and an offline-capable evaluation tool; L1 session hook and integration edges are in HANDOFF.
+- Baseline: 869 passed, 17 skipped; final: 905 passed, 17 skipped in 84.07s. Mocked HTTP and simulated photo control passed; fixture dry-run and JavaScript syntax checks passed.
+- Real Gemini/ADC, real Postgres, an actual phone camera and the live URL remain unverified for this branch; early hinted photo evidence is limited and the 5 C threshold needs a real-photo check.

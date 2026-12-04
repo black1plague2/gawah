@@ -7,6 +7,7 @@ import {
 } from "/shared/sketch.js";
 import * as speech from "/station/speech.js";
 import { createLive, canCapture } from "/station/live.js";
+import { createWitness } from "/station/witness.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
@@ -27,6 +28,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms))
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
+let witness;
 const st = {
   mode: "loading", res: null, utterances: [], source: null, audioUrl: null, unclear: 0,
   busy: false, listening: false, micOk: false, gen: 0,
@@ -212,6 +214,7 @@ function renderControls() {
   for (const b of langButtons) b.disabled = locked;
   $("typed").disabled = $("send").disabled = locked || st.mode === "saved" || st.mode === "loading";
   document.body.dataset.listening = st.listening ? "yes" : "no";
+  witness?.refresh();
 }
 
 function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
@@ -431,6 +434,7 @@ function toIdle({ keepTranscript = false } = {}) {
   clearArrow();
   st.loop?.remove();
   Object.assign(st, { loop: null, res: null, utterances: [], source: null, audioUrl: null, unclear: 0 });
+  witness?.reset();
   paintBoxes(null);
   setPrompt("");
   clearMessages();
@@ -579,6 +583,7 @@ async function answerWith(answer) {
   if (answer === "no") return discard();
   await api("/api/rows", {
     station_id: station.id, ...st.res.fields,
+    ...witness.fields(),
     transcript: st.utterances.join(" / "), source: st.source, audio_url: st.audioUrl,
   });
   reportAttempt("saved"); // p7
@@ -736,6 +741,10 @@ async function init() {
   const params = new URLSearchParams(location.search);
   // ?station=<id> picks a station; no id, or an unknown one, gives the default (the Oven Line).
   station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
+  witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"), getContext: () => ({
+    station_id: station.id, spoken_c: st.res?.fields?.temperature_c,
+    enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
+  }) });
   languages = config.languages;
   let saved = null;
   try {
