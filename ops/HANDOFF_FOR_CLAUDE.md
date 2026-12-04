@@ -64,23 +64,26 @@ Read the root [README.md](../README.md) for the product.
 
 ### 3b. Added 5 Dec ~02:20 IST by Claude Opus (session 2): release 2.2 = reliability, no features
 Garv asked for full testing and hardening with parallel Sonnet agents. Each runs in its own worktree on a `claude/*` branch, merged into integration only with the suite green.
-- [ ] `claude/smoke` (`gawah-wt\claude-smoke`): `ops/tools/smoke.py <base> [--live wav] [--dial jpg] [--analyst] [--expect-video]`. This replaces the manual §3 item 2 checklist.
-- [ ] `claude/demo-seed` (`gawah-wt\claude-demo-seed`): `ops/tools/demo_seed.py <base>`. It rebuilds a believable day over HTTP after a cold start, because only 5 seed rows come back.
-- [ ] `claude/hardening` (`gawah-wt\claude-hardening`):
+- [x] `claude/smoke` (`gawah-wt\claude-smoke`): `ops/tools/smoke.py <base> [--live wav] [--dial jpg] [--analyst] [--expect-video]`. This replaces the manual §3 item 2 checklist.
+- [x] `claude/demo-seed` (`gawah-wt\claude-demo-seed`): `ops/tools/demo_seed.py <base>`. It rebuilds a believable day over HTTP after a cold start, because only 5 seed rows come back.
+- [x] `claude/hardening` (`gawah-wt\claude-hardening`):
   - witness photo cleanup and cap (memory-backed `/tmp`, 1 GiB);
   - `/api/witness` rate limit;
   - analyst budget errors retried, and a short wait instead of an instant 503 busy;
   - a cap on concurrent Live sockets.
-- [ ] Submission docs corrected against the code. The fact-check found:
+- [x] Submission docs corrected against the code. The fact-check found:
   - "a mismatch is spoken aloud" is false in Live mode (`witness.js:72`);
   - no "Verify seal" button exists;
   - "two dial reads" and "gemini-4-live tested first" are wrong;
   - the example lines don't fit the stations;
   - the moulding savings example is Rs 88,053, not ~87,000;
   - the video ran ~2:30, so it is re-cut to ~100 s.
-- [ ] Find a reliable dial-mismatch combo. **d03 came back `unreadable` (not mismatch) on 5 Dec, 02:11.** d07 was correctly unreadable (thumb).
-- [ ] Read-only security and quality audit (XSS, CSV injection, prompt injection, headers).
-- [ ] Then: tag `gawah-release-2.2`, export it to `gawah-lanes\deploy\src` (rename the old one to `src-r2-<time>`), and ask Garv to deploy. Then run `smoke.py` against official.
+- [x] Find a reliable dial-mismatch combo. **d03 came back `unreadable` (not mismatch) on 5 Dec, 02:11.** d07 was correctly unreadable (thumb). **Use d10 + spoken 210 (r14): mismatch 3/3.**
+- [x] Read-only security and quality audit (XSS, CSV injection, prompt injection, headers).
+- [x] Then: tag `gawah-release-2.2`, export it to `gawah-lanes\deploy\src` (rename the old one to `src-r2-<time>`), and deploy. **DONE 5 Dec ~05:30 IST: official = gawah-release-2.2 (7f97ad9), revision gawah-00006-pc8, smoke ALL PASS (live save 2.3 s first audio, analyst). Garv authorised this deploy in chat.**
+- [x] Also merged into 2.2: UI Bundle A (`claude/ui-polish`, `claude/ui-polish-2`), Show dial polish (`claude/video-polish`), forged-IP limit fix, downtime/events caps, gzip, font MIME, slower chain poll (`claude/hardening-2`), parser safety (`claude/parser-safety`), and Gemini Enterprise prep with no deploy (`claude/gemini-enterprise`, `ops/gemini_enterprise/`). Suite: 1347 passed, 18 skipped.
+- [ ] **Next: read `ops/IMPROVEMENTS.md`**, the ranked list from 5 audits. Garv's own items come first (posts, owner quote, min-instances, seed official, record, submit). Code items 6–10 need his go-ahead.
+- [ ] Screenshots for the brackets (review queue, chain-broken chip, savings card) on a local server.
 - Seal-break screenshot: possible only on a local server, since the Cloud Run DB is inside the container. Local server for screenshots: port 8790, data in the scratchpad.
 
 ## 4. Hard rules (Garv's, non-negotiable)
