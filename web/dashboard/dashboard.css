@@ -132,3 +132,18 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
   .kpis .kpi b { font-size: var(--t-xl); }
   #review-section, .today-section .card { padding: var(--s-3); }
 }
+@media (max-width: 900px) {
+  #log .t--stack td:nth-child(5), #log .t--stack td:nth-child(6) { white-space: nowrap; }
+  #log .t--stack td:nth-child(8) { min-width: 0; }
+}
+@media (max-width: 600px) {
+  #log .t--stack td:nth-child(2), #log .t--stack td:nth-child(9) { display: none; }
+  #log .t--stack tr { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "tm bt mc dl" "tp rj st dl"; }
+}
+@media (max-width: 600px) {
+  #log .t--stack tr { column-gap: var(--s-2); }
+  #log .t--stack td:nth-child(5)::before { display: none; }
+  #log .t--stack td:nth-child(6)::before { font-size: var(--t-xs); }
+  #log .t--stack td:nth-child(8) .chip { font-size: var(--t-xs); padding-inline: var(--s-2); max-width: 100%; }
+  #log .t--stack td:nth-child(7) { align-self: center; }
+}
