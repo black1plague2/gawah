@@ -85,6 +85,13 @@ def _compile(pack):
     small[norm("zero")] = (0, "en")
     for v, w in enumerate(EN_SMALL, 1):
         small[norm(w)] = (v, "en")
+    english = n.get("english_numbers", {})
+    for value, spellings in english.get("small", {}).items():
+        for w in spellings.split():
+            small[norm(w)] = (int(value), "en")
+    tens = dict(EN_TENS)
+    for value, spellings in english.get("tens", {}).items():
+        tens.update({norm(w): int(value) for w in spellings.split()})
     # Whole phrases for 0 to 999 (generated from CLDR) plus the pack's hand-written colloquial forms,
     # keyed by the phrase with its spaces removed: a recogniser may join or split a compound number.
     table, longest = {}, 0
@@ -97,10 +104,12 @@ def _compile(pack):
     lo, hi = (int(pack["script"][k], 16) for k in ("first", "last"))
     return SimpleNamespace(
         code=pack["code"], locale=pack["locale"], prompts=pack["prompts"], machines=pack["machines"],
-        join=pack["or"], small=small, table=table,
+        join=pack["or"], small=small, tens=tens, table=table,
         max_run=longest + 2 if table else 0,  # ponytail: a number split into more pieces than this is not joined
-        hundred=words("hundred", *n["hundred"]), thousand=words("thousand", *n["thousand"]),
+        hundred=words("hundred", *n["hundred"], *english.get("hundred", [])),
+        thousand=words("thousand", *n["thousand"], *english.get("thousand", [])),
         half_hundred={norm(w): v for w, v in n["half_hundred"].items()},  # "dedh sau" = 150, "dhai sau" = 250
+        half_more=words(*n.get("half_more", [])),
         key={role: en | words(*pack["keywords"][role]) for role, en in EN_KEY.items()},
         skip=EN_SKIP | words(*pack["keywords"]["skip"]),
         yes=EN_YES | words(*pack["yes"]), no=EN_NO | words(*pack["no"]),
@@ -130,11 +139,11 @@ def _small(toks, i, P):
     t = toks[i]
     if t in P.small:
         return P.small[t][0], i + 1, P.small[t][1]
-    if t in EN_TENS:  # "eighty five" = 85
+    if t in P.tens:  # "eighty five" = 85, including a pack's phonetic English spellings
         nxt = P.small.get(toks[i + 1]) if i + 1 < len(toks) else None
         if nxt and nxt[1] == "en" and 1 <= nxt[0] <= 9:
-            return EN_TENS[t] + nxt[0], i + 2, "en"
-        return EN_TENS[t], i + 1, "en"
+            return P.tens[t] + nxt[0], i + 2, "en"
+        return P.tens[t], i + 1, "en"
     return None
 
 
@@ -152,6 +161,11 @@ def _below_thousand(toks, i, pauses, P):
     if g:
         return g
     t = toks[i]
+    if t in P.half_more:
+        head = _small(toks, i + 1, P)
+        if head and 1 <= head[0] <= 9 and head[1] < len(toks) and toks[head[1]] in P.hundred \
+                and not pauses & set(range(i + 1, head[1] + 1)):
+            return head[0] * 100 + 50, head[1] + 1, "native"
     if t in P.half_hundred and i + 1 < len(toks) and toks[i + 1] in P.hundred:
         return P.half_hundred[t], i + 2, "native"
     if t in P.hundred:  # a bare "sau" = 100
@@ -174,6 +188,11 @@ def _below_thousand(toks, i, pauses, P):
 
 def _number_at(toks, i, pauses, P):
     t = toks[i]
+    if t in P.half_more:
+        head = _small(toks, i + 1, P)
+        if head and 1 <= head[0] <= 9 and head[1] < len(toks) and toks[head[1]] in P.thousand \
+                and not pauses & set(range(i + 1, head[1] + 1)):
+            return head[0] * 1000 + 500, head[1] + 1, "native"
     if t.isdecimal():
         # ponytail: digit strings over 9 long are not numbers (also keeps int() under Python's
         # 4300-digit limit); every field's range ends far below that anyway.
@@ -204,7 +223,7 @@ def _fold(toks, pauses, station, P):
     alias = {norm(a): typ for typ, al in station["machine_aliases"].items() for a in al}
     for typ in station["machine_aliases"]:  # the pack's own spellings of the station's machine types
         alias.update({norm(a): typ for a in P.machines.get(typ, {}).get("aliases", [])})
-    known = set(P.small) | set(EN_TENS) | P.hundred | P.thousand | set(P.half_hundred) | P.skip | set(alias)
+    known = set(P.small) | set(P.tens) | P.hundred | P.thousand | set(P.half_hundred) | P.half_more | P.skip | set(alias)
     known = known.union(*P.key.values())
     items, i = [], 0
     while i < len(toks):
@@ -216,6 +235,14 @@ def _fold(toks, pauses, station, P):
             items.append(("KEY", key)); i += 1; continue
         n = _number_at(toks, i, pauses, P)
         if n:
+            # An unknown hundred tail may be a missed number word. Do not leave a bare
+            # hundred available to the spare-number rule ("ek sau xyzzy degree" -> 100).
+            end = n[1]
+            if toks[end - 1] in P.hundred and end + 1 < len(toks) \
+                    and toks[end] not in known and not toks[end].isdecimal() \
+                    and toks[end + 1] in P.key["degree"] \
+                    and not pauses & {end, end + 1}:
+                items.append(("TOK", "unknown_hundred_tail")); i = end + 1; continue
             items.append(("NUM", n[0], n[2])); i = n[1]; continue
         # "open" for "oven": uncertain machine word. Latin only: never match loosely in a script
         # that nobody on the team can check.

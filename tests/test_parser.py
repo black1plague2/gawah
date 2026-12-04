@@ -401,3 +401,71 @@ def test_number_before_degree_is_never_the_machine(station, lang, batch, degree,
 ])
 def test_machine_number_and_degree(text, station, fields):
     assert parser.parse(text, station)["fields"] == fields
+
+
+@pytest.mark.parametrize("text", [
+    "batch solah, machine ek, saadhe do sau degree, teen reject",
+    "बैच सोलह, मशीन एक, साढ़े दो सौ डिग्री, तीन रिजेक्ट",
+])
+def test_record_with_half_hundred_modifier(text):
+    body = parser.parse(text, MOULDING, lang="hi")
+    assert body["fields"] == F(16, "Machine 1", 250, 3)
+    assert body["status"] == "complete"
+    assert body["flags"]["temp_out_of_limit"] is True
+
+
+@pytest.mark.parametrize("phrase, value", [
+    ("saadhe teen sau", 350), ("sadhe do sau", 250), ("sade do sau", 250),
+    ("साढे दो सौ", 250), ("साडे दो सौ", 250), ("dedh sau", 150),
+])
+def test_half_hundred_temperature(phrase, value):
+    assert parser.parse(f"{phrase} degree", config.STATION)["fields"]["temperature_c"] == value
+
+
+def test_record_with_pachahattar_transcript():
+    body = parser.parse("Batch pandrah, oven ek, ek sau pachahattar degree, do reject", config.STATION)
+    assert body["fields"] == F(15, "Oven 1", 175, 2)
+    assert body["status"] == "complete"
+
+
+def test_transcript_missing_batch_keeps_other_values():
+    body = parser.parse("ech bayaalis ovan ek ek sau athahattar degree chaar rijekt", config.STATION)
+    assert body["fields"] == F(None, "Oven 1", 178, 4)
+    assert (body["status"], body["ask"]) == ("need_field", "batch_no")
+
+
+@pytest.mark.parametrize("word, value", [
+    ("pachhattar", 75), ("athhattar", 78), ("pachaas", 50), ("pachaasi", 85),
+    ("bayaalis", 42), ("bayaalees", 42), ("baarah", 12), ("pachchees", 25), ("sola", 16),
+    ("chihattar", 76), ("sattahattar", 77), ("unyasi", 79),
+])
+def test_transcript_number_spellings(word, value):
+    assert parser.parse(f"{word} reject", config.STATION)["fields"]["rejects"] == value
+
+
+@pytest.mark.parametrize("phrase", ["ek sau xyzzy", "do sau xyzzy", "एक सौ xyzzy"])
+def test_unknown_hundred_tail_asks_for_temperature(phrase):
+    body = parser.parse(f"batch solah, oven do, {phrase} degree, chaar reject", config.STATION)
+    assert body["fields"] == F(16, "Oven 2", None, 4)
+    assert (body["status"], body["ask"]) == ("need_field", "temperature_c")
+
+
+@pytest.mark.parametrize("text, station, fields, ask", [
+    ("बैच सेवेन्टीन, ओवन टू, वन एटी फाइव डिग्री, सात रिजेक्ट", config.STATION,
+     F(17, "Oven 2", 185, 7), None),
+    ("बैच ट्वेंटी थ्री ओवन वन एक सौ अस्सी डिग्री दो रिजेक्ट", config.STATION,
+     F(23, "Oven 1", 180, 2), None),
+    ("एच ट्वेंटी वन मशीन थ्री टू ट्वेंटी डिग्री फोर रिजेक्ट", MOULDING,
+     F(None, "Machine 3", 220, 4), "batch_no"),
+])
+def test_devanagari_english_number_transcripts(text, station, fields, ask):
+    body = parser.parse(text, station, lang="hi")
+    assert body["fields"] == fields
+    assert body["ask"] == ask
+    assert body["status"] == ("need_field" if ask else "complete")
+    assert body["flags"]["rejects_over_limit"] is (fields["rejects"] > station["limits"]["rejects"]["max"])
+
+
+@pytest.mark.parametrize("phrase, value", [("वन एटी फाइव", 185), ("टू ट्वेंटी", 220)])
+def test_devanagari_english_temperature_pairs(phrase, value):
+    assert parser.parse(f"{phrase} डिग्री", config.STATION)["fields"]["temperature_c"] == value
