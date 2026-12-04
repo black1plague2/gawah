@@ -2,13 +2,16 @@
 from hashlib import sha256
 import json
 import re
+import time
 from uuid import uuid4
 
 from .. import config
 from ..domain.contracts import WitnessResult
 
 
-def save(station_id: str, image: bytes, extension: str, result: WitnessResult) -> dict:
+def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
+         received_at: float | None = None) -> dict:
+    """received_at is when the upload request arrived, before the slow vision check."""
     witness_id = uuid4().hex
     root = config.data_dir()
     photos, records = root / "photos", root / "witness"
@@ -16,7 +19,8 @@ def save(station_id: str, image: bytes, extension: str, result: WitnessResult) -
     records.mkdir(exist_ok=True)
     photo = photos / f"{witness_id}.{extension}"
     record = {"station_id": station_id, "result": result.model_dump(),
-              "photo_url": f"/photos/{photo.name}", "photo_sha256": sha256(image).hexdigest()}
+              "photo_url": f"/photos/{photo.name}", "photo_sha256": sha256(image).hexdigest(),
+              "received_at": time.time() if received_at is None else received_at}
     try:
         photo.write_bytes(image)
         (records / f"{witness_id}.json").write_text(json.dumps(record), encoding="utf-8")
@@ -50,6 +54,15 @@ def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
         raise ValueError("Unknown or invalid witness ID") from exc
     return {"witness": result.model_copy(update={"status": compare(spoken_c, result)}),
             "photo_url": photo_url, "photo_sha256": record["photo_sha256"]}
+
+
+def received_at(witness_id: str) -> float | None:
+    """When the upload request was received; None if unknown (treated as stale)."""
+    try:
+        record = json.loads((config.data_dir() / "witness" / f"{witness_id}.json").read_text(encoding="utf-8"))
+        return float(record["received_at"])
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
 
 
 def _marker(witness_id: str):

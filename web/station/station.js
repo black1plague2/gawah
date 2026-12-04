@@ -151,7 +151,7 @@ function setEngine(value) {
         $("witness-message").textContent = "This photo was already used or has expired. Take a new photo.";
         $("witness-message").hidden = false;
       } else if (message.type === "tool" && message.result.status === "discarded") {
-        toIdle();
+        toIdle({ dropped: "discarded" });
       }
     },
     onFallback(message) {
@@ -450,13 +450,14 @@ function clearArrow() {
 }
 
 // ---------- states ----------
-function toIdle({ keepTranscript = false, keepWitness = false } = {}) {
+function toIdle({ keepTranscript = false, keepWitness = false, dropped = null } = {}) {
   st.gen += 1;
   clearTimeout(st.savedTimer);
   clearArrow();
   st.loop?.remove();
   Object.assign(st, { loop: null, res: null, utterances: [], source: null, audioUrl: null, unclear: 0 });
-  if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
+  if (dropped) witness?.drop(dropped); // keeps the "not used" notice visible
+  else if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
   paintBoxes(null);
   setPrompt("");
   clearMessages();
@@ -539,6 +540,7 @@ function wrongLanguage(res) {
 
 function showSaved() {
   reconnectPhoto = false;
+  witness?.drop("saved"); // an upload still in flight belongs to this saved record
   st.gen += 1;
   const gen = st.gen;
   clearArrow();
@@ -559,7 +561,7 @@ function showSaved() {
 
 function discard() {
   reportAttempt("discarded"); // p7
-  toIdle();
+  toIdle({ dropped: "discarded" });
   showReply(prompts.retry.roman, false);
   say(prompts.retry);
 }

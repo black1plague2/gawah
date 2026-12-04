@@ -128,6 +128,9 @@ async def _upstream(socket, queue, conversation):
             state = tools.get_session_state(conversation.token)
             try:  # The station comes from the session; the reading stays server-held.
                 witness_store.resolve(event.witness_id, state["station_id"], None)
+                received = witness_store.received_at(event.witness_id)
+                if received is None or received < state.get("last_closed_at", 0.0):
+                    raise ValueError("Photo upload started before the last record was closed")
             except ValueError:
                 await socket.send_json(protocol.Error(error="invalid_witness", message=
                     "That dial photo cannot be used. Take it again.").model_dump())
