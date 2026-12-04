@@ -32,6 +32,19 @@ def invalid_request(request: Request, exc: RequestValidationError):
     where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
     return JSONResponse(status_code=422, content={"error": "invalid_request", "message": f"{where}: {first.get('msg', 'invalid')}"})
 
+SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "SAMEORIGIN",  # /demo embeds /operator and /dashboard in same-origin iframes.
+                    "Referrer-Policy": "no-referrer"}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers[name] = value
+    return response
+
+
 WEB = config.WEB_DIR
 
 
