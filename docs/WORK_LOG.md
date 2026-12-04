@@ -20,3 +20,10 @@
 - Expanded CSV evidence, removed dead query/config branches, supplied explicit savings defaults/assumptions, and corrected Compose gcloud mounting and configuration docs.
 - Baseline: 864 passed, 17 skipped; final: 869 passed, 17 skipped in 13.92s. Red/green regressions cover client forgery and transactional stamping; mocked Postgres checks cover initialization and observation hooks.
 - Real local HTTP flow and startup without ADC passed; pip check and diff whitespace check passed. Verified installed genai environment defaults and google.auth.default source; real Postgres, Docker, Gemini/ADC and live URL checks remain unverified.
+
+## 2026-12-04 - L5 noise bench
+
+- Built a reproducible four-noise SNR mixer, five-clip corpus, 30-line real-voice script and recording checklist.
+- Added Vertex ADC Live and Flash adapters, production-parser scoring, bounded resumable journals, report and chart; fake results are labelled pipeline checks.
+- Baseline: 869 passed, 17 skipped; final: 889 passed, 17 skipped in 61.49s. Offline fake run completed 40 combinations and resumed without calls.
+- Checked genai 3.7.0 source and official model docs; Live needs a regional Vertex location. Real Gemini/ADC, floor recordings and live URL remain unverified.
