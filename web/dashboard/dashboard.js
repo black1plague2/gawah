@@ -11,6 +11,7 @@ const embedded = new URLSearchParams(location.search).get("embed") === "1";
 if (embedded) document.body.classList.add("embed");
 let showAll = false;
 let currentRows = [];
+const hot = (id, n) => $(id).closest(".kpi")?.classList.toggle("is-hot", n > 0);
 function openDialog(id, trigger) {
   const dialog = $(id); dialog._trigger = trigger; dialog.showModal();
 }
@@ -98,15 +99,16 @@ function renderRows(rows) {
   }
   $("log-state").textContent = rows.length ? `Showing ${visible.length} of ${rows.length} latest records` : "No batches logged yet";
   $("show-all").hidden = embedded || rows.length <= 10; $("show-all").textContent = showAll ? "Show latest 10 records" : "Show latest 200 records";
-  const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review); $("count-review").textContent = pending.filter(r => !r.review).length;
+  const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review); const open = pending.filter(r => !r.review).length; $("count-review").textContent = open; hot("count-review", open); $("review-section").classList.toggle("has-items", open > 0);
   if (!pending.length) review.append(node("p", "No records need review in the latest 200 records.", "muted"));
   for (const row of (embedded ? pending.filter(r => !r.review).slice(0, 2) : pending)) review.append(reviewItem(row));
 }
 $("show-all").addEventListener("click", () => { showAll = !showAll; renderRows(currentRows); $("show-all").focus(); });
 function renderStats(s) {
   const shift = s.shift; $("count-all").textContent = shift.batches; $("shift-batches").textContent = shift.batches;
-  $("count-temp").textContent = shift.out_of_limit.filter(x => x.field === "temperature_c").length;
-  $("count-rejects").textContent = shift.out_of_limit.filter(x => x.field === "rejects").length;
+  const temp = shift.out_of_limit.filter(x => x.field === "temperature_c").length, rej = shift.out_of_limit.filter(x => x.field === "rejects").length;
+  $("count-temp").textContent = temp; hot("count-temp", temp);
+  $("count-rejects").textContent = rej; hot("count-rejects", rej);
   $("shift-last").textContent = shift.last_log_at ? `Last log: ${new Date(shift.last_log_at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}` : "No batches yet today";
   const spoken = [s.by_engine.browser, s.by_engine.live].filter(Boolean); const attempts = spoken.reduce((n, e) => n + e.attempts, 0); const first = spoken.reduce((n, e) => n + e.first_try, 0);
   $("first-try").textContent = attempts ? `First try: ${first} of ${attempts} (${Math.round(first * 100 / attempts)}%)` : "No spoken attempts yet today";
