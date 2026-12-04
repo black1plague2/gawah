@@ -127,5 +127,5 @@ def test_empty_day_gives_header_only_and_bad_range_is_refused(clock):
 
 def test_audit_page_is_served():
     r = client.get("/audit")
-    assert r.status_code == 200 and "Production record" in r.text
+    assert r.status_code == 200 and "Gawah · Register" in r.text
     assert client.get("/audit/audit.js").status_code == 200

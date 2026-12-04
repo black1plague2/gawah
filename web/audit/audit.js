@@ -84,6 +84,7 @@ async function load(day) {
       const result = await response.json();
       $("seal-status").textContent = result.ok ? `Chain verified · ${result.checked} observations · no breaks` : `Chain verification failed · ${result.broken_kind || "observation"} ${result.broken_at ?? "unknown"}`;
       $("seal-status").dataset.result = result.ok ? "ok" : "error";
+      $("seal-status").setAttribute("role", result.ok ? "status" : "alert");
       $("stamp").hidden = !result.ok;
     } catch {
       $("seal-status").textContent = "Chain verification unavailable";
