@@ -23,6 +23,8 @@ L2 implements the photo witness on its lane branch; Live conversation, downtime,
 | PARSERFIX | Complete locally; awaiting lead review and live URL gate | `gawah/parserfix` from `gawah/l0` | Half-hundreds, transcript spellings, phonetic English numbers and safe unknown-temperature follow-up |
 | L5 Noise bench | Implemented and locally verified; awaiting audit and real measurements | `gawah/l5`, `../gawah-wt/l5` | Repeatable SNR measurements and recording script |
 
+FIX2 (`gawah/fix2` from `gawah-release-1`): closes the late-dial-photo evidence bug on the client and server; awaiting integrator merge and live browser check.
+
 See [lane tickets](tickets/) for acceptance checks and coordination edges. L1, L2, L3 and L5 can build independently from the audited L0 head. The integrator resolves shared app mounting, operator hook-up and store insert edits; L4 begins on their integrated result. No lane may change frozen contracts or schema without asking the integrator.
 
 ## Configuration and verification

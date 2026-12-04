@@ -147,3 +147,46 @@ def test_failed_insert_releases_the_marker(monkeypatch):
         tools.save_record(context)
     witness_store.resolve(stored["witness_id"], "oven-line", 180)  # still usable
     assert context.state["witness_id"] == stored["witness_id"]
+
+
+# ---- A photo whose upload began before a save/discard must not attach afterwards ----
+
+def attach_after_close(monkeypatch, received_offset, closing):
+    """Close a record (save or discard), then attach a photo received offset seconds from the close.
+    Returns the stored photo and the session's attached witness ID after both attaches."""
+    with live_ws(monkeypatch, propose_script) as client, \
+            client.websocket_connect("/ws/live?station=oven-line&lang=hi") as ws:
+        speak_draft(ws)
+        ws.send_json({"type": "text", "text": closing})
+        for _ in range(3 if closing == "haan" else 1):  # confirm, save_record, saved | confirm
+            ws.receive_json()
+        closed = only_session()["last_closed_at"]
+        result = WitnessResult(reading=150, unit="C", legible=True, reason="ok", status="none")
+        stored = witness_store.save("oven-line", b"\x89PNG\r\n\x1a\nimg", "png", result,
+                                    received_at=closed + received_offset)
+        ws.send_json({"type": "witness", "witness_id": stored["witness_id"]})
+        ws.send_json({"type": "witness", "witness_id": "a" * 32})  # unknown: its error orders the check
+        ws.receive_json()  # one error: the stale photo's (if rejected) or the unknown ID's
+        return stored, only_session().get("witness_id")
+
+
+@pytest.mark.parametrize("closing", ["haan", "nahi"])
+def test_witness_received_before_a_close_is_rejected(monkeypatch, closing):
+    _, attached = attach_after_close(monkeypatch, -5.0, closing)
+    assert not attached
+
+
+@pytest.mark.parametrize("closing", ["haan", "nahi"])
+def test_witness_received_after_a_close_attaches(monkeypatch, closing):
+    stored, attached = attach_after_close(monkeypatch, 5.0, closing)
+    assert attached == stored["witness_id"]
+
+
+def test_saving_clears_the_witness_and_stamps_the_close():
+    stored = photo()
+    context = SimpleNamespace(state=State({"station_id": "oven-line", "lang": "hi",
+                                           "witness_id": stored["witness_id"]}, {}))
+    tools.propose_record(WORDS, context)
+    tools.confirm("haan", context)
+    tools.save_record(context)
+    assert not context.state.get("witness_id") and context.state["last_closed_at"] > 0

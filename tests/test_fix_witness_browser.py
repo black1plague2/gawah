@@ -43,3 +43,39 @@ if (spoken.length) assert.equal(spoken[0], get('witness-message').textContent);
 assert.deepEqual(uploaded, [data]);
 assert.deepEqual(witness.fields(), {witness_id: 'photo1'});
 """.replace("ENGINE", json.dumps(engine)).replace("STATUS", json.dumps(status)))
+
+
+@pytest.mark.parametrize("reason", ["saved", "discarded"])
+def test_upload_in_flight_when_the_record_closes_is_dropped(reason):
+    run_js("""
+import assert from 'node:assert/strict';
+import {createWitness} from './web/station/witness.js';
+const elements = new Map();
+const get = (id) => {
+  if (!elements.has(id)) elements.set(id, {
+    hidden: true, style: {}, handlers: {}, files: [{}],
+    addEventListener(name, handler) { this.handlers[name] = handler; },
+  });
+  return elements.get(id);
+};
+globalThis.document = {getElementById: get};
+globalThis.FormData = class { append() {} };
+let release;
+globalThis.fetch = () => new Promise((resolve) => {
+  release = () => resolve({ok: true, json: async () => ({witness_id: 'late', status: 'match', unit: 'C', reading: 180, legible: true})});
+});
+const uploaded = [];
+let upload;
+const witness = createWitness({
+  getContext: () => ({station_id: 'oven-line', spoken_c: 180, enabled: true, engine: 'live'}),
+  run: (fn) => {upload = fn();}, onUploaded: (result) => uploaded.push(result),
+});
+get('dial-file').handlers.change();
+witness.drop(REASON);   // the record was saved/discarded while the upload ran
+release();
+await upload;
+assert.deepEqual(uploaded, []);
+assert.deepEqual(witness.fields(), {});
+assert.equal(get('witness-message').hidden, false);
+assert.equal(get('witness-message').textContent, `Dial photo was not used: the record was already ${REASON}`);
+""".replace("REASON", json.dumps(reason)))

@@ -1,6 +1,7 @@
 """HTTP adapter for independent dial photos; provider details never reach the browser."""
 import math
 import re
+import time
 
 from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -30,6 +31,7 @@ def _image_type(data):
 @router.post("/api/witness")
 def check_dial(file: UploadFile = File(...), station_id: str = Form(...),
                spoken_c: float | None = Form(None)):
+    received_at = time.time()
     station = config.get_station(station_id)
     if station is None or (spoken_c is not None and not math.isfinite(spoken_c)):
         return _error(422, "invalid_witness", "Unknown station or invalid temperature")
@@ -48,7 +50,7 @@ def check_dial(file: UploadFile = File(...), station_id: str = Form(...),
     except Exception:
         return _error(502, "vision_failed", "Could not read the dial; try another photo")
     result = result.model_copy(update={"status": witness.compare(spoken_c, result)})
-    stored = witness_store.save(station_id, image, extension, result)
+    stored = witness_store.save(station_id, image, extension, result, received_at)
     return {**result.model_dump(), "photo_url": stored["photo_url"], "witness_id": stored["witness_id"]}
 
 

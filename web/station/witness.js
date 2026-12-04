@@ -5,6 +5,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
   const message = document.getElementById("witness-message");
   let result = null;
   let generation = 0;
+  let inFlight = false;
 
   function refresh() {
     const { spoken_c, enabled } = getContext();
@@ -30,6 +31,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     input.value = "";
     if (!file || !getContext().enabled) return;
     const current = ++generation;
+    inFlight = true;
     result = null;
     run(async () => {
       message.hidden = false;
@@ -44,7 +46,8 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
         const response = await fetch("/api/witness", { method: "POST", body });
         const data = await response.json();
         if (!response.ok) throw Object.assign(new Error(data.message || "Photo upload failed"), { status: response.status });
-        if (current !== generation) return;
+        if (current !== generation) return; // the record closed meanwhile: drop() already said so
+        inFlight = false;
         result = data;
         onUploaded(data);
         refresh();
@@ -53,6 +56,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
         }
       } catch (error) {
         if (current === generation) {
+          inFlight = false;
           message.textContent = "Dial photo nahi padh sake. Dobara photo lein.";
           message.style.color = "var(--danger)";
         }
@@ -63,8 +67,19 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
   return {
     refresh,
     fields: () => result ? { witness_id: result.witness_id } : {},
+    // The record was saved or discarded: an upload still in flight belongs to it and must never be used.
+    drop(reason) {
+      generation += 1;
+      result = null;
+      if (!inFlight) return;
+      inFlight = false;
+      message.style.color = "inherit";
+      message.textContent = `Dial photo was not used: the record was already ${reason}`;
+      message.hidden = false;
+    },
     reset() {
       generation += 1;
+      inFlight = false;
       result = null;
       message.hidden = true;
       refresh();

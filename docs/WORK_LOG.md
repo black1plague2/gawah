@@ -76,3 +76,6 @@
 - Made rejected photo IDs nonfatal and retained the latest ID for new connections until save, discard or rejection; polished warning color and mobile samples.
 - Full suite: 1117 passed, 17 skipped before; 1136 passed, 17 skipped in 30.94s after. Changed JS syntax checks and 27 focused browser-fake checks passed.
 - Socket drops fall back to browser mode and clear the draft; the held photo is reattached when Live is reselected. Gemini, real browser/audio and 375 px checks remain unverified.
+
+- FIX2: A late dial photo is never attached to the next record. witness.js drops an upload still in flight when the record is saved or discarded and says so; the server stamps each upload's receive time and rejects a WitnessAttach older than the session's last save or discard (invalid_witness).
+- The draft reset already cleared witness_id; it now also stamps last_closed_at. Tests added: browser-fake save and discard during upload, server stale/fresh attach after save and discard, reset clears witness.
