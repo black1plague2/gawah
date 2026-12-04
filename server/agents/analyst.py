@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 from decimal import Decimal
 from pathlib import Path
 from threading import Lock
@@ -23,6 +24,7 @@ from . import analyst_tools
 log = logging.getLogger("gawah.analyst")
 APP_NAME = "gawah_analyst"
 TIMEOUT_SECONDS = 40  # Live tail latency of the "why" question reached 20 s; one retry must fit.
+LOCK_WAIT_SECONDS = 20  # A second asker queues this long before getting "busy".
 _lock = Lock()
 
 
@@ -215,11 +217,16 @@ async def _run(question, station_id):
 async def answer(question: str, station_id: str) -> dict:
     if not _ready():
         raise Unavailable("Owner Analyst is not configured.")
-    if not _lock.acquire(blocking=False):
-        raise Unavailable("Owner Analyst is busy. Please try again.")
+    started = time.monotonic()
+    while not _lock.acquire(blocking=False):
+        if time.monotonic() - started >= LOCK_WAIT_SECONDS:
+            raise Unavailable("Owner Analyst is busy. Please try again.")
+        await asyncio.sleep(0.05)
+    # Waiting counts against the overall budget so the caller never waits longer than TIMEOUT_SECONDS.
+    remaining = max(TIMEOUT_SECONDS - (time.monotonic() - started), 0.01)
     task = asyncio.create_task(_run_locked(question, station_id))
     try:
-        done, _ = await asyncio.wait({task}, timeout=TIMEOUT_SECONDS)
+        done, _ = await asyncio.wait({task}, timeout=remaining)
         if not done:
             task.cancel()
             task.add_done_callback(_consume)
