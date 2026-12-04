@@ -111,10 +111,6 @@ def test_store_failure_keeps_draft_available_for_retry(context, monkeypatch):
 
 def test_optional_tools_report_stub_status_and_existing_shift_summary(context):
     assert tools.log_downtime("oven 2 band 25 minute", context) == {"status": "not_available"}
-    assert tools.check_dial(context) == {"status": "not_available"}
-    result = {"status": "match", "reading": 180, "legible": True}
-    context.state["witness_result"] = result
-    assert tools.check_dial(context) == result
     assert tools.shift_status(context) == events.stats("oven-line", events.today())["shift"]
 
 
@@ -135,3 +131,27 @@ def test_registered_session_accepts_only_trusted_confirmation(context):
         tools.drop_session(token)
     with pytest.raises(KeyError):
         tools.get_session_state(token)
+
+
+def test_check_dial_uses_witness_store_with_server_owned_draft(context, monkeypatch):
+    from server.domain.contracts import WitnessResult
+    from server.store import witness_store
+    calls = []
+    def resolve(witness_id, station_id, spoken_c):
+        calls.append((witness_id, station_id, spoken_c))
+        return {"witness": WitnessResult(reading=180, legible=True, reason="ok", status="match"),
+                "photo_url": "/photos/x.jpg", "photo_sha256": "0" * 64}
+    monkeypatch.setattr(witness_store, "resolve", resolve)
+    assert tools.check_dial(context) == {"status": "not_available"}
+    tools.propose_record(WORDS, context)
+    context.state["witness_id"] = "a" * 32
+    result = tools.check_dial(context)
+    assert calls == [("a" * 32, "oven-line", 180)]
+    assert result["result"]["status"] == "match" and result["photo_url"] == "/photos/x.jpg"
+
+
+def test_check_dial_reports_unusable_photo_without_leaking(context, monkeypatch):
+    from server.store import witness_store
+    monkeypatch.setattr(witness_store, "resolve", lambda *a: (_ for _ in ()).throw(ValueError("secret path")))
+    context.state["witness_id"] = "a" * 32
+    assert tools.check_dial(context) == {"status": "not_available"}

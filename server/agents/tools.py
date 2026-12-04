@@ -11,6 +11,7 @@ from .. import config
 from ..domain import parser
 from ..domain.contracts import RowIn
 from ..store import db, events
+from . import witness
 from .guards import save_error
 
 
@@ -119,8 +120,17 @@ def log_downtime(utterance: str, tool_context: ToolContext) -> dict:
 
 
 def check_dial(tool_context: ToolContext) -> dict:
-    """Return the most recent dial witness result if there is one."""
-    return _state(tool_context).get("witness_result") or {"status": "not_available"}
+    """Compare the uploaded dial photo with the current draft temperature."""
+    state = _state(tool_context)
+    fields = (state.get("draft") or {}).get("fields") or {}
+    if not state.get("witness_id"):
+        return {"status": "not_available"}
+    try:
+        return witness.check_dial_for_session(
+            {"station_id": state["station_id"], "witness_id": state["witness_id"],
+             "draft": {"temperature_c": fields.get("temperature_c")}})
+    except ValueError:
+        return {"status": "not_available"}
 
 
 def shift_status(tool_context: ToolContext) -> dict:
