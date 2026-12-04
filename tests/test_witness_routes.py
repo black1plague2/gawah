@@ -133,3 +133,38 @@ def test_wrong_station_and_modified_photo_rejected(monkeypatch, tmp_path):
     assert client.post("/api/rows", json=other).status_code == 422
     (tmp_path / photo["photo_url"].lstrip("/")).write_bytes(b"changed")
     assert client.post("/api/rows", json={**GOOD, "witness_id": photo["witness_id"]}).status_code == 422
+
+
+def test_witness_photo_is_single_use(monkeypatch):
+    fake_read(monkeypatch, reading=180)
+    photo = upload().json()
+    body = {**GOOD, "witness_id": photo["witness_id"]}
+    assert client.post("/api/rows", json=body).status_code == 201
+    second = client.post("/api/rows", json=body)
+    assert second.status_code == 422
+    assert second.json() == client.post("/api/rows", json={**GOOD, "witness_id": "a" * 32}).json()
+
+
+def test_simultaneous_attaches_give_one_success(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    fake_read(monkeypatch, reading=180)
+    photo = upload().json()
+    body = {**GOOD, "witness_id": photo["witness_id"]}
+    with ThreadPoolExecutor(8) as pool:
+        codes = list(pool.map(lambda _: client.post("/api/rows", json=body).status_code, range(8)))
+    assert sorted(codes) == [201] + [422] * 7
+
+
+def test_failed_insert_does_not_burn_the_photo(monkeypatch):
+    from server.store import db
+    fake_read(monkeypatch, reading=180)
+    photo = upload().json()
+    body = {**GOOD, "witness_id": photo["witness_id"]}
+    actual = db.add_row
+    def failed(*args, **kwargs):
+        raise OSError("storage unavailable")
+    monkeypatch.setattr(db, "add_row", failed)
+    with pytest.raises(OSError):
+        client.post("/api/rows", json=body)
+    monkeypatch.setattr(db, "add_row", actual)
+    assert client.post("/api/rows", json=body).status_code == 201

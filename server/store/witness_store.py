@@ -33,6 +33,8 @@ def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
 
     if not re.fullmatch(r"[0-9a-f]{32}", witness_id):
         raise ValueError("Unknown witness ID")
+    if _marker(witness_id).exists():
+        raise ValueError("Unknown or invalid witness ID")
     try:
         record = json.loads((config.data_dir() / "witness" / f"{witness_id}.json").read_text(encoding="utf-8"))
         if record["station_id"] != station_id:
@@ -48,3 +50,21 @@ def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
         raise ValueError("Unknown or invalid witness ID") from exc
     return {"witness": result.model_copy(update={"status": compare(spoken_c, result)}),
             "photo_url": photo_url, "photo_sha256": record["photo_sha256"]}
+
+
+def _marker(witness_id: str):
+    return config.data_dir() / "witness" / f"{witness_id}.used"
+
+
+def consume(witness_id: str) -> None:
+    """Atomically mark a photo used; a second caller gets the unknown-ID error."""
+    try:
+        with open(_marker(witness_id), "x"):
+            pass
+    except FileExistsError as exc:
+        raise ValueError("Unknown or invalid witness ID") from exc
+
+
+def release(witness_id: str) -> None:
+    """Return a consumed photo when the record insert failed, so it can be retried."""
+    _marker(witness_id).unlink(missing_ok=True)

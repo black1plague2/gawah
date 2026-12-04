@@ -31,9 +31,15 @@ def add_row(data: RowIn):
     if data.witness_id is not None:
         try:
             attached = witness_store.resolve(data.witness_id, data.station_id, data.temperature_c)
+            witness_store.consume(data.witness_id)
         except ValueError:
             return _invalid("unknown or invalid witness ID")
-    return db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached)
+    try:
+        return db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached)
+    except BaseException:
+        if data.witness_id is not None:
+            witness_store.release(data.witness_id)
+        raise
 
 
 @router.get("/api/rows", response_model=RowsResponse)
