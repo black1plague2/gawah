@@ -76,3 +76,10 @@
 - Made rejected photo IDs nonfatal and retained the latest ID for new connections until save, discard or rejection; polished warning color and mobile samples.
 - Full suite: 1117 passed, 17 skipped before; 1136 passed, 17 skipped in 30.94s after. Changed JS syntax checks and 27 focused browser-fake checks passed.
 - Socket drops fall back to browser mode and clear the draft; the held photo is reattached when Live is reselected. Gemini, real browser/audio and 375 px checks remain unverified.
+
+## 2026-12-04 — REVIEW lane
+
+- Added immutable supervisor reviews, additive SQLite/Postgres schema and shared-chain stamping/verification.
+- Added review POST/list routes, nullable summaries, dashboard decisions and sealed review register; savings unchanged.
+- Baseline: 1138 passed, 17 skipped. Final: 1166 passed, 18 skipped in 39.42s; JS syntax and diff checks pass.
+- Local HTTP and simulated DOM flows pass. Postgres, rendered/mobile/print and live URL checks remain unverified; browser host unavailable.

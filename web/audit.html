@@ -37,9 +37,17 @@
       <tbody id="rows"></tbody>
     </table></div>
     <p id="state" role="status">Reading the register…</p>
+    <section id="review-register" hidden aria-labelledby="reviews-heading">
+      <h2 id="reviews-heading">Sealed reviews</h2>
+      <p class="limits">Supervisor decisions made on this day. Original records remain unchanged.</p>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th>Time</th><th>Record</th><th>Decision</th><th>Reviewer</th><th>Seal (first 8)</th></tr></thead>
+        <tbody id="review-rows"></tbody>
+      </table></div>
+    </section>
     <section class="verify" aria-label="Chain verification">
       <div><p class="ok" id="seal-status" role="status">Checking chain…</p>
-        <p class="how">This verifies the global chain of saved records and downtime. A seal detects changes to the linked observations; it does not verify their accuracy.</p>
+        <p class="how">This verifies the global chain of saved records, downtime and reviews. A seal detects changes to the linked observations; it does not verify their accuracy.</p>
       </div>
     </section>
     <div class="signs"><div>Operator signature</div><div>Supervisor signature</div><div>Date and time</div></div>

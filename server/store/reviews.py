@@ -1,0 +1,113 @@
+"""Append a supervisor decision without changing the witnessed record.
+
+Both backends hold the common chain write lock before checking eligibility,
+so concurrent attempts cannot clear the same record twice or fork the seal.
+"""
+from contextlib import closing
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, Field, StrictInt, field_validator
+
+from . import db, events, seal
+
+Decision = Literal["accept_spoken", "accept_dial", "reject"]
+
+
+class ReviewIn(BaseModel):
+    decision: Decision
+    temperature_c: StrictInt | None = None
+    note: str | None = Field(default=None, max_length=200)
+    reviewer: str = Field(min_length=1, max_length=60)
+
+    @field_validator("reviewer")
+    @classmethod
+    def named_reviewer(cls, value):
+        if not value.strip():
+            raise ValueError("Enter the reviewer's name")
+        return value.strip()
+
+
+class ReviewSummary(BaseModel):
+    decision: Decision
+    temperature_c: int | None
+    reviewer: str
+    created_at: str
+    seal_hash: str
+
+
+class Review(ReviewSummary):
+    id: int
+    row_id: int
+    note: str | None
+    prev_hash: str
+
+
+class ReviewError(ValueError):
+    def __init__(self, status_code, message):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def create(row_id: int, data: ReviewIn) -> dict:
+    """Return the sealed review, or raise ReviewError (404, 409 or 422).
+
+    Accepted temperatures come from the original observation. An optional
+    temperature supplied by the caller must match that decision's stored value.
+    """
+    postgres = bool(db._pg_url())
+
+    def save(conn):
+        placeholder = "%s" if postgres else "?"
+        if postgres:
+            conn.execute("SELECT pg_advisory_xact_lock(%s)", (db.PG_SEED_LOCK,))
+        row = conn.execute(f"SELECT * FROM rows WHERE id = {placeholder}", (row_id,)).fetchone()
+        if row is None:
+            raise ReviewError(404, "Record not found")
+        if not row["needs_review"]:
+            raise ReviewError(409, "This record does not need review")
+        if conn.execute(f"SELECT id FROM reviews WHERE row_id = {placeholder}", (row_id,)).fetchone():
+            raise ReviewError(409, "This record has already been reviewed")
+        temperature = None
+        if data.decision == "accept_spoken":
+            temperature = row["temperature_c"]
+        elif data.decision == "accept_dial":
+            temperature = row["witness_reading"]
+            if temperature is None:
+                raise ReviewError(422, "The photo has no dial reading")
+        if data.temperature_c is not None and data.temperature_c != temperature:
+            raise ReviewError(422, "Temperature must match the selected observation")
+        values = {"row_id": row_id, "decision": data.decision, "temperature_c": temperature,
+                  "note": data.note, "reviewer": data.reviewer, "created_at": db.iso(db.now())}
+        values["prev_hash"], values["seal_hash"] = seal.stamp(conn, "reviews", values)
+        columns = db.REVIEW_COLUMNS
+        sql = f"INSERT INTO reviews ({', '.join(columns)}) VALUES ({', '.join([placeholder] * len(columns))})"
+        params = [values[c] for c in columns]
+        if postgres:
+            return dict(conn.execute(sql + " RETURNING *", params).fetchone())
+        review_id = conn.execute(sql, params).lastrowid
+        return {"id": review_id, **values}
+
+    if postgres:
+        return db._pg(save)
+    with closing(db._connect()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        return save(conn)
+
+
+def attach(rows: list[dict]) -> list[dict]:
+    """Attach review summaries to a page of records, preserving saved flags."""
+    if not rows:
+        return rows
+    ids = [r["id"] for r in rows]
+    found = db.query(f"SELECT * FROM reviews WHERE row_id IN ({', '.join('?' for _ in ids)})", tuple(ids))
+    by_row = {r["row_id"]: ReviewSummary.model_validate(r).model_dump() for r in found}
+    return [{**r, "review": by_row.get(r["id"])} for r in rows]
+
+
+def between(station_id: str, first: date, last: date) -> list[dict]:
+    """Reviews created on these IST days, including reviews of older records."""
+    start, end = events.day_bounds(first, last)
+    return db.query("SELECT reviews.* FROM reviews JOIN rows ON rows.id = reviews.row_id "
+                    "WHERE rows.station_id = ? AND reviews.created_at >= ? AND reviews.created_at < ? "
+                    "ORDER BY reviews.id", (station_id, start, end))

@@ -66,6 +66,21 @@ EVENTS_SCHEMA = """CREATE TABLE IF NOT EXISTS events (
     lang TEXT NOT NULL
 )"""
 
+REVIEWS_SCHEMA = """CREATE TABLE IF NOT EXISTS reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    row_id INTEGER NOT NULL UNIQUE REFERENCES rows(id),
+    decision TEXT NOT NULL CHECK (decision IN ('accept_spoken', 'accept_dial', 'reject')),
+    temperature_c INTEGER,
+    note TEXT CHECK (length(note) <= 200),
+    reviewer TEXT NOT NULL CHECK (length(reviewer) BETWEEN 1 AND 60),
+    created_at TEXT NOT NULL,
+    prev_hash TEXT NOT NULL,
+    seal_hash TEXT NOT NULL,
+    CHECK ((decision = 'reject' AND temperature_c IS NULL) OR
+           (decision != 'reject' AND temperature_c IS NOT NULL))
+)"""
+REVIEW_COLUMNS = ("row_id", "decision", "temperature_c", "note", "reviewer", "created_at", "prev_hash", "seal_hash")
+
 
 def _row_values(station: dict, fields: dict, created_at: datetime) -> dict:
     return {**ROW_DEFAULTS, "created_at": iso(created_at), "station_id": station["id"],
@@ -126,6 +141,7 @@ def _connect() -> sqlite3.Connection:
         if name not in existing:
             conn.execute(f"ALTER TABLE rows ADD COLUMN {name} {definition}")
     conn.execute(DOWNTIME_SCHEMA)
+    conn.execute(REVIEWS_SCHEMA)
     conn.execute(EVENTS_SCHEMA)
     if conn.execute("SELECT COUNT(*) FROM rows").fetchone()[0] == 0:
         for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
@@ -185,6 +201,8 @@ def _pg(work):
                             definition = "BOOLEAN NOT NULL DEFAULT FALSE"
                         conn.execute(f"ALTER TABLE rows ADD COLUMN IF NOT EXISTS {name} {definition}")
                     conn.execute(DOWNTIME_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
+                    conn.execute(REVIEWS_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+                                 .replace("row_id INTEGER", "row_id BIGINT"))
                     conn.execute(EVENTS_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
                                  .replace("first_try INTEGER", "first_try BOOLEAN"))
                     if conn.execute("SELECT COUNT(*) AS n FROM rows").fetchone()["n"] == 0:
