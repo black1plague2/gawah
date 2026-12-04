@@ -7,3 +7,7 @@ __pycache__/
 .DS_Store
 .vercel/
 .env*.local
+
+# local secrets in any form
+.env*
+!.env.example
