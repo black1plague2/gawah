@@ -310,7 +310,7 @@ def _bind(items, station, filled, expect, unsure=False):
                 take("rejects", j)
             elif unsure:
                 pass  # "pata nahi": not a zero
-            elif ("KEY", "none") in items[i + 1:i + 3] and all(x[0] == "KEY" for x in items[i + 1:i + 3])                     or (i > 0 and items[i - 1] in (("KEY", "any"), ("KEY", "none"))):
+            elif ("KEY", "none") in items[i + 1:i + 3] and all(x[0] == "KEY" for x in items[i + 1:i + 3]) \n                    or (i > 0 and items[i - 1] in (("KEY", "any"), ("KEY", "none"))):
                 got["rejects"] = 0
     left = [i for i in range(len(items)) if num(i) is not None]
     if not unsure and expect == "rejects" and filled.get("rejects") is None and ("KEY", "none") in items \
