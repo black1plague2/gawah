@@ -19,7 +19,7 @@ def get_config():
         "stations": list(config.STATIONS.values()),
         "engines": {
             "browser": {"label": "Browser speech (no key)"},
-            "live": {"configured": configured},
+            "live": {"configured": configured, **({"video": True} if configured and config.live_video_enabled() else {})},
         },
         "samples": config.SAMPLES,
         "prompts": config.PROMPTS,

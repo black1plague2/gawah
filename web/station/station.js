@@ -8,6 +8,7 @@ import {
 import * as speech from "/station/speech.js";
 import { createLive, canCapture } from "/station/live.js";
 import { createWitness } from "/station/witness.js";
+import { createCamera } from "/station/camera.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
@@ -28,7 +29,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms))
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
-let witness;
+let witness, camera, dialVideo = false;
 let reconnectPhoto = false;
 let stopClip = () => {};
 const st = {
@@ -116,6 +117,7 @@ function buildEngine(config) {
   label.append(engineSelect);
   e.append(label);
   sketchBox(e, { fill: "marker-1", shadow: false });
+  dialVideo = Boolean(config.engines?.live?.video);
   setEngine(config.engines?.live?.configured ? "live" : "browser");
 }
 
@@ -164,6 +166,7 @@ function setEngine(value) {
       if (!$("samples-dialog").open) $("samples-dialog").showModal();
     },
   }) : null;
+  camera?.refresh();
   $("live-reply").hidden = true;
   renderMic();
 }
@@ -222,7 +225,8 @@ function renderControls() {
   const locked = st.busy || st.listening;
   if (engineSelect) engineSelect.disabled = locked;
   $("yesno").hidden = !(st.mode === "readback" || st.mode === "confirm");
-  $("yes").disabled = $("no").disabled = locked;
+  $("yes").disabled = locked || Boolean(witness?.blocking());
+  $("no").disabled = locked;
   const key = whenKey();
   for (const b of sampleButtons) {
     b.hidden = b.dataset.when !== key || b.dataset.lang !== lang.code;
@@ -235,6 +239,7 @@ function renderControls() {
   $("mic").setAttribute("aria-busy", String(st.busy));
   $("mic").dataset.state = st.listening ? "listening" : st.busy ? "thinking" : "idle";
   witness?.refresh();
+  camera?.refresh();
 }
 
 function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
@@ -459,6 +464,7 @@ function toIdle({ keepTranscript = false, keepWitness = false } = {}) {
   st.loop?.remove();
   Object.assign(st, { loop: null, res: null, utterances: [], source: null, audioUrl: null, unclear: 0 });
   if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
+  camera?.close();
   paintBoxes(null);
   setPrompt("");
   clearMessages();
@@ -541,6 +547,8 @@ function wrongLanguage(res) {
 
 function showSaved() {
   reconnectPhoto = false;
+  witness?.endRecord("saved");
+  camera?.close();
   st.gen += 1;
   const gen = st.gen;
   clearArrow();
@@ -791,11 +799,18 @@ async function init() {
   const params = new URLSearchParams(location.search);
   // ?station=<id> picks a station; no id, or an unknown one, gives the default (the Oven Line).
   station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
-  witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"),
+  witness = createWitness({ run: busy, onChange: () => renderControls(), announce: (text) => speech.speak(text, "hi-IN"),
     onUploaded: (data) => { if (engine === "live") live?.witness(data.witness_id); }, getContext: () => ({
     station_id: station.id, spoken_c: st.res?.fields?.temperature_c, engine,
-    enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
+    enabled: !st.busy && !st.listening && (engine === "live"
+      ? ["idle", "readback", "asking", "confirm"].includes(st.mode)
+      : ["readback", "asking", "confirm"].includes(st.mode)),
   }) });
+  camera = createCamera({
+    getContext: () => ({ enabled: engine === "live" && dialVideo }),
+    sendFrame: (data) => live?.frame(data),
+    upload: (file, options) => witness.upload(file, options),
+  });
   languages = config.languages;
   let saved = null;
   try {

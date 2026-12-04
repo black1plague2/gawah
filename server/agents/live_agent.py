@@ -38,9 +38,9 @@ def build_run_config(station: dict, lang: str = "hi") -> RunConfig:
         output_audio_transcription=types.AudioTranscriptionConfig(),
         realtime_input_config=types.RealtimeInputConfig(
             automatic_activity_detection=types.AutomaticActivityDetection(disabled=True)),
-        session_resumption=types.SessionResumptionConfig(transparent=True),
+        session_resumption=types.SessionResumptionConfig(transparent=True) if config.live_video_enabled() else None,
         context_window_compression=types.ContextWindowCompressionConfig(
-            sliding_window=types.SlidingWindow()),
+            sliding_window=types.SlidingWindow()) if config.live_video_enabled() else None,
     )
 
 
@@ -59,12 +59,21 @@ def build_runner(*, model=None, runner_factory=None):
     agent = LlmAgent(
         name=APP_NAME,
         model=model or live_model(),
-        instruction=Path(__file__).with_name("prompts").joinpath("live_hi.md").read_text(encoding="utf-8"),
+        instruction=instruction(),
         tools=adk_tools,
         before_tool_callback=before_tool_callback,
     )
     return (runner_factory or Runner)(
         app_name=APP_NAME, agent=agent, session_service=InMemorySessionService())
+
+
+def instruction() -> str:
+    """The Live prompt; the camera rule is added only when dial view is on."""
+    prompts = Path(__file__).with_name("prompts")
+    text = prompts.joinpath("live_hi.md").read_text(encoding="utf-8")
+    if config.live_video_enabled():
+        text += "\n" + prompts.joinpath("live_video.md").read_text(encoding="utf-8")
+    return text
 
 
 def vertex_ready() -> bool:

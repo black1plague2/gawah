@@ -107,3 +107,14 @@
 - Added `analyst_tools.snapshot`: today/yesterday and this/last week by machine for rejects, out-of-limit and downtime, plus today's review flags and downtime reasons. It is read once per request and sent with the question as compact figure lines (date ranges listed once); validation and the one retry are unchanged.
 - The prompt answers from the snapshot first and calls a tool only for uncovered questions. The panel aborts at 45 s so it never hangs.
 - Real run (8 calls, 4 questions twice): 8/8 answered in 5, 5, 5, 6, 6, 10, 12 and 17 s (median 6 s). Full suite 1194 passed, 17 skipped.
+## 2026-12-04 - VIDEO dial view
+
+- Added the opt-in `GAWAH_LIVE_VIDEO=1` flag, the additive `frame` WebSocket message (JPEG, at most 150 KB, 2 per second, forwarded as image/jpeg), compression plus resumption in RunConfig only when on, and a clean close on GoAway.
+- Added `web/station/camera.js` (rear camera, 1 fps at 768 px, closes after save, discard or 90 s) with a 1600 px still that goes through the existing witness upload and then `live.witness(id)`; the Live prompt gains a guidance-only camera rule.
+- Full suite: 1136 passed, 17 skipped before; 1159 passed, 17 skipped after. Real Live check through the app server passed; Live never read the dial, the sealed still check marked the record mismatch. Session resumption was not exercised.
+
+## 2026-12-04 - VIDEO early dial check
+
+- The dial check now starts while the worker speaks: the dial view takes its single 1600 px still 1.5 s after opening (and again after each record if the preview stays open), and in Live mode the manual Dial photo is allowed before speaking. The server already recomputes the status from the draft temperature at save (`witness_store.resolve`).
+- While a check is in flight the page shows "Checking dial…" and keeps Haan disabled (Live only) for at most 60 s, then "Dial check is slow; you can save without it". Nahi stays available.
+- A bad Frame with the flag on is dropped with a non-fatal `invalid_frame` error instead of closing the socket. Full suite 1167 passed, 17 skipped.

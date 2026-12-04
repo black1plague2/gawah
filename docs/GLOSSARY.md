@@ -71,3 +71,6 @@ _Avoid_: Guaranteed saving, measured financial return
 **Owner Analyst**:
 A read-only text agent that answers the owner's questions only from saved records through fixed read tools, quoting each figure with its date range; it can never create, change or seal anything.
 _Avoid_: Chatbot, advisor, root-cause finder
+**Dial view**:
+An opt-in rear-camera preview (flag `GAWAH_LIVE_VIDEO`) whose 1 fps frames only help Live guide the worker to show the dial clearly. A still taken while it is open goes through the normal **Witness check**; the frames are never evidence and never stored.
+_Avoid_: Video witness, live dial reading

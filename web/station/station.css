@@ -120,3 +120,7 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .embed .value { font-size: 40px; }
 .embed .side { margin-top: 6px; gap: 6px; }
 .embed .task-actions .btn, .embed .side .btn { min-height: 44px; }
+
+/* Dial view: rear-camera preview, about 4:3, under the value boxes. */
+.dial-view { width: 100%; max-width: 480px; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; }
+.dial-view video { width: 100%; height: 100%; object-fit: cover; display: block; }

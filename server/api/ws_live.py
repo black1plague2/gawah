@@ -1,6 +1,11 @@
 """Thin PCM/JSON adapter between the frozen protocol and ADK Live events."""
 import asyncio
+import base64
+import binascii
+import re
+from collections import deque
 from contextlib import aclosing, suppress
+from time import monotonic
 from uuid import uuid4
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -17,9 +22,24 @@ from ..store import witness_store
 router = APIRouter()
 IDLE_TIMEOUT = 120
 SESSION_TIMEOUT = 1800
+MAX_FRAME_BYTES = 150 * 1024
+MAX_FRAME_MESSAGE = 4 * ((MAX_FRAME_BYTES + 2) // 3) + 1024
+
+
+FRAME_PREFIX = re.compile(r'\s*\{\s*"type"\s*:\s*"frame"')
+
+
+async def _invalid_frame(socket):
+    """A bad dial-view frame is dropped; the session carries on."""
+    await socket.send_json(protocol.Error(error="invalid_frame", message=
+        "Dial view frame was not accepted.").model_dump())
 
 
 class ProtocolError(ValueError):
+    pass
+
+
+class PhotosUnavailable(ProtocolError):
     pass
 
 
@@ -89,6 +109,8 @@ class Conversation:
 
 async def _upstream(socket, queue, conversation):
     active = False
+    audio_started = False
+    frame_times = deque()
     while True:
         message = await asyncio.wait_for(socket.receive(), IDLE_TIMEOUT)
         if message["type"] == "websocket.disconnect":
@@ -97,26 +119,60 @@ async def _upstream(socket, queue, conversation):
             pcm = message["bytes"]
             if not active or not 640 <= len(pcm) <= 1280 or len(pcm) % 2:
                 raise ProtocolError("Send 20–40 ms PCM16 frames inside a talk activity.")
+            if not audio_started:
+                queue.send_activity_start()
+                audio_started = True
             queue.send_realtime(types.Blob(data=pcm, mime_type="audio/pcm;rate=16000"))
             continue
         text = message.get("text", "")
-        if len(text) > 8192:
+        frame_text = config.live_video_enabled() and FRAME_PREFIX.match(text[:64]) is not None
+        if len(text) > MAX_FRAME_MESSAGE:
+            if frame_text:
+                await _invalid_frame(socket)
+                continue
+            raise ProtocolError("Live message is too large.")
+        try:
+            event = protocol.ClientMessage.model_validate_json(text).root
+        except ValidationError:
+            if frame_text:
+                await _invalid_frame(socket)
+                continue
+            raise
+        if not isinstance(event, protocol.Frame) and len(text) > 8192:
             raise ProtocolError("Live text message is too large.")
-        event = protocol.ClientMessage.model_validate_json(text).root
         if isinstance(event, protocol.End):
             return
         if isinstance(event, protocol.ActivityStart):
             if active:
                 raise ProtocolError("A talk activity is already open.")
             active = True
+            audio_started = False
             conversation.transcript = ""
             conversation.spoken_draft_id = conversation.visible_id
-            queue.send_activity_start()
         elif isinstance(event, protocol.ActivityEnd):
             if not active:
                 raise ProtocolError("Start a talk activity before ending it.")
             active = False
-            queue.send_activity_end()
+            if audio_started:
+                queue.send_activity_end()
+            audio_started = False
+        elif isinstance(event, protocol.Frame):
+            if not config.live_video_enabled():
+                raise PhotosUnavailable()
+            try:
+                jpeg = base64.b64decode(event.jpeg_b64, validate=True)
+            except (ValueError, binascii.Error):
+                await _invalid_frame(socket)
+                continue
+            if len(jpeg) > MAX_FRAME_BYTES or not jpeg.startswith(b"\xff\xd8"):
+                await _invalid_frame(socket)
+                continue
+            now = monotonic()
+            while frame_times and now - frame_times[0] >= 1:
+                frame_times.popleft()
+            if len(frame_times) < 2:
+                frame_times.append(now)
+                queue.send_realtime(types.Blob(data=jpeg, mime_type="image/jpeg"))
         elif isinstance(event, protocol.TextMessage):
             if active:
                 raise ProtocolError("Finish the talk activity before sending text.")
@@ -134,7 +190,7 @@ async def _upstream(socket, queue, conversation):
             else:
                 state["witness_id"] = event.witness_id
         else:
-            raise ProtocolError("Live photos are not available; use the witness photo upload.")
+            raise PhotosUnavailable()
 
 
 def event_messages(event):
@@ -172,6 +228,8 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
         live_request_queue=queue, run_config=run_config,
     )) as stream:
         async for event in stream:
+            if event.go_away:
+                return  # Close cleanly; the client's reconnect path takes over.
             transcription = event.input_transcription
             if transcription:
                 conversation.transcript += transcription.text or ""
@@ -234,6 +292,10 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
             raise TimeoutError
         for task in done:
             task.result()
+    except PhotosUnavailable:
+        code = 1008
+        await socket.send_json(protocol.Error(error="invalid_message", message=
+            "Live photos are not available; use the witness photo upload.").model_dump())
     except (ProtocolError, ValidationError):
         code = 1008
         await socket.send_json(protocol.Error(error="invalid_message", message=

@@ -1,0 +1,1 @@
+You may receive camera frames. Use them only to help the worker show the dial clearly: ask them to point the camera at the dial, move closer, or uncover it. Never say a dial number, and never say whether the dial matches; the dial check is done separately.

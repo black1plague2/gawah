@@ -118,7 +118,7 @@ export function createLive({ station, language, onMessage, onFallback, onAudio =
         try {
           if (data instanceof ArrayBuffer) { clearTimeout(responseTimer); play(data); return; }
           const message = JSON.parse(data);
-          if (message.type === "error" && message.error !== "invalid_witness") { fail(); return; }
+          if (message.type === "error" && message.error !== "invalid_witness" && message.error !== "invalid_frame") { fail(); return; }
           if (message.type === "saved" || (message.type === "tool" && message.result?.status === "discarded") ||
               (message.type === "error" && message.error === "invalid_witness")) pendingWitness = null;
           clearTimeout(responseTimer);
@@ -234,5 +234,13 @@ export function createLive({ station, language, onMessage, onFallback, onAudio =
     if (socket?.readyState === WebSocket.OPEN) send({ type: "witness", witness_id: id });
   }
 
-  return { text, listen, speakClip, close, flush, witness };
+  // Dial-view guidance frames. Never queued: a frame with no open socket is dropped.
+  function frame(jpegB64) {
+    if (socket?.readyState === WebSocket.OPEN) {
+      if (socket.bufferedAmount > 256 * 1024) return;
+      send({ type: "frame", jpeg_b64: jpegB64 });
+    } else if (!connecting) connect().catch(() => {});
+  }
+
+  return { text, listen, speakClip, close, flush, witness, frame };
 }

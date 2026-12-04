@@ -60,8 +60,11 @@
       </div>
       <div class="values-wrap"><div class="values" id="values"></div></div>
       <div class="task-actions"><button type="button" class="btn" id="downtime">Machine band</button>
-      <button type="button" class="btn" id="dial-photo" disabled>Dial photo</button></div>
+      <button type="button" class="btn" id="dial-photo" disabled>Dial photo</button>
+      <button type="button" class="btn" id="show-dial" aria-expanded="false" aria-controls="dial-view" hidden>Show dial</button></div>
       <input type="file" id="dial-file" accept="image/*" capture="environment" hidden>
+      <div id="dial-view" class="dial-view" hidden><video id="dial-preview" playsinline muted></video></div>
+      <p id="camera-message" role="status" aria-live="polite" hidden></p>
       <p id="witness-message" role="status" aria-live="polite" hidden></p>
 
       <div class="actions">

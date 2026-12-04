@@ -3,7 +3,8 @@ from server import config
 from server.agents import live_agent
 
 
-def test_push_to_talk_config_keeps_hindi_audio_and_session_continuity():
+def test_push_to_talk_config_keeps_hindi_audio_and_session_continuity(monkeypatch):
+    monkeypatch.setenv("GAWAH_LIVE_VIDEO", "1")
     run = live_agent.build_run_config(config.STATION, "hi")
     assert run.response_modalities == ["AUDIO"]
     assert run.speech_config.language_code == "hi-IN"

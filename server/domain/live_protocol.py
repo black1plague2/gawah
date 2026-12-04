@@ -34,6 +34,12 @@ class Photo(BaseModel):
     mime_type: Literal["image/jpeg"] = "image/jpeg"
 
 
+class Frame(BaseModel):
+    """Ephemeral dial guidance, never witness evidence. VIDEO lane addition."""
+    type: Literal["frame"] = "frame"
+    jpeg_b64: str = Field(min_length=1, max_length=204800)
+
+
 class End(BaseModel):
     type: Literal["end"] = "end"
 
@@ -44,7 +50,7 @@ class WitnessAttach(BaseModel):
     witness_id: str = Field(pattern=r"^[0-9a-f]{32}$")
 
 
-class ClientMessage(RootModel[Annotated[Union[ActivityStart, ActivityEnd, TextMessage, Photo, End, WitnessAttach], Field(discriminator="type")]]):
+class ClientMessage(RootModel[Annotated[Union[ActivityStart, ActivityEnd, TextMessage, Photo, Frame, End, WitnessAttach], Field(discriminator="type")]]):
     pass
 
 
