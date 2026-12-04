@@ -6,6 +6,7 @@ import {
   sketchBox, sketchCircle, sketchLoop, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon, reducedMotion,
 } from "/shared/sketch.js";
 import * as speech from "/station/speech.js";
+import { createLive, canCapture } from "/station/live.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
@@ -25,6 +26,7 @@ function el(tag, cls, text) {
 const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms));
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
+let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
 const st = {
   mode: "loading", res: null, utterances: [], source: null, audioUrl: null, unclear: 0,
   busy: false, listening: false, micOk: false, gen: 0,
@@ -60,9 +62,12 @@ async function busy(fn) {
 
 // ---------- voice ----------
 async function say(p) {
+  if (engine === "live") return; // The on-screen tool read-back is authoritative; speech is best effort.
   const spoken = await speech.speak(p.text, lang.locale);
   $("voice-note").hidden = spoken;
 }
+
+const displaySay = (say) => engine === "live" ? (say.text || say.hi || say.roman) : say.roman;
 
 // ---------- building the page ----------
 function buildBoxes() {
@@ -85,10 +90,63 @@ function buildBoxes() {
   }
 }
 
-function buildEngine() {
+function buildEngine(config) {
   const e = $("engine");
-  e.append(el("span", "engine-badge", "Speech engine: Browser"));
+  const label = el("label", "engine-badge", "Speech engine: ");
+  engineSelect = el("select");
+  engineSelect.id = "engine-select";
+  label.htmlFor = engineSelect.id;
+  for (const [value, name] of [["browser", "Browser"], ["live", "Gemini Live"]]) {
+    const option = el("option", null, name);
+    option.value = value;
+    option.disabled = value === "live" && !config.engines?.live?.configured;
+    engineSelect.append(option);
+  }
+  engineSelect.addEventListener("change", () => { setEngine(engineSelect.value); toIdle(); });
+  label.append(engineSelect);
+  e.append(label);
   sketchBox(e, { fill: "marker-1", shadow: false });
+  setEngine(config.engines?.live?.configured ? "live" : "browser");
+}
+
+function setEngine(value) {
+  live?.close();
+  speech.stopSpeaking();
+  liveInput = liveOutput = "";
+  engine = engineSelect.value = value;
+  live = value === "live" ? createLive({
+    station: station.id, language: lang.code,
+    onMessage(message) {
+      if (message.type === "transcript_in") {
+        liveInput += message.text;
+        writeWords(liveInput);
+        if (message.finished) liveInput = "";
+      } else if (message.type === "transcript_out") {
+        liveOutput += message.text;
+        $("live-reply").textContent = liveOutput;
+        $("live-reply").hidden = false;
+        if (message.finished) liveOutput = "";
+      } else if (message.type === "draft") {
+        route(message);
+      } else if (message.type === "saved") {
+        paintBoxes(message.row);
+        showSaved();
+      } else if (message.type === "flag") {
+        showReply(message.message, true);
+      } else if (message.type === "tool" && message.result.status === "discarded") {
+        toIdle();
+      }
+    },
+    onFallback(message) {
+      setEngine("browser");
+      toIdle(); // A server draft cannot become an unguarded HTTP save after failure.
+      $("error").textContent = message;
+      $("error").hidden = false;
+      $("tester").open = true;
+    },
+  }) : null;
+  $("live-reply").hidden = true;
+  renderMic();
 }
 
 // One button per language pack, each in its own script. The selected one carries a tick and a
@@ -143,6 +201,7 @@ const whenKey = () => (st.mode === "idle" ? "idle" : st.mode === "asking" ? `ask
 
 function renderControls() {
   const locked = st.busy || st.listening;
+  if (engineSelect) engineSelect.disabled = locked;
   $("yesno").hidden = !(st.mode === "readback" || st.mode === "confirm");
   $("yes").disabled = $("no").disabled = locked;
   const key = whenKey();
@@ -155,7 +214,7 @@ function renderControls() {
   document.body.dataset.listening = st.listening ? "yes" : "no";
 }
 
-function renderMic(ok = speech.canListen()) {
+function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
   st.micOk = ok;
   $("mic").disabled = !st.micOk;
   $("mic-label").textContent = st.micOk ? lang.labels.mic : lang.labels.mic_unavailable;
@@ -188,6 +247,7 @@ function setLang(code) {
     localStorage.setItem(LANG_KEY, code);
   } catch { /* storage refused: the choice lasts until the page is reloaded */ }
   speech.stopSpeaking();
+  setEngine(engine); // A new language starts a fresh server conversation.
   renderLang();
   renderMic(st.micOk);
   toIdle(); // a row half said in the old language is dropped
@@ -298,6 +358,7 @@ function showExample() {
 function beginUtterance() {
   if (st.mode === "saved") toIdle();
   speech.stopSpeaking();
+  liveInput = liveOutput = "";
   clearMessages();
   const t = $("transcript");
   t.replaceChildren();
@@ -389,7 +450,7 @@ function showReadback(res, before) {
   setMode("readback");
   paintBoxes(res.fields, res.problems);
   noteFlags(res.flags);
-  setPrompt(res.say.roman);
+  setPrompt(displaySay(res.say));
   say(res.say);
   drawFields(FIELDS, freshOf(res.fields, before));
   focusIfLost("yes");
@@ -401,7 +462,7 @@ function showAsking(res, before) {
   setMode("asking");
   const fresh = freshOf(res.fields, before);
   paintBoxes(res.fields, res.problems);
-  setPrompt(res.say.roman);
+  setPrompt(displaySay(res.say));
   say(res.say);
   pointAt(res.ask);
   drawFields(FIELDS.filter((f) => fresh.has(f) || res.problems.some((p) => p.field === f)), fresh);
@@ -425,7 +486,7 @@ function showConfirm(res, before) {
   b.value.textContent = d.value;
   b.labelText.textContent = d.label;
   sketchBox(b.box, { fill: "paper" });
-  setPrompt(res.say.roman);
+  setPrompt(displaySay(res.say));
   say(res.say);
   drawFields(FIELDS, freshOf(res.fields, before));
   focusIfLost("yes");
@@ -435,7 +496,7 @@ function showConfirm(res, before) {
 function showMisheard(reply) {
   toIdle({ keepTranscript: true });
   strikeWords();
-  showReply(reply.roman, true);
+  showReply(displaySay(reply), true);
   say(reply);
 }
 
@@ -493,6 +554,7 @@ function route(res) {
 
 // ---------- input from any source ----------
 async function handleText(text, source, audioUrl = null) {
+  if (engine === "live") return live.text(text);
   if (st.mode === "readback" || st.mode === "confirm") {
     const { answer } = await api("/api/confirm", { text, lang: lang.code });
     return answerWith(answer);
@@ -506,6 +568,7 @@ async function handleText(text, source, audioUrl = null) {
 }
 
 async function answerWith(answer) {
+  if (engine === "live") return live.text(answer === "yes" ? lang.labels.yes : answer === "no" ? lang.labels.no : answer);
   st.answers += 1; // p7: every yes, no or unclear in this attempt
   if (answer === "unclear") return unclear();
   if (st.mode === "confirm") {
@@ -586,7 +649,7 @@ function pressStart() {
   beginUtterance();
   let ctl;
   try {
-    ctl = speech.listen(writeWords, lang.locale);
+    ctl = engine === "live" ? live.listen() : speech.listen(writeWords, lang.locale);
   } catch {
     return micUnavailable();
   }
@@ -602,7 +665,7 @@ function pressEnd() {
   const press = st.press;
   if (!press || press.released) return;
   press.released = true;
-  if (performance.now() - press.t0 < SHORT_PRESS_MS) {
+  if (engine !== "live" && performance.now() - press.t0 < SHORT_PRESS_MS) {
     press.cancelled = true;
     press.ctl.abort();
     endListening(press);
@@ -621,6 +684,7 @@ function endListening(press) {
 function heard(press, result) {
   if (press.cancelled) return;
   endListening(press);
+  if (result.live) return; // Tool results arrive through the Live socket.
   if (speech.MIC_ERRORS.has(result.error)) return micUnavailable();
   busy(() => handleText(result.text, "mic_browser"));
 }
@@ -685,7 +749,7 @@ async function init() {
   await document.fonts.ready;
 
   $("mic-disc").append(icon("mic"));
-  buildEngine();
+  buildEngine(config);
   buildLangs();
   buildStations(config.stations, params.has("tester"));
   // A station's own samples replace the oven ones; they carry no `lang`, so they show with Hindi only.
@@ -702,6 +766,7 @@ async function init() {
   $("yes").addEventListener("click", () => busy(() => answerWith("yes")));
   $("no").addEventListener("click", () => busy(() => answerWith("no")));
   $("typed-form").addEventListener("submit", sendTyped);
+  window.addEventListener("pagehide", () => live?.close());
   new ResizeObserver(() => st.arrow?.handle.redraw()).observe($("values"));
   toIdle();
 }

@@ -1,0 +1,128 @@
+"""Live conversation tools over the parser and record store.
+
+Session state is server-owned. Reassign values so ADK records their deltas.
+"""
+from uuid import uuid4
+from types import SimpleNamespace
+
+from google.adk.tools.tool_context import ToolContext
+
+from .. import config
+from ..domain import parser
+from ..domain.contracts import RowIn
+from ..store import db, events
+from .guards import save_error
+
+
+_sessions: dict[str, dict] = {}
+
+
+def register_session(initial: dict) -> str:
+    """Create server-authoritative state for the lifetime of a Live socket."""
+    token = uuid4().hex
+    _sessions[token] = dict(initial)
+    return token
+
+
+def get_session_state(token: str) -> dict:
+    return _sessions[token]
+
+
+def drop_session(token: str) -> None:
+    _sessions.pop(token, None)
+
+
+def trusted_context(token: str):
+    """Context for a server-verified transcript or direct client confirmation."""
+    get_session_state(token)
+    return SimpleNamespace(state={"live_session_token": token}, trusted_input=True)
+
+
+def _state(context):
+    token = context.state.get("live_session_token")
+    return get_session_state(token) if token else context.state
+
+
+def _untrusted(context):
+    return bool(context.state.get("live_session_token")) and not getattr(context, "trusted_input", False)
+
+
+def propose_record(utterance: str, tool_context: ToolContext) -> dict:
+    """Parse the worker's exact words; return the question or read-back to speak."""
+    state = _state(tool_context)
+    previous = state.get("draft") or {}
+    result = parser.parse(
+        utterance, config.get_station(state["station_id"]),
+        draft=previous.get("fields"), expect=state.get("expect"), lang=state.get("lang", "hi"),
+    )
+    _set_draft(state, result)
+    state["transcript"] = " ".join(filter(None, [state.get("transcript", ""), utterance]))[-1000:]
+    return result
+
+
+def _set_draft(state, result):
+    result["draft_id"] = uuid4().hex
+    state["draft"] = result
+    state["draft_id"] = result["draft_id"]
+    state["confirmed_draft_id"] = None
+    state["expect"] = result["ask"]
+
+
+def _reset_draft(state):
+    for key in ("draft", "draft_id", "confirmed_draft_id", "expect"):
+        state[key] = None
+    state["transcript"] = ""
+
+
+def confirm(answer_text: str, tool_context: ToolContext) -> dict:
+    """Check the worker's exact answer to the last question or read-back."""
+    if _untrusted(tool_context):
+        return {"error": "untrusted_confirmation", "message": "Wait for the worker's answer."}
+    state = _state(tool_context)
+    answer = parser.confirm(answer_text, lang=state.get("lang", "hi"))
+    state["confirmed_draft_id"] = None
+    if answer == "no":
+        _reset_draft(state)
+        return {"answer": answer, "status": "discarded"}
+    draft = state.get("draft") or {}
+    if answer == "yes" and draft.get("status") == "confirm_machine":
+        fields = {**draft["fields"], "machine": draft["suggest"]["value"]}
+        result = parser.parse("", config.get_station(state["station_id"]),
+                              draft=fields, lang=state.get("lang", "hi"))
+        _set_draft(state, result)
+        return {"answer": answer, **result}
+    if answer == "yes" and draft.get("status") == "complete":
+        state["confirmed_draft_id"] = state.get("draft_id")
+    return {"answer": answer, "confirmed_draft_id": state.get("confirmed_draft_id")}
+
+
+def save_record(tool_context: ToolContext) -> dict:
+    """Save the worker-confirmed draft once using the normal record insert."""
+    if _untrusted(tool_context):
+        return {"error": "untrusted_save", "message": "Wait for the worker's answer."}
+    state = _state(tool_context)
+    if refusal := save_error(state):
+        return refusal
+    draft_id = state["draft_id"]
+    row_in = RowIn(station_id=state["station_id"], **state["draft"]["fields"],
+                   transcript=state.get("transcript", ""), source="live")
+    row = db.add_row(config.get_station(row_in.station_id),
+                     row_in.model_dump(exclude={"station_id"}))
+    state["saved_draft_ids"] = [*state.get("saved_draft_ids", []), draft_id]
+    _reset_draft(state)
+    return row
+
+
+def log_downtime(utterance: str, tool_context: ToolContext) -> dict:
+    """Downtime logging is not yet available."""
+    return {"status": "not_available"}
+
+
+def check_dial(tool_context: ToolContext) -> dict:
+    """Return the most recent dial witness result if there is one."""
+    return _state(tool_context).get("witness_result") or {"status": "not_available"}
+
+
+def shift_status(tool_context: ToolContext) -> dict:
+    """Return this station's existing shift summary for today in India."""
+    return events.stats(_state(tool_context)["station_id"], events.today())["shift"]

@@ -20,3 +20,10 @@
 - Expanded CSV evidence, removed dead query/config branches, supplied explicit savings defaults/assumptions, and corrected Compose gcloud mounting and configuration docs.
 - Baseline: 864 passed, 17 skipped; final: 869 passed, 17 skipped in 13.92s. Red/green regressions cover client forgery and transactional stamping; mocked Postgres checks cover initialization and observation hooks.
 - Real local HTTP flow and startup without ADC passed; pip check and diff whitespace check passed. Verified installed genai environment defaults and google.auth.default source; real Postgres, Docker, Gemini/ADC and live URL checks remain unverified.
+
+## 2026-12-04 — L1 Live core
+
+- Added the ADK Live socket, parser tools, guarded server-owned confirmation, regional client and exact on-screen read-back with a best-effort spoken follow-up.
+- Added push-to-talk audio capture, interruption-aware playback, Gemini Live engine selection, typed/browser fallback and an ADC manual smoke script.
+- Baseline: 869 passed, 17 skipped. Full suite after L1: 921 passed, 17 skipped (see final verification output).
+- The external probe confirmed Live at us-central1, but actual tool scheduling, finished speech transcription, model read-back, microphone and live URL checks remain open.
