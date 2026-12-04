@@ -2,7 +2,31 @@
 // messages; transport and microphone failures return control to browser speech.
 export const canCapture = () => Boolean(globalThis.isSecureContext && navigator.mediaDevices?.getUserMedia && globalThis.AudioWorkletNode);
 
-export function createLive({ station, language, onMessage, onFallback }) {
+// Average channels and integrate over each 16 kHz interval, as the mic worklet
+// does. Pad only the final 20 ms frame; never send a short WebSocket frame.
+function* clipFrames(buffer) {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  const ratio = buffer.sampleRate / 16000;
+  const length = Math.floor(buffer.length / ratio);
+  let frame = new ArrayBuffer(640), view = new DataView(frame);
+  for (let i = 0; i < length; i++) {
+    const start = i * ratio, end = (i + 1) * ratio;
+    let sum = 0;
+    for (let j = Math.floor(start); j < Math.ceil(end); j++) {
+      const weight = Math.min(end, j + 1) - Math.max(start, j);
+      for (const channel of channels) sum += channel[j] * weight;
+    }
+    const value = Math.max(-1, Math.min(1, sum / ratio / channels.length));
+    view.setInt16((i % 320) * 2, Math.max(-32768, Math.min(32767, Math.round(value * 32768))), true);
+    if (i % 320 === 319) {
+      yield frame;
+      frame = new ArrayBuffer(640); view = new DataView(frame);
+    }
+  }
+  if (length % 320) yield frame;
+}
+
+export function createLive({ station, language, onMessage, onFallback, onAudio = () => {} }) {
   let socket, connecting, context, stream, input, worklet, mute, capture, pendingWitness;
   let epoch = 0, responseTimer, nextPlayback = 0;
   const playing = new Set();
@@ -55,6 +79,7 @@ export function createLive({ station, language, onMessage, onFallback }) {
 
   function play(buffer) {
     if (!context || !buffer.byteLength || buffer.byteLength % 2) return;
+    onAudio();
     const view = new DataView(buffer);
     const pcm = context.createBuffer(1, buffer.byteLength / 2, 24000);
     const channel = pcm.getChannelData(0);
@@ -83,7 +108,7 @@ export function createLive({ station, language, onMessage, onFallback }) {
       const timer = setTimeout(() => reject(new Error("Live connection timed out")), 10000);
       ws.onopen = () => {
         clearTimeout(timer);
-        if (pendingWitness) { ws.send(JSON.stringify({ type: "witness", witness_id: pendingWitness })); pendingWitness = null; }
+        if (pendingWitness) ws.send(JSON.stringify({ type: "witness", witness_id: pendingWitness }));
         resolve();
       };
       ws.onerror = () => { clearTimeout(timer); reject(new Error("Live connection failed")); if (token === epoch) fail(); };
@@ -93,7 +118,9 @@ export function createLive({ station, language, onMessage, onFallback }) {
         try {
           if (data instanceof ArrayBuffer) { clearTimeout(responseTimer); play(data); return; }
           const message = JSON.parse(data);
-          if (message.type === "error") { fail(); return; }
+          if (message.type === "error" && message.error !== "invalid_witness") { fail(); return; }
+          if (message.type === "saved" || (message.type === "tool" && message.result?.status === "discarded") ||
+              (message.type === "error" && message.error === "invalid_witness")) pendingWitness = null;
           clearTimeout(responseTimer);
           if (message.type === "interrupted") flush();
           onMessage(message);
@@ -115,6 +142,42 @@ export function createLive({ station, language, onMessage, onFallback }) {
     } catch { if (token === epoch) fail(); }
   }
 
+  async function sendFrame(frame) {
+    send(frame);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  async function tail(current) {
+    // Exactly 500 ms of silence at the input clock, shared by mic and samples.
+    for (let i = 0; i < 25 && current(); i++) await sendFrame(new ArrayBuffer(640));
+    if (current()) { send({ type: "activity_end" }); waitForReply(); }
+  }
+
+  async function speakClip(url) {
+    const token = epoch;
+    const current = () => token === epoch;
+    // Fetch/decode failures reject before an activity opens, so the caller may
+    // safely use text. Transport failures use the normal fallback instead.
+    await audio();
+    const ctx = context;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Sample clip could not be loaded");
+    const decoded = await ctx.decodeAudioData(await response.arrayBuffer());
+    if (!current()) return;
+    try {
+      await connect();
+      if (!current()) return;
+      flush();
+      clearTimeout(responseTimer);
+      send({ type: "activity_start" });
+      for (const frame of clipFrames(decoded)) {
+        if (!current()) return;
+        await sendFrame(frame);
+      }
+      await tail(current);
+    } catch { if (current()) fail(); }
+  }
+
   function listen() {
     const token = epoch;
     let released = false, cancelled = false, started = false, finished = false;
@@ -123,18 +186,6 @@ export function createLive({ station, language, onMessage, onFallback }) {
     const finish = () => { if (!finished) { finished = true; resolve({ live: true }); } };
     capture = { finish };
     const current = () => !cancelled && token === epoch;
-    async function tail() {
-      // Exactly 500 ms of PCM silence follows the final capture frame. Pace it
-      // at the input clock so release does not flood a slow connection.
-      try {
-        for (let i = 0; i < 25 && current(); i++) {
-          send(new ArrayBuffer(640));
-          await new Promise((r) => setTimeout(r, 20));
-        }
-        if (current()) { send({ type: "activity_end" }); waitForReply(); }
-      } catch { if (current()) fail(); }
-      finish();
-    }
     (async () => {
       try {
         await audio();
@@ -158,7 +209,7 @@ export function createLive({ station, language, onMessage, onFallback }) {
               input?.disconnect(); worklet?.disconnect(); mute?.disconnect();
               media.getTracks().forEach((track) => track.stop());
               stream = input = worklet = mute = null;
-              tail();
+              tail(current).catch(() => { if (current()) fail(); }).finally(finish);
             } else send(data);
           } catch { fail(); }
         };
@@ -177,11 +228,11 @@ export function createLive({ station, language, onMessage, onFallback }) {
     };
   }
 
-  // Tell the server which uploaded dial photo belongs to the next record; held until connected.
+  // Retain the photo until the record is saved, discarded, or the ID rejected.
   function witness(id) {
+    pendingWitness = id;
     if (socket?.readyState === WebSocket.OPEN) send({ type: "witness", witness_id: id });
-    else pendingWitness = id;
   }
 
-  return { text, listen, close, flush, witness };
+  return { text, listen, speakClip, close, flush, witness };
 }

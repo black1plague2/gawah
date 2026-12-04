@@ -69,3 +69,10 @@
 - Added real dashboard estimates, charts and seal status; the review queue remains read-only.
 - Full suite: baseline 1117 passed, 17 skipped; final 1117 passed, 17 skipped in 25.79s.
 - Screenshot captures predate the last mobile overflow fix; browser interaction, live URL, microphone and camera verification remain open.
+
+## 2026-12-04 - FIX operator screen
+
+- Coordinated Live, sample and browser speech; streamed decoded sample audio as paced PCM with a shared silence tail.
+- Made rejected photo IDs nonfatal and retained the latest ID for new connections until save, discard or rejection; polished warning color and mobile samples.
+- Full suite: 1117 passed, 17 skipped before; 1136 passed, 17 skipped in 30.94s after. Changed JS syntax checks and 27 focused browser-fake checks passed.
+- Socket drops fall back to browser mode and clear the draft; the held photo is reattached when Live is reselected. Gemini, real browser/audio and 375 px checks remain unverified.

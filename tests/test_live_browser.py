@@ -171,9 +171,7 @@ assert.equal(fallbacks.length, 0);
 """)
 
 
-def test_operator_displays_exact_live_readback_and_sends_confirmation_taps():
-    run_js(r"""
-import assert from 'node:assert/strict';
+STATION = r"""
 import fs from 'node:fs';
 import vm from 'node:vm';
 const elements = new Map();
@@ -204,14 +202,19 @@ const ctx = {
   matchMedia:()=>({matches:false}), ResizeObserver:class {observe(){}},
   fetch:async()=>({ok:true,json:async()=>config}),
   speech:{stopSpeaking:noop,canListen:()=>true}, createLive:(options)=>(callbacks=options,fakeLive), canCapture:()=>true,
-  createWitness:()=>new Proxy({}, {get:()=>noop}),
+  createWitness:()=>({reset:noop,refresh:noop,fields:()=>({})}),
   sketchBox:noop, sketchCircle:noop, sketchLoop:()=>({remove:noop}), sketchSwash:()=>({remove:noop}),
   sketchStrike:()=>({remove:noop}), sketchTick:noop, sketchArrow:noop,
   drawOn:()=>Promise.resolve(), icon:()=>new Element('svg'), reducedMotion:()=>true,
 };
 let source = fs.readFileSync('web/station/station.js','utf8').replace(/import\s+[\s\S]*?\s+from\s+['"][^'"]+['"];\s*/g, '');
+"""
+
+
+def test_operator_displays_exact_live_readback_and_sends_confirmation_taps():
+    run_js(BROWSER + STATION + r"""
 vm.runInNewContext(source, ctx);
-await new Promise(setImmediate); await new Promise(setImmediate);
+await tick(); await tick();
 const draft = {type:'draft', draft_id:'d1', status:'complete', fields:{batch_no:14,machine:'Oven 2',temperature_c:180,rejects:3},
   problems:[],flags:{temp_out_of_limit:false,rejects_over_limit:false}, say:{text:'बैच चौदह, ओवन दो। सही है?',roman:'different transliteration',hi:'बैच चौदह, ओवन दो। सही है?'}};
 callbacks.onMessage(draft);
@@ -225,4 +228,236 @@ callbacks.onFallback('Live disconnected');
 assert.equal(get('error').textContent, 'Live disconnected');
 assert.equal(get('error').hidden, false);
 assert.equal(get('typed').disabled, false);
+""")
+
+
+def test_sample_and_live_playback_are_mutually_exclusive():
+    run_js(BROWSER + STATION + """
+const clips = [];
+ctx.createLive = createLive;
+let speaking = false;
+ctx.speech.stopSpeaking = () => { speaking = false; };
+ctx.Audio = class {
+  constructor() { this.handlers = {}; clips.push(this); }
+  addEventListener(name, fn) { this.handlers[name] = fn; }
+  play() { this.playing = true; return Promise.resolve(); }
+  pause() { this.playing = false; }
+};
+config.samples = [{label:'Sample', when:'idle', text:'Batch', audio_url:'/sample.m4a'}];
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+// Open Live using the operator's typed input, then start a sample.
+get('typed').value = 'batch';
+get('typed-form').handlers.submit({preventDefault(){}});
+await tick(); await tick();
+const socket = sockets[0];
+socket.onmessage({data: new Int16Array(2400).buffer});
+get('samples').children[0].click();
+assert.ok(sources.every((s) => s.stopped), 'sample must flush Live');
+assert.equal(clips[0].playing, true);
+speaking = true;
+socket.onmessage({data: new Int16Array(2400).buffer});
+assert.equal(clips[0].playing, false, 'Live must stop sample');
+assert.equal(speaking, false, 'Live must stop browser speech');
+assert.ok(!sources.at(-1).stopped);
+// Closing through the engine releases response timers and sample promises.
+get('engine-select').value = 'browser';
+get('engine-select').handlers.change();
+await tick();
+""")
+
+
+@pytest.mark.parametrize("rate", [44100, 48000])
+@pytest.mark.parametrize("seconds, count", [(1, 50), (0.021, 2)])
+def test_sample_streams_mono_pcm_frames_at_input_clock(rate, seconds, count):
+    run_js(BROWSER + """
+const pending = [];
+const realTimer = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms) => ms === 20 ? (pending.push(fn), 0) : realTimer(fn, ms);
+let fetched;
+globalThis.fetch = async (url) => { fetched = url; return {ok:true, arrayBuffer:async()=>new ArrayBuffer(8)}; };
+Context.prototype.decodeAudioData = async () => ({
+  sampleRate: RATE, length: Math.ceil(RATE * SECONDS), numberOfChannels: 2,
+  getChannelData: (channel) => new Float32Array(Math.ceil(RATE * SECONDS)).fill(channel ? 0 : 1),
+});
+const done = live.speakClip('/sample.m4a');
+await tick();
+assert.equal(fetched, '/sample.m4a');
+const socket = sockets[0];
+assert.equal(socket.sent[0].type, 'activity_start');
+// Each frame must wait for its 20 ms clock before another is sent.
+assert.equal(socket.sent.length, 2);
+for (let frame = 0; frame < COUNT + 25; frame++) {
+  assert.equal(socket.sent.length, frame + 2);
+  assert.equal(pending.length, 1);
+  pending.shift()();
+  await tick();
+}
+await done;
+assert.equal(socket.sent.at(-1).type, 'activity_end');
+const frames = socket.sent.slice(1, -1);
+assert.equal(frames.length, COUNT + 25);
+assert.ok(frames.every((f) => f.byteLength === 640));
+const first = new DataView(frames[0]);
+for (let i=0; i<320; i++) assert.equal(first.getInt16(i*2, true), 16384);
+if (COUNT === 2) {
+  const last = new Int16Array(frames[1]);
+  assert.ok(last.slice(0,16).every((s) => s === 16384));
+  assert.ok(last.slice(16).every((s) => s === 0));
+}
+assert.ok(frames.slice(COUNT).every((f) => new Uint8Array(f).every((s) => s === 0)));
+assert.equal(fallbacks.length, 0);
+live.close();
+""".replace("RATE", str(rate)).replace("SECONDS", str(seconds)).replace("COUNT", str(count)))
+
+
+@pytest.mark.parametrize("decode_ok", [True, False])
+def test_operator_sample_sends_audio_or_falls_back_to_text(decode_ok):
+    run_js(BROWSER + STATION + """
+ctx.createLive = createLive;
+const realTimer = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms) => ms === 20 ? realTimer(fn, 0) : realTimer(fn, ms);
+ctx.Audio = class {
+  constructor() { this.handlers = {}; }
+  addEventListener(name, fn) { this.handlers[name] = fn; }
+  play() { queueMicrotask(() => this.handlers.ended()); return Promise.resolve(); }
+  pause() {}
+};
+let fetched = false;
+globalThis.fetch = async () => { fetched = true; return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}; };
+Context.prototype.decodeAudioData = async () => {
+  if (!DECODE_OK) throw new Error('unsupported codec');
+  return {sampleRate:48000,length:960,numberOfChannels:1,getChannelData:()=>new Float32Array(960).fill(0.5)};
+};
+config.samples = [{label:'Sample',when:'idle',text:'Batch',audio_url:'/sample.m4a'}];
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+get('samples').children[0].click();
+// Wait for the public controls to unlock after playback, words and streaming.
+for (let n=0; n<500 && get('samples').children[0].disabled; n++) await new Promise((r)=>realTimer(r,2));
+assert.equal(get('samples').children[0].disabled, false);
+assert.equal(fetched, true);
+const socket = sockets[0];
+if (DECODE_OK) {
+  assert.equal(socket.sent[0].type, 'activity_start');
+  assert.equal(socket.sent.filter((m)=>m instanceof ArrayBuffer).length, 26);
+  assert.equal(socket.sent.at(-1).type, 'activity_end');
+  assert.equal(socket.sent.filter((m)=>m.type==='text').length, 0);
+} else {
+  assert.equal(socket.sent.length, 1);
+  assert.deepEqual(socket.sent[0], {type:'text',text:'Batch'});
+}
+assert.equal(get('engine-select').value, 'live');
+assert.ok(get('transcript').children.some((c)=>c.textContent==='Batch'));
+get('engine-select').value = 'browser'; get('engine-select').handlers.change();
+""".replace("DECODE_OK", str(decode_ok).lower()))
+
+
+def test_invalid_witness_is_nonfatal_and_other_errors_remain_fatal():
+    run_js(BROWSER + """
+await live.text('batch 1');
+live.witness('photo-id');
+const socket = sockets[0];
+socket.onmessage({data:JSON.stringify({type:'error',error:'invalid_witness',message:'invalid'})});
+assert.equal(fallbacks.length,0);
+assert.equal(socket.readyState,WebSocket.OPEN);
+assert.equal(messages.at(-1).error,'invalid_witness');
+await live.text('batch 2');
+assert.deepEqual(socket.sent.at(-1),{type:'text',text:'batch 2'});
+socket.onmessage({data:JSON.stringify({type:'error',error:'other',message:'failed'})});
+assert.equal(fallbacks.length,1);
+assert.equal(socket.readyState,3);
+""")
+
+
+@pytest.mark.parametrize("ending", ["saved", "discarded", "invalid_witness", "none"])
+def test_witness_is_resent_on_connection_until_cleared(ending):
+    run_js(BROWSER + """
+live.witness('photo-1');
+await live.text('batch 1');
+assert.deepEqual(sockets[0].sent[0],{type:'witness',witness_id:'photo-1'});
+live.witness('photo-2');
+assert.deepEqual(sockets[0].sent.at(-1),{type:'witness',witness_id:'photo-2'});
+live.close();
+await live.text('batch 2');
+assert.deepEqual(sockets[1].sent[0],{type:'witness',witness_id:'photo-2'});
+const ending = ENDING;
+if (ending === 'saved') sockets[1].onmessage({data:JSON.stringify({type:'saved',row:{}})});
+if (ending === 'discarded') sockets[1].onmessage({data:JSON.stringify({type:'tool',result:{status:'discarded'}})});
+if (ending === 'invalid_witness') sockets[1].onmessage({data:JSON.stringify({type:'error',error:'invalid_witness'})});
+live.close();
+await live.text('batch 3');
+assert.equal(sockets[2].sent[0].type,ending === 'none' ? 'witness' : 'text');
+if (ending === 'none') assert.equal(sockets[2].sent[0].witness_id,'photo-2');
+assert.equal(fallbacks.length,0);
+live.close();
+""".replace('ENDING', repr(ending)))
+
+
+def test_operator_rejected_photo_clears_attachment_and_keeps_live():
+    run_js(BROWSER + STATION + """
+let resets = 0;
+ctx.createWitness = () => ({reset(){resets++;},refresh(){},fields(){return {};}});
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+const before = resets;
+callbacks.onMessage({type:'error',error:'invalid_witness'});
+assert.equal(resets,before+1);
+assert.equal(get('witness-message').hidden,false);
+assert.equal(get('witness-message').textContent,'This photo was already used or has expired. Take a new photo.');
+assert.equal(get('engine-select').value,'live');
+assert.equal(get('error').hidden,true);
+get('yes').click(); await tick();
+assert.deepEqual(sent,['Haan']);
+""")
+
+
+def test_stopping_browser_speech_cancels_pending_voice_loading():
+    run_js("""
+import assert from 'node:assert/strict';
+let voiceReady, spoken = [];
+const synth = {
+  getVoices: () => voiceReady ? [{lang:'hi-IN'}] : [],
+  addEventListener: (_, handler) => { globalThis.onVoices = handler; },
+  cancel() {}, speak: (utterance) => spoken.push(utterance),
+};
+globalThis.window = {speechSynthesis:synth};
+globalThis.speechSynthesis = synth;
+globalThis.SpeechSynthesisUtterance = class { constructor(text) {this.text=text;} };
+const speech = await import('./web/station/speech.js');
+const pending = speech.speak('Warning','hi-IN');
+speech.stopSpeaking();
+voiceReady = true;
+onVoices();
+assert.equal(await pending,false);
+assert.equal(spoken.length,0);
+""")
+
+
+def test_operator_retains_photo_after_socket_drop_and_reattaches_on_live_reselection():
+    run_js(BROWSER + STATION + """
+ctx.createLive = createLive;
+let attached = null, options;
+ctx.createWitness = (value) => {
+  options = value;
+  return {reset(){attached=null;}, refresh(){}, fields(){return attached ? {witness_id:attached} : {};}};
+};
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+get('typed').value='batch';
+get('typed-form').handlers.submit({preventDefault(){}});
+await tick(); await tick();
+attached='photo-1'; options.onUploaded({witness_id:attached});
+assert.deepEqual(sockets[0].sent.at(-1),{type:'witness',witness_id:'photo-1'});
+sockets[0].close();
+assert.equal(get('engine-select').value,'browser');
+assert.equal(attached,'photo-1');
+get('engine-select').value='live'; get('engine-select').handlers.change();
+assert.equal(attached,'photo-1');
+get('typed').value='new draft';
+get('typed-form').handlers.submit({preventDefault(){}});
+await tick(); await tick();
+assert.deepEqual(sockets[1].sent[0],{type:'witness',witness_id:'photo-1'});
+assert.deepEqual(sockets[1].sent[1],{type:'text',text:'new draft'});
+get('engine-select').value='browser'; get('engine-select').handlers.change();
 """)

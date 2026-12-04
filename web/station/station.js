@@ -29,6 +29,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms))
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
 let witness;
+let reconnectPhoto = false;
+let stopClip = () => {};
 const st = {
   mode: "loading", res: null, utterances: [], source: null, audioUrl: null, unclear: 0,
   busy: false, listening: false, micOk: false, gen: 0,
@@ -104,7 +106,13 @@ function buildEngine(config) {
     option.disabled = value === "live" && !config.engines?.live?.configured;
     engineSelect.append(option);
   }
-  engineSelect.addEventListener("change", () => { setEngine(engineSelect.value); toIdle(); });
+  engineSelect.addEventListener("change", () => {
+    const photo = engineSelect.value === "live" && reconnectPhoto ? witness?.fields().witness_id : null;
+    setEngine(engineSelect.value);
+    toIdle({ keepWitness: Boolean(photo) });
+    if (photo) live.witness(photo);
+    reconnectPhoto = false;
+  });
   label.append(engineSelect);
   e.append(label);
   sketchBox(e, { fill: "marker-1", shadow: false });
@@ -112,12 +120,14 @@ function buildEngine(config) {
 }
 
 function setEngine(value) {
+  stopClip();
   live?.close();
   speech.stopSpeaking();
   liveInput = liveOutput = "";
   engine = engineSelect.value = value;
   live = value === "live" ? createLive({
     station: station.id, language: lang.code,
+    onAudio() { stopClip(); speech.stopSpeaking(); },
     onMessage(message) {
       if (message.type === "transcript_in") {
         liveInput += message.text;
@@ -136,13 +146,18 @@ function setEngine(value) {
         showSaved();
       } else if (message.type === "flag") {
         showReply(message.message, true);
+      } else if (message.type === "error" && message.error === "invalid_witness") {
+        witness.reset();
+        $("witness-message").textContent = "This photo was already used or has expired. Take a new photo.";
+        $("witness-message").hidden = false;
       } else if (message.type === "tool" && message.result.status === "discarded") {
         toIdle();
       }
     },
     onFallback(message) {
+      reconnectPhoto = Boolean(witness?.fields().witness_id);
       setEngine("browser");
-      toIdle(); // A server draft cannot become an unguarded HTTP save after failure.
+      toIdle({ keepWitness: reconnectPhoto }); // A server draft cannot become an unguarded HTTP save.
       $("error").textContent = message;
       $("error").hidden = false;
       $("tester").open = true;
@@ -435,19 +450,20 @@ function clearArrow() {
 }
 
 // ---------- states ----------
-function toIdle({ keepTranscript = false } = {}) {
+function toIdle({ keepTranscript = false, keepWitness = false } = {}) {
   st.gen += 1;
   clearTimeout(st.savedTimer);
   clearArrow();
   st.loop?.remove();
   Object.assign(st, { loop: null, res: null, utterances: [], source: null, audioUrl: null, unclear: 0 });
-  witness?.reset();
+  if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
   paintBoxes(null);
   setPrompt("");
   clearMessages();
   $("saved").hidden = true;
   if (!keepTranscript) showExample();
   setMode("idle");
+  if (keepWitness) $("witness-message").hidden = true;
 }
 
 function focusIfLost(id) {
@@ -522,6 +538,7 @@ function wrongLanguage(res) {
 }
 
 function showSaved() {
+  reconnectPhoto = false;
   st.gen += 1;
   const gen = st.gen;
   clearArrow();
@@ -608,10 +625,19 @@ function reportAttempt(kind) {
 }
 
 function playClip(url) {
+  stopClip();
+  live?.flush();
+  speech.stopSpeaking();
   if (!url) return Promise.resolve();
   const audio = new Audio(url);
   return new Promise((resolve) => {
-    const done = () => { clearTimeout(cap); resolve(); };
+    const done = () => {
+      clearTimeout(cap);
+      audio.pause();
+      if (stopClip === done) stopClip = () => {};
+      resolve();
+    };
+    stopClip = done;
     const cap = setTimeout(done, 15000);
     audio.addEventListener("ended", done, { once: true });
     audio.addEventListener("error", done, { once: true });
@@ -623,7 +649,22 @@ function runSample(s) {
   if (st.busy || st.listening) return;
   busy(async () => {
     beginUtterance();
+    const sampleLive = engine === "live" ? live : null;
     const clip = playClip(s.audio_url);
+    if (sampleLive) {
+      const streamed = async () => {
+        try {
+          if (!s.audio_url) throw new Error("No sample recording");
+          await sampleLive.speakClip(s.audio_url);
+        } catch {
+          // Only fetch/decode failures reject; never replay text after a
+          // transport failure or a deliberate switch to another conversation.
+          if (live === sampleLive) await sampleLive.text(s.text);
+        }
+      };
+      await Promise.all([typeWords(s.text), clip, streamed()]);
+      return;
+    }
     await typeWords(s.text);
     await clip;
     await handleText(s.text, "sample", s.audio_url);
@@ -750,7 +791,7 @@ async function init() {
   station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
   witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"),
     onUploaded: (data) => { if (engine === "live") live?.witness(data.witness_id); }, getContext: () => ({
-    station_id: station.id, spoken_c: st.res?.fields?.temperature_c,
+    station_id: station.id, spoken_c: st.res?.fields?.temperature_c, engine,
     enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
   }) });
   languages = config.languages;

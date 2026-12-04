@@ -38,6 +38,9 @@
 .engine, .tester-card { padding: 16px 0; border-top: 3px solid var(--ink); }
 .engine select, input { font: inherit; min-height: 48px; max-width: 100%; }
 .samples { display: grid; gap: 10px; }
+@media (max-width: 480px) {
+  .samples .sample { flex-direction: column; align-items: flex-start; gap: 4px; padding-block: 10px; text-align: left; }
+}
 .typed-row { display: flex; gap: 8px; }
 .input-wrap { flex: 1; min-width: 0; }
 .input-wrap input { width: 100%; }

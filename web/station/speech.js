@@ -33,7 +33,7 @@ export function listen(onWords, language = "hi-IN") {
   return { done, stop: () => setTimeout(() => rec.stop(), RELEASE_TAIL_MS), abort: () => rec.abort() };
 }
 
-let voicesLoaded;
+let voicesLoaded, speechGeneration = 0;
 function loadVoices() {
   if (!("speechSynthesis" in window)) return Promise.resolve();
   voicesLoaded ??= new Promise((resolve) => {
@@ -47,11 +47,12 @@ function loadVoices() {
 /** Speaks the read-back using a browser voice for the selected language. */
 export async function speak(text, language = "hi-IN") {
   stopSpeaking();
-  return speakBrowser(text, language);
+  return speakBrowser(text, language, speechGeneration);
 }
 
-async function speakBrowser(text, language) {
+async function speakBrowser(text, language, generation) {
   await loadVoices();
+  if (generation !== speechGeneration) return false;
   const base = language.split("-")[0].toLowerCase();
   const voice = window.speechSynthesis?.getVoices().find((v) => v.lang.split(/[-_]/)[0].toLowerCase() === base);
   if (!voice) return false;
@@ -64,5 +65,6 @@ async function speakBrowser(text, language) {
 }
 
 export function stopSpeaking() {
+  speechGeneration += 1;
   window.speechSynthesis?.cancel();
 }

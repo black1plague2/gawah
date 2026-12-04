@@ -12,7 +12,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     if (!result) return;
     const unreadable = result.reading == null || !result.legible || !["C", "°C"].includes(result.unit) || spoken_c == null;
     const mismatch = !unreadable && Math.abs(result.reading - spoken_c) > 5;
-    message.style.color = mismatch || unreadable ? "#b42318" : "inherit";
+    message.style.color = mismatch || unreadable ? "var(--danger)" : "inherit";
     message.style.fontWeight = mismatch || unreadable ? "700" : "400";
     message.textContent = unreadable
       ? "Dial saaf nahi dikh raha. Supervisor dekhega."
@@ -48,11 +48,13 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
         result = data;
         onUploaded(data);
         refresh();
-        if (data.status === "mismatch" || data.status === "unreadable") announce(message.textContent);
+        if (getContext().engine !== "live" && (data.status === "mismatch" || data.status === "unreadable")) {
+          announce(message.textContent);
+        }
       } catch (error) {
         if (current === generation) {
           message.textContent = "Dial photo nahi padh sake. Dobara photo lein.";
-          message.style.color = "#b42318";
+          message.style.color = "var(--danger)";
         }
         throw error;
       }
