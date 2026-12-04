@@ -204,6 +204,7 @@ const ctx = {
   matchMedia:()=>({matches:false}), ResizeObserver:class {observe(){}},
   fetch:async()=>({ok:true,json:async()=>config}),
   speech:{stopSpeaking:noop,canListen:()=>true}, createLive:(options)=>(callbacks=options,fakeLive), canCapture:()=>true,
+  createWitness:()=>new Proxy({}, {get:()=>noop}),
   sketchBox:noop, sketchCircle:noop, sketchLoop:()=>({remove:noop}), sketchSwash:()=>({remove:noop}),
   sketchStrike:()=>({remove:noop}), sketchTick:noop, sketchArrow:noop,
   drawOn:()=>Promise.resolve(), icon:()=>new Element('svg'), reducedMotion:()=>true,
