@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gawah · Dashboard</title>
 <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/shared/tokens.css"><link rel="stylesheet" href="/shared/components.css"><link rel="stylesheet" href="/dashboard/dashboard.css"></head>
 <body><header class="band"><div class="desk-nav desk"><a class="brand" href="/" id="home-link" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a><nav aria-label="Pages"><a href="/operator" target="_top">Operator</a><a href="/dashboard" aria-current="page">Dashboard</a><a href="/audit" target="_top">Register</a></nav><span class="grow"></span><span class="chip" id="seal-chip" role="status">Checking seal…</span></div></header>
@@ -9,7 +9,7 @@
 <div class="card kpi"><span>Batches today</span><b id="count-all">—</b></div><div class="card kpi"><span>Temperature out of limit</span><b id="count-temp" class="is-limit">—</b></div><div class="card kpi"><span>Rejects above limit</span><b id="count-rejects">—</b></div><a class="card kpi review-link" href="#review-section"><span>Needs review</span><b id="count-review">—</b></a>
 </section>
 <section class="today-section"><h2><span lang="hi">आज</span><span class="meta">Today</span></h2><div class="charts"><div class="card"><h3>Rejects by machine</h3><div id="pareto-rejects"></div></div><div class="card"><h3>Downtime by reason</h3><div id="pareto-downtime"></div></div></div></section>
-<section class="card" id="review-section" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">Read-only: supervisor review actions are not available yet.</p></section>
+<section class="card" id="review-section" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">A review clears the flag and seals the decision. The original record stays unchanged.</p></section>
 <section class="card" id="log" aria-labelledby="log-h"><h2 id="log-h"><span lang="hi">रिकॉर्ड</span><span class="meta">Records</span></h2><p id="log-state" role="status">Reading the log…</p><table class="t t--stack"><thead><tr><th>Time</th><th>Station</th><th>Machine</th><th>Batch</th><th>Temp</th><th>Rejects</th><th>Dial</th><th>Status</th><th>Seal</th></tr></thead><tbody id="log-body"></tbody></table><button id="show-all" class="btn btn--quiet" type="button" hidden>Show latest 200 records</button></section>
 <details class="shift-detail"><summary>Shift details</summary><div id="shift"><span id="shift-batches" hidden></span><p id="shift-last">Loading shift…</p><p id="first-try">—</p><p class="muted" id="first-try-by"></p><ul id="shift-out" hidden></ul><ul id="shift-rejects" hidden></ul></div></details>
 </main>

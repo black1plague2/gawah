@@ -26,7 +26,8 @@ function render(station, rows) {
     const flags = [];
     if (row.temp_out_of_limit) flags.push("▲ TEMP LIMIT");
     if (row.rejects_over_limit) flags.push("▲ REJECT LIMIT");
-    if (row.needs_review) flags.push("NEEDS REVIEW");
+    if (row.review) flags.push("REVIEWED");
+    else if (row.needs_review) flags.push("NEEDS REVIEW");
     if (flags.length) tr.dataset.flag = "limit";
     cell(tr, String(index + 1).padStart(2, "0"), "sn num");
     cell(tr, time.format(new Date(row.created_at)), "n");
@@ -42,6 +43,22 @@ function render(station, rows) {
   $("state").hidden = rows.length > 0;
   $("state").textContent = "No batches logged on this day.";
 }
+function renderReviews(reviews) {
+  const body = $("review-rows");
+  body.replaceChildren();
+  for (const review of reviews) {
+    const tr = document.createElement("tr");
+    const decision = {accept_spoken: "Kept spoken", accept_dial: "Used dial", reject: "Rejected"}[review.decision];
+    cell(tr, time.format(new Date(review.created_at)), "n");
+    cell(tr, `Record ${review.row_id}`, "n");
+    cell(tr, `${decision}${review.temperature_c == null ? "" : ` ${review.temperature_c} °C`}`, "flag");
+    cell(tr, review.reviewer);
+    cell(tr, review.seal_hash.slice(0, 8), "seal-h");
+    tr.lastElementChild.title = review.seal_hash;
+    body.append(tr);
+  }
+  $("review-register").hidden = reviews.length === 0;
+}
 async function load(day) {
   const url = new URL(location.href);
   url.searchParams.set("date", day);
@@ -52,13 +69,15 @@ async function load(day) {
   $("state").textContent = "Reading the register…";
   $("seal-status").textContent = "Checking chain…";
   $("stamp").hidden = true;
+  $("review-register").hidden = true;
   try {
-    const [config, data] = await Promise.all(["/api/config", `/api/rows.json?from=${day}&to=${day}`].map(async (path) => {
+    const [config, data, reviewed] = await Promise.all(["/api/config", `/api/rows.json?from=${day}&to=${day}`, `/api/reviews?from=${day}&to=${day}`].map(async (path) => {
       const response = await fetch(path, { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.json();
     }));
     render(config.station, data.rows);
+    renderReviews(reviewed.reviews);
     try {
       const response = await fetch("/api/seal/verify", { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);

@@ -10,6 +10,7 @@ import threading
 
 import pytest
 from fastapi.testclient import TestClient
+from server.store import db
 
 PG_URL = os.environ.get("GAWAH_TEST_PG_URL", "")
 pytestmark = pytest.mark.skipif(not PG_URL, reason="GAWAH_TEST_PG_URL not set")
@@ -20,6 +21,7 @@ def client(monkeypatch):
     import psycopg
 
     with psycopg.connect(PG_URL, autocommit=True) as conn:
+        conn.execute("DROP TABLE IF EXISTS reviews")
         conn.execute("DROP TABLE IF EXISTS rows")
     monkeypatch.setenv("DATABASE_URL", PG_URL)
     monkeypatch.setattr(db, "_pg_ready", False)

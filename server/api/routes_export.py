@@ -9,10 +9,15 @@ from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse, Response
 
 from .. import config
-from ..store import events
+from ..store import events, reviews
 from ..domain.contracts import ErrorBody, RowsRangeResponse
+from .routes_rows import ReviewedRow
 
 router = APIRouter()
+
+
+class ReviewedRowsRangeResponse(RowsRangeResponse):
+    rows: list[ReviewedRow]
 
 CSV_COLUMNS = ["id", "created_at", "station_id", "station_name", "operator", "batch_no", "machine", "temperature_c",
                "rejects", "temp_out_of_limit", "rejects_over_limit", "transcript", "source", "audio_url",
@@ -58,10 +63,10 @@ def rows_csv(from_date: Optional[date] = Query(None, alias="from"), to_date: Opt
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@router.get("/api/rows.json", response_model=RowsRangeResponse, responses={422: {"model": ErrorBody}})
+@router.get("/api/rows.json", response_model=ReviewedRowsRangeResponse, responses={422: {"model": ErrorBody}})
 def rows_json(from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
     span = _range(from_date, to_date)
     if span is None:
         return _bad_range()
     return {"from_date": span[0].isoformat(), "to_date": span[1].isoformat(),
-            "rows": events.rows_between(config.STATION["id"], *span)}
+            "rows": reviews.attach(events.rows_between(config.STATION["id"], *span))}

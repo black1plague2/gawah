@@ -83,3 +83,9 @@
 - Reordered the operator, dashboard and demo; moved secondary controls into disclosures and dialogs and aligned register navigation.
 - Baseline: 1138 passed, 17 skipped. Latest full run: 1 failed, 1137 passed, 17 skipped; isolated Live witness tests: 9 passed.
 - Browser host unavailable: viewport captures, scrolling, focus, keyboard and live user flows remain unverified. Records are limited to the newest 200 by the existing API.
+## 2026-12-04 — REVIEW lane
+
+- Added immutable supervisor reviews, additive SQLite/Postgres schema and shared-chain stamping/verification.
+- Added review POST/list routes, nullable summaries, dashboard decisions and sealed review register; savings unchanged.
+- Baseline: 1138 passed, 17 skipped. Final: 1166 passed, 18 skipped in 39.42s; JS syntax and diff checks pass.
+- Local HTTP and simulated DOM flows pass. Postgres, rendered/mobile/print and live URL checks remain unverified; browser host unavailable.
