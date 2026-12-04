@@ -127,13 +127,18 @@ async function savings(params = "") {
   catch { $("savings-status").textContent = "Could not update estimate. Check the inputs and try again."; }
 }
 $("sv-inputs").addEventListener("submit", event => { event.preventDefault(); savings(`?${new URLSearchParams(new FormData(event.currentTarget))}`); });
+let ticks = 0;
+let lastSeal = null;
 async function poll() {
+  if (document.hidden) { setTimeout(poll, 2000); return; } // a background tab costs the server nothing
   const version = reviewVersion;
-  const [rows, stats, pareto, seal] = await Promise.allSettled([get("/api/rows?limit=200"), get("/api/stats"), get("/api/pareto"), get("/api/seal/verify")]);
+  const checkSeal = ticks++ % 5 === 0; // the chain check hashes every record, so it runs every 10 s, not every 2 s
+  const [rows, stats, pareto, sealNow] = await Promise.allSettled([get("/api/rows?limit=200"), get("/api/stats"), get("/api/pareto"), checkSeal ? get("/api/seal/verify") : Promise.resolve(null)]);
+  const seal = checkSeal ? (lastSeal = sealNow) : lastSeal;
   $("offline").hidden = rows.status === "fulfilled"; if (rows.status === "fulfilled") { const snapshot = JSON.stringify(rows.value.rows); if (version === reviewVersion && snapshot !== lastRows && !reviewing.size && !$("review").contains(document.activeElement)) { renderRows(rows.value.rows); lastRows = snapshot; } } if (stats.status === "fulfilled") renderStats(stats.value);
   if (pareto.status === "fulfilled") { chart("pareto-rejects", pareto.value.rejects_by_machine, "machine", "rejects", "rejects", "No rejects logged yet today."); chart("pareto-downtime", pareto.value.downtime_by_reason, "reason_code", "minutes", "minutes", "No downtime logged yet. Say 'Machine band' on the operator screen."); }
   else { $("pareto-rejects").textContent = "Could not load reject totals."; $("pareto-downtime").textContent = "Could not load downtime totals."; }
-  const chip = $("seal-chip"); if (seal.status === "fulfilled") { const v = seal.value; chip.className = `chip ${v.ok ? "chip--seal" : "chip--danger"}`; const role = v.ok ? "status" : "alert"; if (chip.getAttribute("role") !== role) chip.setAttribute("role", role); const label = v.ok ? `Chain intact · ${v.checked} records` : `Chain broken at ${v.broken_kind || "record"} ${v.broken_at}`; if (chip.textContent !== label) chip.textContent = label; } else { chip.className = "chip"; chip.setAttribute("role", "status"); chip.textContent = "Seal check unavailable"; }
+  const chip = $("seal-chip"); if (!seal) { /* first check still pending */ } else if (seal.status === "fulfilled") { const v = seal.value; chip.className = `chip ${v.ok ? "chip--seal" : "chip--danger"}`; const role = v.ok ? "status" : "alert"; if (chip.getAttribute("role") !== role) chip.setAttribute("role", role); const label = v.ok ? `Chain intact · ${v.checked} records` : `Chain broken at ${v.broken_kind || "record"} ${v.broken_at}`; if (chip.textContent !== label) chip.textContent = label; } else { chip.className = "chip"; chip.setAttribute("role", "status"); chip.textContent = "Seal check unavailable"; }
   setTimeout(poll, 2000);
 }
 savings(); poll();

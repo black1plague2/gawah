@@ -7,9 +7,10 @@ _lock = Lock()
 
 
 def client_ip(request) -> str:
+    # Cloud Run appends the caller's real address as the LAST hop; earlier hops are whatever the caller sent.
     forwarded = request.headers.get("x-forwarded-for", "")
-    first = forwarded.split(",")[0].strip()
-    return first or (request.client.host if request.client else "unknown")
+    last = forwarded.split(",")[-1].strip()
+    return last or (request.client.host if request.client else "unknown")
 
 
 class VisionGate:

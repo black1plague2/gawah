@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .. import config
-from ..store import events
+from ..store import db, events
 from . import limits
 from ..domain.contracts import ErrorBody, EventIn, StatsResponse
 
@@ -21,6 +21,8 @@ def _invalid(message: str) -> JSONResponse:
 def add_event(data: EventIn, request: Request):
     if refusal := limits.write_refusal(request):
         return refusal
+    if db.table_full("events"):
+        return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
     if config.get_station(data.station_id) is None:
         return _invalid(f"unknown station: {data.station_id}")
     if data.kind == "discarded" and data.first_try:

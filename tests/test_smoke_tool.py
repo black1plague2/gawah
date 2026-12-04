@@ -90,9 +90,9 @@ def test_expect_video(configured, monkeypatch, capsys):
 
 def test_no_rows_created_without_live(configured, capsys):
     c = TestClient(app)
-    before = c.get("/api/rows").json()
+    before = c.get("/api/rows").json()["rows"]
     run(c, capsys)
-    assert c.get("/api/rows").json() == before
+    assert c.get("/api/rows").json()["rows"] == before  # server_time may tick over a second
 
 
 def test_main_exit_code(monkeypatch):

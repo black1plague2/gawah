@@ -1,6 +1,7 @@
 import mimetypes
 from contextlib import asynccontextmanager
 
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -18,6 +19,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Gawah", version=routes_config.VERSION, lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000)  # HTTP only; the WebSocket is untouched
 from .api.routes_witness import router as witness_router; app.include_router(witness_router)
 for module in (routes_analyst, routes_config, routes_parse, routes_rows, routes_events, routes_export,
                routes_downtime, routes_savings, routes_seal):
@@ -83,6 +85,7 @@ def audit_page():
 
 # The slim image has no system MIME table, so the sample clips went out as application/octet-stream.
 mimetypes.add_type("audio/mp4", ".m4a")
+mimetypes.add_type("font/woff2", ".woff2")
 for prefix in ("shared", "station", "dashboard", "samples", "audit"):
     app.mount(f"/{prefix}", StaticFiles(directory=WEB / prefix), name=prefix)
 app.mount("/audio", StaticFiles(directory=config.data_dir() / "audio"), name="audio")

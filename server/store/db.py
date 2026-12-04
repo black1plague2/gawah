@@ -251,8 +251,14 @@ def list_rows(after_id: int, limit: int) -> list[dict]:
 MAX_ROWS = 5000  # The demo's data dir is memory-backed; stop growing before it threatens the instance.
 
 
+def table_full(table: str) -> bool:
+    if table not in ("rows", "downtime", "events", "reviews"):
+        raise ValueError(table)
+    return query(f"SELECT COUNT(*) AS n FROM {table}")[0]["n"] >= MAX_ROWS
+
+
 def rows_full() -> bool:
-    return query("SELECT COUNT(*) AS n FROM rows")[0]["n"] >= MAX_ROWS
+    return table_full("rows")
 
 
 def query(sql: str, params: tuple = ()) -> list[dict]:
