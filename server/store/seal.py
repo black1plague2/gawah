@@ -6,12 +6,18 @@ An unanchored chain cannot detect deletion of its tail or a complete rewrite.
 """
 import hashlib
 import json
+from typing import Literal
 
 from ..domain.contracts import SealVerify
 
 GENESIS = "0" * 64
 EMPTY_PHOTO = hashlib.sha256(b"").hexdigest()
 BOOLEAN_FIELDS = {"temp_out_of_limit", "rejects_over_limit", "needs_review"}
+
+
+class ChainVerify(SealVerify):
+    # Add the review kind without modifying the frozen foundation contract.
+    broken_kind: Literal["row", "downtime", "review"] | None = None
 
 
 def _digest(values, previous):
@@ -30,27 +36,34 @@ def stamp(conn, table: str, values: dict) -> tuple[str, str]:
     """
     from . import db
 
-    if table not in ("rows", "downtime"):
+    if table not in ("rows", "downtime", "reviews"):
         raise ValueError("Unsupported observation table")
     links = conn.execute("SELECT seal_hash, prev_hash FROM rows UNION ALL "
-                         "SELECT seal_hash, prev_hash FROM downtime").fetchall()
+                         "SELECT seal_hash, prev_hash FROM downtime UNION ALL "
+                         "SELECT seal_hash, prev_hash FROM reviews").fetchall()
     referenced = {r["prev_hash"] for r in links}
     tips = [r["seal_hash"] for r in links if r["seal_hash"] and r["seal_hash"] not in referenced]
     if len(tips) > 1 or (links and not tips and all(r["seal_hash"] for r in links)):
         raise ValueError("Seal chain has no unique tip")
     previous = tips[0] if tips else GENESIS
-    columns = db.COLUMNS if table == "rows" else db.DOWNTIME_COLUMNS
+    columns = {"rows": db.COLUMNS, "downtime": db.DOWNTIME_COLUMNS, "reviews": db.REVIEW_COLUMNS}[table]
     return previous, _digest({k: values.get(k) for k in columns}, previous)
 
 
-def verify() -> SealVerify:
+def verify() -> ChainVerify:
     """Check one database snapshot; checked includes the broken observation."""
     from . import db
 
-    columns = list(dict.fromkeys(("id",) + db.COLUMNS + db.DOWNTIME_COLUMNS))
+    columns_by_kind = {"row": db.COLUMNS, "downtime": db.DOWNTIME_COLUMNS, "review": db.REVIEW_COLUMNS}
+    columns = list(dict.fromkeys(("id",) + db.COLUMNS + db.DOWNTIME_COLUMNS + db.REVIEW_COLUMNS))
     selects = []
-    for table, kind, available in (("rows", "row", db.COLUMNS), ("downtime", "downtime", db.DOWNTIME_COLUMNS)):
-        projection = ", ".join(c if c == "id" or c in available else f"NULL AS {c}" for c in columns)
+    for table, kind in (("rows", "row"), ("downtime", "downtime"), ("reviews", "review")):
+        available = columns_by_kind[kind]
+        # Postgres resolves the first NULL UNION NULL to text; reviews.row_id
+        # appears only in the third SELECT, so give its earlier NULLs a type.
+        projection = ", ".join(c if c == "id" or c in available else
+                               f"CAST(NULL AS BIGINT) AS {c}" if c == "row_id" else f"NULL AS {c}"
+                               for c in columns)
         selects.append(f"SELECT '{kind}' AS kind, {projection} FROM {table}")
     observations = db.query(" UNION ALL ".join(selects))
     children = {}
@@ -63,13 +76,13 @@ def verify() -> SealVerify:
         row = candidates[0]
         checked += 1
         identity = (row["kind"], row["id"])
-        columns = db.COLUMNS if row["kind"] == "row" else db.DOWNTIME_COLUMNS
+        columns = columns_by_kind[row["kind"]]
         values = {k: row[k] for k in columns}
         if len(candidates) != 1 or identity in visited or row["seal_hash"] != _digest(values, previous):
-            return SealVerify(ok=False, checked=checked, broken_at=row["id"], broken_kind=row["kind"])
+            return ChainVerify(ok=False, checked=checked, broken_at=row["id"], broken_kind=row["kind"])
         visited.add(identity)
         previous = row["seal_hash"]
     if len(visited) != len(observations):
         row = next(r for r in observations if (r["kind"], r["id"]) not in visited)
-        return SealVerify(ok=False, checked=checked + 1, broken_at=row["id"], broken_kind=row["kind"])
-    return SealVerify(ok=True, checked=checked)
+        return ChainVerify(ok=False, checked=checked + 1, broken_at=row["id"], broken_kind=row["kind"])
+    return ChainVerify(ok=True, checked=checked)

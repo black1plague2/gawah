@@ -29,6 +29,7 @@ def clock(request, monkeypatch, tmp_path):
         import psycopg
 
         with psycopg.connect(PG_URL, autocommit=True) as conn:
+            conn.execute("DROP TABLE IF EXISTS reviews")
             conn.execute("DROP TABLE IF EXISTS rows")
             conn.execute("DROP TABLE IF EXISTS events")
         monkeypatch.setenv("DATABASE_URL", PG_URL)

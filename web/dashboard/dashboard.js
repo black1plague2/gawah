@@ -7,23 +7,102 @@ const photo = row => {
   if (!row.photo_url || !row.photo_url.startsWith("/" ) || row.photo_url.startsWith("//")) return null;
   const img = node("img", null, "photo"); img.src = row.photo_url; img.alt = `Dial photo for batch ${row.batch_no}`; return img;
 };
+const embedded = new URLSearchParams(location.search).get("embed") === "1";
+if (embedded) document.body.classList.add("embed");
+let showAll = false;
+let currentRows = [];
+function openDialog(id, trigger) {
+  const dialog = $(id); dialog._trigger = trigger; dialog.showModal();
+}
+for (const trigger of document.querySelectorAll("[data-open]")) trigger.addEventListener("click", () => openDialog(trigger.dataset.open, trigger));
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => dialog._trigger?.focus());
+}
+function showPhoto(row, trigger) {
+  const detail = $("photo-detail"); detail.replaceChildren();
+  const img = photo(row); if (img) detail.append(img);
+  detail.append(node("p", `Dial ${row.witness_reading ?? "\u2014"} \u00b0C; worker said ${row.temperature_c} \u00b0C`));
+  openDialog("photo-dialog", trigger);
+}
+function showRecord(row, trigger) {
+  const detail = $("record-detail"); detail.replaceChildren();
+  const img = photo(row); if (img) detail.append(img);
+  for (const text of [`Batch ${row.batch_no} \u00b7 ${row.machine}`, `Heard: ${row.transcript || "No transcript"}`, `Source: ${row.source}`, `Temperature: ${row.temperature_c} \u00b0C`, `Rejects: ${row.rejects}`, `Dial: ${row.witness_status || "none"}`, `Flags: ${[row.temp_out_of_limit && "Temperature out of limit", row.rejects_over_limit && "Rejects above limit", row.needs_review && "Needs review"].filter(Boolean).join(", ") || "None"}`, `Seal: ${row.seal_hash || "Unsealed"}`]) detail.append(node("p", text));
+  if (row.audio_url && row.audio_url.startsWith("/") && !row.audio_url.startsWith("//")) { const audio = node("audio"); audio.controls = true; audio.preload = "none"; audio.src = row.audio_url; detail.append(audio); }
+  openDialog("record-dialog", trigger);
+}
+const reviewerNames = new Map();
+const reviewing = new Set();
+let reviewVersion = 0;
+const reviewDecision = review => ({accept_spoken: `Kept spoken ${review.temperature_c} °C`, accept_dial: `Used dial ${review.temperature_c} °C`, reject: "Rejected"})[review.decision];
+function reviewItem(row) {
+  const item = node("div", null, "rq");
+  const img = photo(row);
+  if (img) { const button = node("button", null, "photo-button"); button.type = "button"; button.setAttribute("aria-label", `View photo for batch ${row.batch_no}`); button.append(img); button.addEventListener("click", () => showPhoto(row, button)); item.append(button); } else item.classList.add("no-photo");
+  const info = node("div");
+  info.append(node("b", `Batch ${row.batch_no} · ${row.machine}`, "num"), node("p", row.witness_status === "mismatch" ? `Dial ${row.witness_reading ?? "—"} °C; worker said ${row.temperature_c} °C` : "Dial unreadable", "why"));
+  item.append(info);
+  if (row.review) {
+    info.append(node("span", "Cleared", "chip chip--seal"), node("p", `${reviewDecision(row.review)} · ${row.review.reviewer}`), node("p", `Review seal ${shortHash(row.review.seal_hash)}`, "hash"));
+  } else {
+    const form = node("form", null, "inputs");
+    const label = node("label", "Reviewer name");
+    const input = node("input"); input.type = "text"; input.name = "reviewer"; input.required = true; input.maxLength = 60; input.autocomplete = "name"; input.value = reviewerNames.get(row.id) || "";
+    input.addEventListener("input", () => reviewerNames.set(row.id, input.value));
+    label.append(input); form.append(label);
+    const choices = [["accept_spoken", `Keep spoken ${row.temperature_c} °C`]];
+    if (row.witness_reading != null) choices.push(["accept_dial", `Use dial ${row.witness_reading} °C`]);
+    choices.push(["reject", "Reject"]);
+    for (const [decision, text] of choices) { const button = node("button", text, "btn btn--quiet"); button.type = "submit"; button.value = decision; button.name = "decision"; form.append(button); }
+    const message = node("p", "", "muted"); message.setAttribute("role", "status");
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (reviewing.has(row.id)) return;
+      if (!input.value.trim()) { input.setCustomValidity("Enter the reviewer's name."); input.reportValidity(); input.addEventListener("input", () => input.setCustomValidity(""), {once: true}); return; }
+      const decision = event.submitter?.value;
+      if (!decision) return;
+      const buttons = [...form.querySelectorAll("button")];
+      reviewing.add(row.id); buttons.forEach(button => button.disabled = true); input.disabled = true; message.textContent = "Sealing review…";
+      try {
+        const response = await fetch(`/api/rows/${row.id}/review`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({decision, reviewer: input.value.trim()})});
+        if (!response.ok) {
+          const detail = await response.json().catch(() => ({}));
+          throw Error(detail.message || (response.status === 409 ? "This record has already been reviewed or no longer needs review. Reload to see its status." : "Could not save the review. Try again."));
+        }
+        const saved = await response.json();
+        row.review = saved;
+        reviewerNames.delete(row.id);
+        reviewVersion += 1;
+        renderRows(currentRows); lastRows = JSON.stringify(currentRows);
+      } catch (error) { message.textContent = error.message || "Could not save the review. Check the connection and try again."; }
+      finally { reviewing.delete(row.id); buttons.forEach(button => button.disabled = false); input.disabled = false; }
+    });
+    form.append(message);
+    const actions = node("div", null, "acts"); actions.append(form); item.append(actions);
+  }
+  return item;
+}
 function renderRows(rows) {
+  currentRows = rows;
   const body = $("log-body"); body.replaceChildren();
-  for (const row of rows) {
+  const visible = rows.slice(0, embedded ? 5 : showAll ? rows.length : 10);
+  for (const row of visible) {
     const tr = node("tr");
     const add = (label, content, cls) => { const td = node("td", null, cls); td.dataset.l = label; td.append(content instanceof Node ? content : document.createTextNode(String(content))); tr.append(td); };
     add("Time", new Date(row.created_at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"}), "tm");
     add("Station", row.station_name); add("Machine", row.machine, "n");
-    const details = node("details"); const summary = node("summary", String(row.batch_no)); details.append(summary, node("p", `Heard: ${row.transcript || "No transcript"}`), node("p", `Source: ${row.source}`));
-    if (row.audio_url && row.audio_url.startsWith("/") && !row.audio_url.startsWith("//")) { const audio = node("audio"); audio.controls = true; audio.preload = "none"; audio.src = row.audio_url; details.append(audio); }
-    add("Batch", details); add("Temp", `${row.temp_out_of_limit ? "▲ " : ""}${row.temperature_c} °C`, `n temp${row.temp_out_of_limit ? " is-limit" : ""}`); add("Rejects", row.rejects, "n"); add("Dial", photo(row) || "—");
-    const status = node("div"); if (row.temp_out_of_limit) status.append(node("span", "▲ Temp out of limit", "chip chip--danger")); if (row.rejects_over_limit) status.append(node("span", "▲ Rejects high", "chip chip--danger")); if (row.needs_review) status.append(node("span", "Needs review", "chip chip--warn")); if (!status.childNodes.length) status.append(node("span", row.seal_hash ? "Sealed" : "Unsealed", row.seal_hash ? "chip chip--seal" : "chip")); add("Status", status); add("Seal", shortHash(row.seal_hash), "hash"); body.append(tr);
+    const button = node("button", String(row.batch_no), "record-button"); button.type = "button"; button.setAttribute("aria-label", `View record for batch ${row.batch_no}`); button.addEventListener("click", () => showRecord(row, button));
+    add("Batch", button); add("Temp", `${row.temp_out_of_limit ? "\u25b2 " : ""}${row.temperature_c} \u00b0C`, `n temp${row.temp_out_of_limit ? " is-limit" : ""}`); add("Rejects", row.rejects, "n"); add("Dial", photo(row) || "\u2014");
+    const status = node("div"); if (row.temp_out_of_limit) status.append(node("span", "▲ Temp out of limit", "chip chip--danger")); if (row.rejects_over_limit) status.append(node("span", "▲ Rejects high", "chip chip--danger")); if (row.review) status.append(node("span", "Reviewed", "chip chip--seal")); else if (row.needs_review) status.append(node("span", "Needs review", "chip chip--warn")); if (!status.childNodes.length) status.append(node("span", row.seal_hash ? "Sealed" : "Unsealed", row.seal_hash ? "chip chip--seal" : "chip")); add("Status", status); add("Seal", shortHash(row.seal_hash), "hash"); body.append(tr);
   }
-  $("log-state").textContent = rows.length ? `Showing latest ${rows.length} records` : "No batches logged yet";
-  const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review);
+  $("log-state").textContent = rows.length ? `Showing ${visible.length} of ${rows.length} latest records` : "No batches logged yet";
+  $("show-all").hidden = embedded || rows.length <= 10; $("show-all").textContent = showAll ? "Show latest 10 records" : "Show latest 200 records";
+  const review = $("review"); review.replaceChildren(); const pending = rows.filter(r => r.needs_review); $("count-review").textContent = pending.filter(r => !r.review).length;
   if (!pending.length) review.append(node("p", "No records need review in the latest 200 records.", "muted"));
-  for (const row of pending) { const item = node("div", null, "rq"); const img = photo(row); if (img) item.append(img); else item.classList.add("no-photo"); const info = node("div"); info.append(node("b", `Batch ${row.batch_no} · ${row.machine}`, "num"), node("p", row.witness_status === "mismatch" ? `Dial ${row.witness_reading ?? "—"} °C; worker said ${row.temperature_c} °C` : "Dial unreadable", "why")); item.append(info); review.append(item); }
+  for (const row of (embedded ? pending.filter(r => !r.review).slice(0, 2) : pending)) review.append(reviewItem(row));
 }
+$("show-all").addEventListener("click", () => { showAll = !showAll; renderRows(currentRows); $("show-all").focus(); });
 function renderStats(s) {
   const shift = s.shift; $("count-all").textContent = shift.batches; $("shift-batches").textContent = shift.batches;
   $("count-temp").textContent = shift.out_of_limit.filter(x => x.field === "temperature_c").length;
@@ -47,8 +126,9 @@ async function savings(params = "") {
 }
 $("sv-inputs").addEventListener("submit", event => { event.preventDefault(); savings(`?${new URLSearchParams(new FormData(event.currentTarget))}`); });
 async function poll() {
+  const version = reviewVersion;
   const [rows, stats, pareto, seal] = await Promise.allSettled([get("/api/rows?limit=200"), get("/api/stats"), get("/api/pareto"), get("/api/seal/verify")]);
-  $("offline").hidden = rows.status === "fulfilled"; if (rows.status === "fulfilled") { const snapshot = JSON.stringify(rows.value.rows); if (snapshot !== lastRows) { renderRows(rows.value.rows); lastRows = snapshot; } } if (stats.status === "fulfilled") renderStats(stats.value);
+  $("offline").hidden = rows.status === "fulfilled"; if (rows.status === "fulfilled") { const snapshot = JSON.stringify(rows.value.rows); if (version === reviewVersion && snapshot !== lastRows && !reviewing.size && !$("review").contains(document.activeElement)) { renderRows(rows.value.rows); lastRows = snapshot; } } if (stats.status === "fulfilled") renderStats(stats.value);
   if (pareto.status === "fulfilled") { chart("pareto-rejects", pareto.value.rejects_by_machine, "machine", "rejects", "rejects"); chart("pareto-downtime", pareto.value.downtime_by_reason, "reason_code", "minutes", "minutes"); }
   else { $("pareto-rejects").textContent = "Could not load reject totals."; $("pareto-downtime").textContent = "Could not load downtime totals."; }
   const chip = $("seal-chip"); if (seal.status === "fulfilled") { const v = seal.value; chip.className = `chip ${v.ok ? "chip--seal" : "chip--danger"}`; chip.textContent = v.ok ? `Chain intact · ${v.checked} records` : `Chain broken at ${v.broken_kind || "record"} ${v.broken_at}`; } else { chip.className = "chip"; chip.textContent = "Seal check unavailable"; }

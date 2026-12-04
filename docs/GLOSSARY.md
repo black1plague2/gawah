@@ -45,8 +45,12 @@ An independent comparison of the worker's spoken temperature with a readable dia
 _Avoid_: Proof that the whole record is correct
 
 **Needs review**:
-A **Record** awaiting a supervisor's attention, including a mismatched or unreadable **Witness check**.
+A **Record** flagged for a supervisor's attention, including a mismatched or unreadable **Witness check**. A **Review** clears that attention while preserving the original flag.
 _Avoid_: Approved, rejected
+
+**Review**:
+A supervisor's sealed decision to keep a **Record**'s spoken temperature, use its dial reading, or reject it. The decision refers to the original **Record** and never changes it.
+_Avoid_: Correction to the original record, undo
 
 **Seal**:
 A tamper-evident link between saved observations that allows later changes or breaks in their sequence to be detected.
@@ -63,3 +67,10 @@ _Avoid_: Unclassified free text
 **Savings line**:
 One estimate of monthly savings: A scrap avoided, B downtime recovered, C logging time, or D supervisor compiling time; every estimate has explicit inputs.
 _Avoid_: Guaranteed saving, measured financial return
+
+**Owner Analyst**:
+A read-only text agent that answers the owner's questions only from saved records through fixed read tools, quoting each figure with its date range; it can never create, change or seal anything.
+_Avoid_: Chatbot, advisor, root-cause finder
+**Dial view**:
+An opt-in rear-camera preview (flag `GAWAH_LIVE_VIDEO`) whose 1 fps frames only help Live guide the worker to show the dial clearly. A still taken while it is open goes through the normal **Witness check**; the frames are never evidence and never stored.
+_Avoid_: Video witness, live dial reading

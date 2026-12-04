@@ -12,13 +12,22 @@
 <body data-state="loading">
   <main class="station">
     <header class="top">
-      <h1 class="banner" id="station-name">Oven Line</h1>
-      <p class="note" id="operator"></p>
-      <a class="note" id="home-link" href="/" target="_top">Gawah home</a>
-      <script>if (self !== top) document.getElementById("home-link").hidden = true; /* inside /demo: no way out of the frame */</script>
-      <nav class="note" id="stations" aria-label="Stations"></nav>
-      <div class="langs" id="langs" role="group" aria-label="Language"></div>
+      <div><h1 class="banner" id="station-name">Oven Line</h1><p class="note" id="operator"></p></div>
+      <div class="top-controls">
+        <button type="button" class="btn" id="language-open" aria-haspopup="dialog">Language</button>
+        <button type="button" class="btn" id="settings-open" aria-haspopup="dialog">Settings</button>
+      </div>
     </header>
+    <dialog id="language-dialog" aria-labelledby="language-title">
+      <div class="dialog-head"><h2 id="language-title">भाषा <small>Language</small></h2><button type="button" class="btn dialog-close" aria-label="Close language">Close</button></div>
+      <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    </dialog>
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <div class="dialog-head"><h2 id="settings-title">सेटिंग <small>Settings</small></h2><button type="button" class="btn dialog-close" aria-label="Close settings">Close</button></div>
+      <div class="engine" id="engine"></div>
+      <nav class="note" id="stations" aria-label="Stations"></nav>
+      <a class="note" id="home-link" href="/" target="_top">Gawah home</a>
+    </dialog>
 
     <section class="flow" aria-label="Log a batch">
       <div class="mic-wrap">
@@ -35,6 +44,7 @@
       </div>
 
       <div class="heard" aria-live="polite">
+        <h2>आपने कहा <small>Aapne kaha</small></h2>
         <p class="transcript" id="transcript"></p>
         <div id="reply-wrap"><p class="reply write" id="reply" hidden></p></div>
       </div>
@@ -44,39 +54,41 @@
         <p class="note" id="voice-note" hidden>Hindi voice not available on this device</p>
       </div>
 
+      <div class="yesno" id="yesno" hidden>
+        <button type="button" class="btn" id="yes"><span id="yes-label">Haan</span></button>
+        <button type="button" class="btn" id="no"><span id="no-label">Nahi</span></button>
+      </div>
       <div class="values-wrap"><div class="values" id="values"></div></div>
-      <button type="button" class="btn" id="downtime">Machine band</button>
+      <div class="task-actions"><button type="button" class="btn" id="downtime">Machine band</button>
       <button type="button" class="btn" id="dial-photo" disabled>Dial photo</button>
+      <button type="button" class="btn" id="show-dial" aria-expanded="false" aria-controls="dial-view" hidden>Show dial</button></div>
       <input type="file" id="dial-file" accept="image/*" capture="environment" hidden>
+      <div id="dial-view" class="dial-view" hidden><video id="dial-preview" playsinline muted></video></div>
+      <p id="camera-message" role="status" aria-live="polite" hidden></p>
       <p id="witness-message" role="status" aria-live="polite" hidden></p>
 
       <div class="actions">
-        <div class="yesno" id="yesno" hidden>
-          <button type="button" class="btn" id="yes"><span id="yes-label">Haan</span></button>
-          <button type="button" class="btn" id="no"><span id="no-label">Nahi</span></button>
-        </div>
         <div role="status"><p class="saved" id="saved" hidden><span class="tick" id="tick"></span><span class="title ok write" id="saved-text"></span></p></div>
         <a class="dash-link" id="dash-link" href="/dashboard" hidden>See it on the owner dashboard</a>
         <p class="note bad" id="error" role="alert" hidden></p>
       </div>
     </section>
 
-    <aside class="side">
-      <div class="engine" id="engine"></div>
-      <div class="card tester-card" id="tester-card">
-        <details class="tester" id="tester">
-          <summary id="tester-summary">No Hindi? No mic? Try a sample</summary>
-          <div class="samples" id="samples"></div>
-          <form class="typed" id="typed-form">
-            <label for="typed">Type instead</label>
-            <div class="typed-row">
-              <span class="input-wrap" id="typed-wrap"><input id="typed" type="text" maxlength="1000" autocomplete="off" spellcheck="false"></span>
-              <button type="submit" class="btn" id="send">Send</button>
-            </div>
-          </form>
-        </details>
-      </div>
+    <aside class="side" aria-label="Other ways to enter a record">
+      <button type="button" class="btn" id="samples-open" aria-haspopup="dialog">Try a sample</button>
+      <details class="typed-disclosure"><summary class="btn">Type instead</summary>
+        <form class="typed" id="typed-form">
+          <label for="typed">Type instead</label>
+          <div class="typed-row"><span class="input-wrap" id="typed-wrap"><input id="typed" type="text" maxlength="1000" autocomplete="off" spellcheck="false"></span><button type="submit" class="btn" id="send">Send</button></div>
+        </form>
+      </details>
     </aside>
+    <dialog id="samples-dialog" aria-labelledby="samples-title">
+      <div class="dialog-head"><h2 id="samples-title">नमूना <small>Try a sample</small></h2><button type="button" class="btn dialog-close" aria-label="Close samples">Close</button></div>
+      <div class="card tester-card" id="tester-card"><details class="tester" id="tester" open>
+        <summary id="tester-summary">Try a sample</summary><div class="samples" id="samples"></div>
+      </details></div>
+    </dialog>
   </main>
   <script type="module" src="/station/station.js"></script>
   <script type="module">if (new URLSearchParams(location.search).has("tour")) import("/shared/tour.js");</script>

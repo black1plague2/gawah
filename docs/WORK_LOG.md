@@ -77,5 +77,46 @@
 - Full suite: 1117 passed, 17 skipped before; 1136 passed, 17 skipped in 30.94s after. Changed JS syntax checks and 27 focused browser-fake checks passed.
 - Socket drops fall back to browser mode and clear the draft; the held photo is reattached when Live is reselected. Gemini, real browser/audio and 375 px checks remain unverified.
 
+
+## 2026-12-04 - LAYOUT
+
+- Reordered the operator, dashboard and demo; moved secondary controls into disclosures and dialogs and aligned register navigation.
+- Baseline: 1138 passed, 17 skipped. Latest full run: 1 failed, 1137 passed, 17 skipped; isolated Live witness tests: 9 passed.
+- Browser host unavailable: viewport captures, scrolling, focus, keyboard and live user flows remain unverified. Records are limited to the newest 200 by the existing API.
+## 2026-12-04 — REVIEW lane
+
+- Added immutable supervisor reviews, additive SQLite/Postgres schema and shared-chain stamping/verification.
+- Added review POST/list routes, nullable summaries, dashboard decisions and sealed review register; savings unchanged.
+- Baseline: 1138 passed, 17 skipped. Final: 1166 passed, 18 skipped in 39.42s; JS syntax and diff checks pass.
+- Local HTTP and simulated DOM flows pass. Postgres, rendered/mobile/print and live URL checks remain unverified; browser host unavailable.
+## 2026-12-04 - ANALYST Owner Analyst
+
+- Added `POST /api/analyst` (ADK LlmAgent on gemini-3.8-flash, Vertex global, ADC), five read-only tools, a prompt, a 20 s timeout with a one-at-a-time lock, and the "Ask Gawah" dashboard panel with three example questions.
+- Answers fail closed with 503 unless every number and date range comes from this request's tool figures; markdown-fenced JSON from the model is now accepted.
+- Real Vertex check on a seeded temporary store: reject totals and periods matched the data; one Hindi and one "why" question needed no invented numbers. A single call occasionally fails validation and returns 503.
+- Full suite: 1183 passed, 17 skipped before; 1184 passed, 17 skipped after. `node --check` passes on analyst.js.
+
+## 2026-12-04 - ANALYST explains changes and retries once
+
+- Added the read-only `compare_periods` tool and prompt rules so "why did scrap go up" compares today with yesterday and names contributors from tool figures only.
+- Validation failures are logged by reason and retried once with the reason told to the model; root cause of most 503s was `max_output_tokens=1200` truncating the JSON (thinking tokens count), now 4096 with thinking level LOW. Numbers compare sign-insensitively; change figures need both date ranges.
+- Timeout raised from 20 s to 40 s: live "why" answers took 11-20 s and sometimes longer. Full suite 1191 passed, 17 skipped.
+
+## 2026-12-04 - ANALYST one-turn answers
+
+- Added `analyst_tools.snapshot`: today/yesterday and this/last week by machine for rejects, out-of-limit and downtime, plus today's review flags and downtime reasons. It is read once per request and sent with the question as compact figure lines (date ranges listed once); validation and the one retry are unchanged.
+- The prompt answers from the snapshot first and calls a tool only for uncovered questions. The panel aborts at 45 s so it never hangs.
+- Real run (8 calls, 4 questions twice): 8/8 answered in 5, 5, 5, 6, 6, 10, 12 and 17 s (median 6 s). Full suite 1194 passed, 17 skipped.
+## 2026-12-04 - VIDEO dial view
+
+- Added the opt-in `GAWAH_LIVE_VIDEO=1` flag, the additive `frame` WebSocket message (JPEG, at most 150 KB, 2 per second, forwarded as image/jpeg), compression plus resumption in RunConfig only when on, and a clean close on GoAway.
+- Added `web/station/camera.js` (rear camera, 1 fps at 768 px, closes after save, discard or 90 s) with a 1600 px still that goes through the existing witness upload and then `live.witness(id)`; the Live prompt gains a guidance-only camera rule.
+- Full suite: 1136 passed, 17 skipped before; 1159 passed, 17 skipped after. Real Live check through the app server passed; Live never read the dial, the sealed still check marked the record mismatch. Session resumption was not exercised.
+
+## 2026-12-04 - VIDEO early dial check
+
+- The dial check now starts while the worker speaks: the dial view takes its single 1600 px still 1.5 s after opening (and again after each record if the preview stays open), and in Live mode the manual Dial photo is allowed before speaking. The server already recomputes the status from the draft temperature at save (`witness_store.resolve`).
+- While a check is in flight the page shows "Checking dial…" and keeps Haan disabled (Live only) for at most 60 s, then "Dial check is slow; you can save without it". Nahi stays available.
+- A bad Frame with the flag on is dropped with a non-fatal `invalid_frame` error instead of closing the socket. Full suite 1167 passed, 17 skipped.
 - FIX2: A late dial photo is never attached to the next record. witness.js drops an upload still in flight when the record is saved or discarded and says so; the server stamps each upload's receive time and rejects a WitnessAttach older than the session's last save or discard (invalid_witness).
 - The draft reset already cleared witness_id; it now also stamps last_closed_at. Tests added: browser-fake save and discard during upload, server stale/fresh attach after save and discard, reset clears witness.

@@ -60,6 +60,13 @@ def speak_draft(ws):
     assert ws.receive_json()["type"] == "draft"
 
 
+@pytest.fixture(autouse=True)
+def no_leftover_sessions():
+    """A busy machine can finish an earlier test's socket cleanup late; start from no sessions."""
+    tools._sessions.clear()
+    yield
+
+
 def only_session():
     (state,) = tools._sessions.values()
     return state

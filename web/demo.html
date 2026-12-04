@@ -8,19 +8,20 @@
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/components.css">
   <style>
-    /* Both screens side by side at 900 px and wider; two links below that. Colours from tokens.css only. */
-    .demo { padding: 20px 16px 24px; display: grid; gap: 18px; }
-    .demo-head { display: grid; gap: 8px; justify-items: start; }
+    /* Each embedded screen gets its own compact view; the demo itself is the only scrolling page. */
+    .demo { padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-3); }
+    .demo-head { display: flex; align-items: baseline; gap: var(--s-4); flex-wrap: wrap; }
     .demo-head .banner a { color: inherit; text-decoration: none; }
     .frames { display: none; }
-    .links { display: grid; gap: 22px; justify-items: start; }
-    .links .btn { text-decoration: none; color: var(--ink); }
-    .pane { display: grid; gap: 14px; justify-items: start; min-width: 0; }
-    .pane .banner { font-size: var(--fs-body); }
-    .frame-box { width: 100%; height: calc(100vh - 216px); min-height: 520px; padding: 6px; }
-    .frame-box iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 10px; background: var(--paper); }
+    .links { display: grid; gap: var(--s-4); justify-items: start; }
+    .links .btn { text-decoration: none; }
+    .pane { display: grid; gap: var(--s-2); min-width: 0; }
+    .pane h2 { font-size: var(--t-body); }
+    .pane h2 small { font-size: var(--t-sm); color: var(--ink-2); }
+    .frame-box { width: 100%; height: min(780px, calc(100vh - 100px)); }
+    .frame-box iframe { display: block; width: 100%; height: 100%; border: 0; outline: var(--line) solid var(--ink); background: var(--paper); }
     @media (min-width: 900px) {
-      .frames { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 36px; align-items: start; }
+      .frames { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: var(--s-4); align-items: start; }
       .links { display: none; }
     }
   </style>
@@ -29,18 +30,17 @@
   <main class="demo">
     <header class="demo-head">
       <h1 class="banner"><a href="/">Gawah</a></h1>
-      <p class="note">Speak or play a sample on the operator's phone. The row appears on the owner's dashboard.</p>
-      <p class="note">No Hindi or no microphone? Scroll the phone to 'Try a sample' and click one.</p>
+      <p class="note">Speak or try a sample on the phone; the record appears on the dashboard.</p>
     </header>
 
     <div class="frames">
       <section class="pane">
-        <h2 class="banner">Operator's phone</h2>
-        <div class="frame-box"><iframe title="Operator's phone" data-src="/operator?tester=1" allow="microphone; autoplay"></iframe></div>
+        <h2 lang="hi">ऑपरेटर <small lang="en">Operator&#39;s phone</small></h2>
+        <div class="frame-box"><iframe title="Operator's phone" data-src="/operator?embed=1" allow="microphone; autoplay"></iframe></div>
       </section>
       <section class="pane">
-        <h2 class="banner">Owner's dashboard</h2>
-        <div class="frame-box"><iframe title="Owner's dashboard" data-src="/dashboard"></iframe></div>
+        <h2 lang="hi">आज का लेखा <small lang="en">Owner&#39;s dashboard</small></h2>
+        <div class="frame-box"><iframe title="Owner's dashboard" data-src="/dashboard?embed=1"></iframe></div>
       </section>
     </div>
 

@@ -1,0 +1,32 @@
+"""HTTP validation only; Owner Analyst orchestration lives behind one interface."""
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+
+from .. import config
+from ..agents import analyst
+
+router = APIRouter()
+
+
+class AnalystQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+    station_id: str | None = Field(default=None, max_length=100)
+
+    @field_validator("question")
+    @classmethod
+    def nonempty(cls, value):
+        if not value.strip():
+            raise ValueError("Question must not be empty")
+        return value.strip()
+
+
+@router.post("/api/analyst")
+async def ask(body: AnalystQuestion):
+    station_id = body.station_id if body.station_id is not None else config.STATION["id"]
+    if config.get_station(station_id) is None:
+        return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
+    try:
+        return await analyst.answer(body.question, station_id)
+    except analyst.Unavailable as exc:
+        return JSONResponse(status_code=503, content={"error": "analyst_unavailable", "message": str(exc)})

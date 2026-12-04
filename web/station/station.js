@@ -8,6 +8,7 @@ import {
 import * as speech from "/station/speech.js";
 import { createLive, canCapture } from "/station/live.js";
 import { createWitness } from "/station/witness.js";
+import { createCamera } from "/station/camera.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
@@ -28,7 +29,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms))
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
-let witness;
+let witness, camera, dialVideo = false;
 let reconnectPhoto = false;
 let stopClip = () => {};
 const st = {
@@ -116,6 +117,7 @@ function buildEngine(config) {
   label.append(engineSelect);
   e.append(label);
   sketchBox(e, { fill: "marker-1", shadow: false });
+  dialVideo = Boolean(config.engines?.live?.video);
   setEngine(config.engines?.live?.configured ? "live" : "browser");
 }
 
@@ -161,8 +163,10 @@ function setEngine(value) {
       $("error").textContent = message;
       $("error").hidden = false;
       $("tester").open = true;
+      if (!$("samples-dialog").open) $("samples-dialog").showModal();
     },
   }) : null;
+  camera?.refresh();
   $("live-reply").hidden = true;
   renderMic();
 }
@@ -201,7 +205,7 @@ function buildSamples(samples) {
     b.dataset.when = s.when;
     b.dataset.lang = s.lang ?? "hi"; // the samples outside a language pack are the Hindi ones
     b.append(el("span", null, s.label), el("span", "note", s.audio_url ? "Sample clip (computer voice)" : "Sample sentence, no recording"));
-    b.addEventListener("click", () => runSample(s));
+    b.addEventListener("click", () => { $("samples-dialog").close(); runSample(s); });
     $("samples").append(b);
     sampleButtons.push(b);
     sketchBox(b, { shadow: false });
@@ -221,7 +225,8 @@ function renderControls() {
   const locked = st.busy || st.listening;
   if (engineSelect) engineSelect.disabled = locked;
   $("yesno").hidden = !(st.mode === "readback" || st.mode === "confirm");
-  $("yes").disabled = $("no").disabled = locked;
+  $("yes").disabled = locked || Boolean(witness?.blocking());
+  $("no").disabled = locked;
   const key = whenKey();
   for (const b of sampleButtons) {
     b.hidden = b.dataset.when !== key || b.dataset.lang !== lang.code;
@@ -234,6 +239,7 @@ function renderControls() {
   $("mic").setAttribute("aria-busy", String(st.busy));
   $("mic").dataset.state = st.listening ? "listening" : st.busy ? "thinking" : "idle";
   witness?.refresh();
+  camera?.refresh();
 }
 
 function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
@@ -242,7 +248,7 @@ function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
   $("mic-label").textContent = st.micOk ? lang.labels.mic : lang.labels.mic_unavailable;
   $("mic-note").textContent = st.micOk ? "hold and speak" : "Use a sample or type below";
   sketchCircle($("mic-disc"), { fill: st.micOk ? "yellow" : "marker-1" });
-  if (!st.micOk) $("tester").open = true;
+
 }
 
 // Everything on the screen that is written in the selected language.
@@ -258,7 +264,8 @@ function renderLang() {
   $("saved-text").textContent = prompts.saved.roman;
   $("voice-note").textContent = `${lang.name_en} voice not available on this device`;
   $("voice-note").hidden = true;
-  $("tester-summary").textContent = `No ${lang.name_en}? No mic? Try a sample`;
+  $("tester-summary").textContent = `Samples in ${lang.name_en}`;
+  $("language-open").textContent = lang.name;
 }
 
 function setLang(code) {
@@ -456,8 +463,8 @@ function toIdle({ keepTranscript = false, keepWitness = false, dropped = null } 
   clearArrow();
   st.loop?.remove();
   Object.assign(st, { loop: null, res: null, utterances: [], source: null, audioUrl: null, unclear: 0 });
-  if (dropped) witness?.drop(dropped); // keeps the "not used" notice visible
-  else if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
+  if (!keepWitness) { witness?.reset(); reconnectPhoto = false; }
+  camera?.close();
   paintBoxes(null);
   setPrompt("");
   clearMessages();
@@ -531,7 +538,7 @@ function showMisheard(reply) {
 // The words are in another script than the selected language's, so nothing was read. The language
 // buttons come into view; a question that is open stays open.
 function wrongLanguage(res) {
-  $("langs").scrollIntoView({ block: "nearest" });
+  if (!$("language-dialog").open) $("language-dialog").showModal();
   if (st.mode === "idle") return showMisheard(res.say);
   strikeWords();
   showReply(res.say.roman, true);
@@ -540,7 +547,8 @@ function wrongLanguage(res) {
 
 function showSaved() {
   reconnectPhoto = false;
-  witness?.drop("saved"); // an upload still in flight belongs to this saved record
+  witness?.endRecord("saved");
+  camera?.close();
   st.gen += 1;
   const gen = st.gen;
   clearArrow();
@@ -791,11 +799,18 @@ async function init() {
   const params = new URLSearchParams(location.search);
   // ?station=<id> picks a station; no id, or an unknown one, gives the default (the Oven Line).
   station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
-  witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"),
+  witness = createWitness({ run: busy, onChange: () => renderControls(), announce: (text) => speech.speak(text, "hi-IN"),
     onUploaded: (data) => { if (engine === "live") live?.witness(data.witness_id); }, getContext: () => ({
     station_id: station.id, spoken_c: st.res?.fields?.temperature_c, engine,
-    enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
+    enabled: !st.busy && !st.listening && (engine === "live"
+      ? ["idle", "readback", "asking", "confirm"].includes(st.mode)
+      : ["readback", "asking", "confirm"].includes(st.mode)),
   }) });
+  camera = createCamera({
+    getContext: () => ({ enabled: engine === "live" && dialVideo }),
+    sendFrame: (data) => live?.frame(data),
+    upload: (file, options) => witness.upload(file, options),
+  });
   languages = config.languages;
   let saved = null;
   try {
@@ -819,7 +834,18 @@ async function init() {
   sketchBox($("send"), { shadow: false });
   sketchBox($("yes"), { fill: "yellow" });
   sketchBox($("no"));
-  $("tester").open = matchMedia("(min-width: 900px)").matches || params.has("tester");
+  $("tester").open = true;
+  if (params.has("embed")) document.body.classList.add("embed");
+  for (const [buttonId, dialogId] of [["language-open", "language-dialog"], ["settings-open", "settings-dialog"], ["samples-open", "samples-dialog"]]) {
+    const button = $(buttonId), dialog = $(dialogId);
+    button.addEventListener("click", () => dialog.showModal());
+    dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => button.focus());
+  }
+  $("langs").addEventListener("click", (event) => {
+    if (event.target.closest("button")) $("language-dialog").close();
+  });
+  if (params.has("tester")) $("samples-dialog").showModal();
   renderLang();
   renderMic();
   wireMic();
