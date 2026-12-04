@@ -7,7 +7,9 @@ Gawah is a Hindi voice production logbook for small factory lines.
 - A photo of the dial is checked separately.
 - Every saved row is sealed in a hash chain, so later edits show.
 
-**Live:** https://gawah-508139759160.asia-south1.run.app (start at `/demo`)
+**Live:** https://gawah-508139759160.asia-south1.run.app
+
+**Try it:** start at `/demo` (side-by-side view) or `/tour` (guided tour of the dashboard).
 
 ![Operator and dashboard side by side](docs/img/ui/demo-1440.png)
 
@@ -80,9 +82,22 @@ Owner dashboard · Register · Ask Gawah · Seal verify
 - **End-to-end on Cloud Run:** the spoken read-back started 2.4 s after the worker stopped talking, in one Cloud Run run.
   - The dial check takes 9–55 s, so start it while speaking.
   - Ask Gawah answers in about 3–14 s.
-- **Tests:** 1263 passing, offline, with Gemini and ADK mocked.
+- **Tests:** 1301 passing (18 skipped), offline, with Gemini and ADK mocked.
 
 Not yet proven: other speakers and accents, a real factory floor, and the savings figures, which are modelled, not measured. A two-week pilot is the next step.
+
+## Release 2.2
+
+What changed for users:
+- Pages link to each other. The operator page has a nav (Operator, Dashboard, Register, Tour). `/demo` has a link row (Home, Guided tour, Full dashboard and Ask Gawah, Sealed register, What is measured). The dashboard tour steps 6 and 7 now work.
+- Colour now means something. Blue is voice and read-back. Green is saved, sealed or savings. Amber is needs review or waiting. Brick red is out of limit or an error. A tile only takes a colour when its count is above 0.
+
+What changed for reliability:
+- Unclaimed dial photos are deleted after 30 minutes (at most 200 are kept). Dial checks are limited to 1 per client, 4 at once and 20 a minute. Ask Gawah waits up to 20 s for a busy slot instead of failing. At most 6 Live sessions run at once. Writes are limited to 30 a minute per IP, with a 5000-record cap. Security headers are on, and the Live socket refuses pages from other sites.
+
+Tools:
+- `ops/tools/smoke.py` is the post-deploy check. It ran ALL PASS on the official release 2 service, including a real Live save (first audio 2.3 s).
+- `ops/tools/demo_seed.py` rebuilds a believable day after a cold start (oven batches 1-8, moulding 31-33, and an optional dial record, batch 22).
 
 ## Run locally
 

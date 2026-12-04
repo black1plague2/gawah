@@ -20,10 +20,6 @@ Fix (needs project owner; I was not permitted to run it):
 
 Then run `.\deploy.ps1` (re-runnable; uses `--source .\src`).
 
-## Smoke test (to run after deploy)
-curl -s URL/api/health ; curl -s URL/api/config (engines.live.configured must be true);
-curl -o /dev/null -w "%{http_code}" URL/operator /dashboard /audit; POST typed parse, save row, GET /api/rows.
-
 ## Notes for lanes
 - DATA_DIR=/tmp/gawah: SQLite is ephemeral (lost on instance restart/scale to zero). Acceptable for demo if seeded on startup; Cloud SQL not recommended pre-demo.
 - Timeout 3600 + session affinity set for WebSockets; client must reconnect on close.
@@ -37,11 +33,15 @@ One command checks health, config, the seal chain, every page and its same-origi
     python ops/tools/smoke.py https://<service-url> --dial <dial.jpg> --analyst
     python ops/tools/smoke.py https://<service-url> --live <voice.wav>   # saves ONE sealed row; use on staging
 
-It prints one PASS or FAIL line per check and exits non-zero on any FAIL. `--live` reuses `ops/tools/live_e2e.py`, says "haan" and requires the seal `checked` count to grow by 1. `--dial` and `--analyst` call Gemini, so use them sparingly.
+Release 2 on official (revision gawah-00005-fxs, 5 Dec) ran ALL PASS, including a real Live save with first audio at 2.3 s. It prints one PASS or FAIL line per check and exits non-zero on any FAIL. `--live` reuses `ops/tools/live_e2e.py`, says "haan" and requires the seal `checked` count to grow by 1. `--dial` and `--analyst` call Gemini, so use them sparingly.
 
 ## Before recording
-The demo keeps data in /tmp, so after a scale-to-zero only the 5 seed rows return. Rebuild a believable day first (public API only, safe to re-run; it skips batches already saved today):
+The demo keeps data in /tmp, so a scale-to-zero wipes it. Rebuild a believable day first (public API only, safe to re-run; it skips batches already saved today):
 
-    python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app --dial-mismatch <dial.jpg> --spoken 180
+    python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app
 
-Drop the two `--dial-mismatch ... --spoken ...` arguments to skip the Needs-review row, or add `--dry-run` to preview. Use a dial photo that reads far from the spoken value (for example d03.jpg with 180). It never creates reviews; the supervisor does that on camera.
+It adds oven batches 1-8 and moulding 31-33. For a Needs-review item, add a dial record (batch 22):
+
+    python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app --dial-mismatch <d10.jpg> --spoken 210
+
+Add `--dry-run` to preview. d10 is a clear dial at 180 °C, so spoken 210 is a mismatch (and 210 is also over the 190 limit, so the record is flagged twice). Do not use d03; it is not reliable. The seed never creates reviews; the supervisor does that on camera.
