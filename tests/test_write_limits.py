@@ -14,7 +14,7 @@ DOWNTIME = {"station_id": "oven-line", "machine": "Oven 2", "reason_code": "powe
 
 
 def ip(address):
-    return {"x-forwarded-for": f"{address}, 10.0.0.1"}
+    return {"x-forwarded-for": f"203.0.113.9, {address}"}  # a client-sent hop first, Cloud Run's real hop last
 
 
 @pytest.fixture(autouse=True)
@@ -66,3 +66,18 @@ def test_live_save_is_not_ip_limited_but_returns_an_error_dict_when_full(monkeyp
     monkeypatch.setattr(tools, "save_error", lambda state: None)
     result = tools.save_record(ctx)
     assert result["error"] == "log_full"
+
+
+def test_a_forged_first_hop_does_not_buy_a_fresh_bucket():
+    for n in range(30):
+        forged = {"x-forwarded-for": f"10.9.{n}.1, 8.8.4.4"}
+        assert client.post("/api/events", json=EVENT, headers=forged).status_code == 204
+    response = client.post("/api/events", json=EVENT, headers={"x-forwarded-for": "10.9.99.1, 8.8.4.4"})
+    assert response.status_code == 429
+
+
+@pytest.mark.parametrize("path,body,table", [("/api/downtime", DOWNTIME, "downtime"), ("/api/events", EVENT, "events")])
+def test_downtime_and_events_are_capped_too(monkeypatch, path, body, table):
+    monkeypatch.setattr(db, "MAX_ROWS", db.query(f"SELECT COUNT(*) AS n FROM {table}")[0]["n"])
+    response = client.post(path, json=body)
+    assert response.status_code == 429 and response.json()["error"] == "full"

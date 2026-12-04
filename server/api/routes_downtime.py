@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from .. import config
 from ..domain.contracts import Downtime, DowntimeIn
-from ..store import downtime, events
+from ..store import db, downtime, events
 from . import limits
 
 router = APIRouter()
@@ -16,6 +16,8 @@ router = APIRouter()
 def add(data: DowntimeIn, request: Request):
     if refusal := limits.write_refusal(request):
         return refusal
+    if db.table_full("downtime"):
+        return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
     station = config.get_station(data.station_id)
     if station is None or data.machine not in {m["name"] for m in station["machines"]}:
         return JSONResponse(status_code=422, content={"error": "invalid_downtime", "message": "Unknown station or machine"})

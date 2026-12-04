@@ -55,6 +55,7 @@ function render(s) {
 }
 
 async function poll() {
+  if (document.hidden) { setTimeout(poll, POLL_MS); return; }
   try {
     const res = await fetch("/api/stats", { cache: "no-store" });
     if (res.ok) render(await res.json());
