@@ -190,3 +190,20 @@ def test_tap_labels_are_recognized_for_all_languages(lang):
         text = config.LANGS[lang]["labels"][label]
         assert parser.confirm(text, lang) == expected
         assert set(parser.tokenize(text)) <= pack.yes | pack.no | parser.TAG_NA
+
+
+def test_live_sessions_are_capped_and_the_slot_is_freed_on_close(live_client, monkeypatch):
+    from server.api import ws_live
+    client, _ = live_client
+    monkeypatch.setattr(ws_live, "MAX_SESSIONS", 1)
+    url = f"/ws/live?station={config.STATION['id']}&lang=hi"
+    with client.websocket_connect(url):
+        with client.websocket_connect(url) as second:
+            assert second.receive_json()["error"] == "busy"
+            with pytest.raises(WebSocketDisconnect) as closed:
+                second.receive_json()
+            assert closed.value.code == 1013
+    with client.websocket_connect(url) as again:
+        again.send_json({"type": "text", "text": "haan"})
+        assert again.receive_json()["type"] == "transcript_in"
+    assert ws_live._active == 0

@@ -22,6 +22,8 @@ from ..store import witness_store
 router = APIRouter()
 IDLE_TIMEOUT = 120
 SESSION_TIMEOUT = 1800
+MAX_SESSIONS = 6  # Each live socket is a billed Gemini Live session on a 1 GiB instance.
+_active = 0
 MAX_FRAME_BYTES = 150 * 1024
 MAX_FRAME_MESSAGE = 4 * ((MAX_FRAME_BYTES + 2) // 3) + 1024
 
@@ -267,7 +269,16 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
 
 @router.websocket("/ws/live")
 async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
+    global _active
     await socket.accept()
+    if _active >= MAX_SESSIONS:
+        # The client treats any non-witness/frame error as "fall back to browser speech".
+        await socket.send_json(protocol.Error(error="busy", message=
+            "Gemini Live is busy. Use browser speech or typed input.").model_dump())
+        with suppress(WebSocketDisconnect, RuntimeError, OSError):
+            await socket.close(code=1013)
+        return
+    _active += 1
     tasks, runner, session, token = [], None, None, None
     queue = LiveRequestQueue()
     code = 1000
@@ -315,6 +326,7 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
             await socket.send_json(protocol.Error(error="live_failed", message=
                 "Gemini Live disconnected. Use browser speech or typed input.").model_dump())
     finally:
+        _active -= 1
         queue.close()
         for task in tasks:
             task.cancel()
