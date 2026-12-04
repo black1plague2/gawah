@@ -80,7 +80,7 @@ Garv asked for full testing and hardening with parallel Sonnet agents. Each runs
   - the video ran ~2:30, so it is re-cut to ~100 s.
 - [x] Find a reliable dial-mismatch combo. **d03 came back `unreadable` (not mismatch) on 5 Dec, 02:11.** d07 was correctly unreadable (thumb). **Use d10 + spoken 210 (r14): mismatch 3/3.**
 - [x] Read-only security and quality audit (XSS, CSV injection, prompt injection, headers).
-- [x] Then: tag `gawah-release-2.2`, export it to `gawah-lanes\deploy\src` (rename the old one to `src-r2-<time>`), and deploy. **DONE 5 Dec ~05:30 IST: official = gawah-release-2.2 (7f97ad9), revision gawah-00006-pc8, smoke ALL PASS (live save 2.3 s first audio, analyst). Garv authorised this deploy in chat.**
+- [x] Then: tag `gawah-release-2.2`, export it to `gawah-lanes\deploy\src` (rename the old one to `src-r2-<time>`), and deploy. **DONE 5 Dec ~02:45 IST: official = gawah-release-2.2 (7f97ad9), revision gawah-00006-pc8, smoke ALL PASS (live save 2.3 s first audio, analyst). Garv authorised this deploy in chat.**
 - [x] Also merged into 2.2: UI Bundle A (`claude/ui-polish`, `claude/ui-polish-2`), Show dial polish (`claude/video-polish`), forged-IP limit fix, downtime/events caps, gzip, font MIME, slower chain poll (`claude/hardening-2`), parser safety (`claude/parser-safety`), and Gemini Enterprise prep with no deploy (`claude/gemini-enterprise`, `ops/gemini_enterprise/`). Suite: 1347 passed, 18 skipped.
 - [ ] **Next: read `ops/IMPROVEMENTS.md`**, the ranked list from 5 audits. Garv's own items come first (posts, owner quote, min-instances, seed official, record, submit). Code items 6–10 need his go-ahead.
 - [ ] Screenshots for the brackets (review queue, chain-broken chip, savings card) on a local server.
