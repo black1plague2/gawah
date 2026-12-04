@@ -25,5 +25,11 @@
 
 - Implemented the shared observation seal, voice-text downtime parser, downtime and Pareto APIs, savings model and print-register seal display.
 - Mounted the L3 routers and updated two foundation seal assertions with explicit user authorization; Live-agent and photo integration remain cross-lane work.
-- Baseline: 869 passed, 17 skipped. Latest full run: 913 passed, 1 failed, 17 skipped; the CSV fixture still expects empty seal fields. Focused L3 tests: 45 passed.
+- Baseline: 869 passed, 17 skipped. First L3 full run: 913 passed, 1 failed, 17 skipped; the CSV fixture expected empty seal fields. Focused L3 tests: 45 passed.
 - Verified parser/store/API flow and tampering locally; real Postgres, photo-file verification, browser print rendering and live URL checks remain unverified.
+
+## 2026-12-04 — L3 CSV fixture and verification
+
+- Updated the shared CSV test to verify exported seal hashes and their links against saved records.
+- Full suite: 914 passed, 17 skipped in 103.85s; the mounted downtime-to-seal flow passed after the full run.
+- JavaScript syntax check passed; Live-agent integration, real Postgres, browser print and live URL checks remain open.

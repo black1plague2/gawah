@@ -4,7 +4,7 @@
 
 L0 has built the foundation on `gawah/l0`, created from `gawah/plan` in the main checkout. The branch tip is the L0 handoff commit; the lead must audit it before creating the other lane worktrees. Local verification evidence is recorded below.
 
-Live conversation, photo witness, downtime, sealing, savings and the new UI are later-lane work. Their contracts may exist before their implementations; a contract or stub is not a shipped feature. Keep browser speech and typed input usable throughout integration. There is no supervisor approve/reject endpoint in the foundation: L4 should display a read-only review queue unless an audited endpoint has since landed.
+L3 implements downtime, sealing and savings locally; Live conversation, photo witness and the new UI remain separate-lane work. A contract or stub is not a shipped feature, and the live URL release check remains outstanding. Keep browser speech and typed input usable throughout integration. There is no supervisor approve/reject endpoint in the foundation: L4 should display a read-only review queue unless an audited endpoint has since landed.
 
 ## Lane status
 
@@ -13,7 +13,7 @@ Live conversation, photo witness, downtime, sealing, savings and the new UI are 
 | L0 Foundation | L0FIX complete; awaiting lead re-audit | `gawah/l0` from `gawah/plan` | Frozen contracts/schema, clean base, green suite and typed flow |
 | L1 Live core | Blocked by audited L0 | `gawah/l1`, `../gawah-wt/l1` | Guarded Live conversation and browser audio engine |
 | L2 Witness | Blocked by audited L0 | `gawah/l2`, `../gawah-wt/l2` | Tested photo upload, reading and review hand-off |
-| L3 Store | In progress; CSV fixture needs coordination | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
+| L3 Store | Local suite green; awaiting integration and release checks | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
 | L4 UI | Blocked by integrated L1–L3 | `gawah/l4`, `../gawah-wt/l4` | Accessible operator, dashboard and printable register |
 | L5 Noise bench | Blocked by audited L0 | `gawah/l5`, `../gawah-wt/l5` | Repeatable SNR measurements and recording script |
 
@@ -42,7 +42,7 @@ L0 verification (4 Dec 2026):
 
 ## Coordination edges
 
-- L3 mounts its downtime, savings and seal routers in `server/main.py`, and updates the two seal-null assertions in `tests/test_foundation.py`; these shared edits were explicitly authorized. The CSV test in `tests/test_export.py` also assumes null hashes and needs an integrator-approved update.
+- L3 mounts its downtime, savings and seal routers in `server/main.py`, and updates the two seal-null assertions in `tests/test_foundation.py`; these shared edits were explicitly authorized. The CSV test in `tests/test_export.py` now checks exported hashes against the saved records and their chain links.
 - L1 must connect downtime voice handling to `server.domain.parser.downtime.parse(text, station, draft=None, expect=None, lang="hi")`; L3's direct HTTP route accepts a validated `DowntimeIn`. L4 should preserve the short hashes and global chain verification footer in `web/audit/audit.js`.
 - Savings projects observed downtime across the requested period to station working days, unless overridden. The frozen events schema has no duration, and rows lack an output denominator, so record duration and loss percentage remain assumptions; response headers disclose observed rejects and provenance. Bakery and moulding station defaults reproduce Rs 27,560 and Rs 88,053.33.
 - Seal verification uses stored photo digests, not the photo file bytes at verification time; L2 must ensure the digest matches saved bytes. Legacy unsealed rows are reported as broken; no trusted external chain anchor exists, so tail deletion or full-chain rewriting is undetectable. ID values are assigned after stamping and are not hashed.
@@ -52,6 +52,12 @@ L0 verification (4 Dec 2026):
 - L0FIX provides station `savings_defaults` matching `SavingsInputs` and `savings_assumptions` explaining source quantities. Bakery output is 2000 x 26 x Rs 60 = Rs 3,120,000; moulding output is 10 x 20 x 26 x Rs 1500 = Rs 7,800,000, downtime 416 h, scrap share avoided 0.2 (one percentage point of 5%). Moulding logging shifts, times, rates and supervisor inputs explicitly reuse bakery assumptions. Formula totals are Rs 27,560 and Rs 88,053.33; research approximate totals are not exact fixtures.
 - L3's minimal audit hash/footer edit and all shared route mounting must be integrated before L4 restyles. L4 preserves Live and witness IDs and logic.
 - L5 can score production records before L3 lands; downtime scoring is an integration extension after the downtime parser is available. Real-network measurements are separate from offline unit tests.
+
+## L3 local verification (4 Dec 2026)
+
+- Baseline: 869 passed, 17 skipped. Final `.venv\Scripts\python -m pytest -q`: **914 passed, 17 skipped in 103.85s**. The mounted parse-to-save, Pareto, savings, seal and tamper flow passed again after the full suite; `node --check web/audit/audit.js` passed.
+- Verified L0's SQLite `BEGIN IMMEDIATE` and Postgres advisory-lock stamping hooks in `server/store/db.py`, and the A–D formulas and worked assumptions in `docs/research/market.md` and station defaults. L3 adds no Gemini or ADK API calls.
+- Real Postgres, physical photo-byte checking, browser print rendering, the Live-agent hook-up and live URL verification remain open integration or release checks.
 
 ## L0FIX verification (4 Dec 2026)
 

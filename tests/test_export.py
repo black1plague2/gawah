@@ -3,6 +3,7 @@ Runs on SQLite always, and on Postgres too when GAWAH_TEST_PG_URL points at a th
 import csv
 import io
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -64,6 +65,12 @@ def test_csv_matches_known_rows_cell_by_cell(clock):
     clock("2026-11-28 23:59:59")
     post(23, "Oven 1", 170, 6, "=1+1", "typed")
     r, table = read_csv(**{"from": "2026-11-28", "to": "2026-11-28"})
+    records = client.get("/api/rows.json", params={"from": "2026-11-28", "to": "2026-11-28"}).json()["rows"]
+    for record in records:
+        assert re.fullmatch(r"[0-9a-f]{64}", record["seal_hash"])
+        assert re.fullmatch(r"[0-9a-f]{64}", record["prev_hash"])
+    assert records[1]["prev_hash"] == records[0]["seal_hash"]
+    assert records[2]["prev_hash"] == records[1]["seal_hash"]
 
     assert r.content.startswith(b"\xef\xbb\xbf")  # BOM, so Excel reads UTF-8
     assert r.headers["content-type"] == "text/csv; charset=utf-8"
@@ -71,11 +78,11 @@ def test_csv_matches_known_rows_cell_by_cell(clock):
     assert table == [
         HEADER,
         ["6", "2026-11-28T09:00:05+05:30", "oven-line", "Oven Line", "Sunita", "21", "Oven 1", "196", "7", "yes", "yes",
-         DEVANAGARI, "live", "/audio/a1.webm", "", "", "", "none", "no", "", ""],
+         DEVANAGARI, "live", "/audio/a1.webm", "", "", "", "none", "no", records[0]["seal_hash"], records[0]["prev_hash"]],
         ["7", "2026-11-28T14:45:02+05:30", "oven-line", "Oven Line", "Sunita", "22", "Oven 2", "180", "0", "no", "no",
-         "batch twenty two, oven two, \"one eighty\" degree, zero reject", "typed", "", "", "", "", "none", "no", "", ""],
+         "batch twenty two, oven two, \"one eighty\" degree, zero reject", "typed", "", "", "", "", "none", "no", records[1]["seal_hash"], records[1]["prev_hash"]],
         ["8", "2026-11-28T23:59:59+05:30", "oven-line", "Oven Line", "Sunita", "23", "Oven 1", "170", "6", "no", "yes",
-         "'=1+1", "typed", "", "", "", "", "none", "no", "", ""],  # a cell a spreadsheet would run as a formula is written as text
+         "'=1+1", "typed", "", "", "", "", "none", "no", records[2]["seal_hash"], records[2]["prev_hash"]],  # formula text is escaped
     ]
 
 
