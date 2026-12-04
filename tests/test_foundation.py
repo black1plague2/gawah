@@ -30,7 +30,8 @@ def test_typed_record_round_trip_and_server_set_seal():
             "source": "typed", "seal_hash": "forged", "prev_hash": "forged"})
         assert saved.status_code == 201, saved.text
         row = saved.json()
-        assert row["seal_hash"] is None and row["prev_hash"] is None
+        assert len(row["seal_hash"]) == 64 and len(row["prev_hash"]) == 64
+        assert row["seal_hash"] != "forged" and row["prev_hash"] != "forged"
         assert row["witness_status"] == "none" and row["needs_review"] is False
         assert client.get("/api/rows").json()["rows"][0] == row
 
@@ -65,7 +66,8 @@ def test_client_cannot_set_witness_photo_review_or_hashes():
         assert row["photo_url"] is None and row["witness_reading"] is None
         assert row["photo_sha256"] is None
         assert row["witness_status"] == "none" and row["needs_review"] is False
-        assert row["seal_hash"] is None and row["prev_hash"] is None
+        assert len(row["seal_hash"]) == 64 and len(row["prev_hash"]) == 64
+        assert row["seal_hash"] != "forged" and row["prev_hash"] != "forged"
 
 
 def test_live_readiness_requires_vertex_env_and_adc_and_is_cached(monkeypatch):

@@ -84,3 +84,28 @@ def stats(station_id: str, day: date) -> dict:
     return {"date": day.isoformat(), "station_id": station_id, "total": tally(events),
             "by_engine": tally_by(events, "engine"), "by_lang": tally_by(events, "lang"),
             "shift": shift_summary(rows_between(station_id, day, day), config.get_station(station_id))}
+
+
+def pareto(station_id: str, day: date) -> dict:
+    """Sorted totals and cumulative percentages for one station's IST day."""
+    from . import downtime
+
+    def summarize(totals, name, value):
+        total = sum(totals.values())
+        cumulative = 0
+        result = []
+        for key, amount in sorted(totals.items(), key=lambda item: (-item[1], item[0])):
+            cumulative += amount
+            result.append({name: key, value: amount,
+                           "cumulative_pct": round(100 * cumulative / total, 2) if total else 0.0})
+        return result
+
+    rejects = {}
+    for row in rows_between(station_id, day, day):
+        rejects[row["machine"]] = rejects.get(row["machine"], 0) + row["rejects"]
+    durations = {}
+    for row in downtime.list_downtime(station_id, day):
+        durations[row.reason_code] = durations.get(row.reason_code, 0) + row.minutes
+    return {"date": day.isoformat(), "station_id": station_id,
+            "rejects_by_machine": summarize(rejects, "machine", "rejects"),
+            "downtime_by_reason": summarize(durations, "reason_code", "minutes")}

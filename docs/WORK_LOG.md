@@ -27,3 +27,9 @@
 - Added push-to-talk audio capture, interruption-aware playback, Gemini Live engine selection, typed/browser fallback and an ADC manual smoke script.
 - Baseline: 869 passed, 17 skipped. Full suite after L1: 921 passed, 17 skipped (see final verification output).
 - The external probe confirmed Live at us-central1, but actual tool scheduling, finished speech transcription, model read-back, microphone and live URL checks remain open.
+## 2026-12-04 — L3 store work
+
+- Implemented the shared observation seal, voice-text downtime parser, downtime and Pareto APIs, savings model and print-register seal display.
+- Mounted the L3 routers and updated two foundation seal assertions with explicit user authorization; Live-agent and photo integration remain cross-lane work.
+- Baseline: 869 passed, 17 skipped. Latest full run: 913 passed, 1 failed, 17 skipped; the CSV fixture still expects empty seal fields. Focused L3 tests: 45 passed.
+- Verified parser/store/API flow and tampering locally; real Postgres, photo-file verification, browser print rendering and live URL checks remain unverified.
