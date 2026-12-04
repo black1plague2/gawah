@@ -8,6 +8,9 @@ from uuid import uuid4
 from .. import config
 from ..domain.contracts import WitnessResult
 
+UNCLAIMED_TTL_SECONDS = 30 * 60
+MAX_UNCLAIMED = 200  # The demo's data dir is memory-backed, so unclaimed photos must not pile up.
+
 
 def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
          received_at: float | None = None) -> dict:
@@ -28,7 +31,31 @@ def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
         photo.unlink(missing_ok=True)
         (records / f"{witness_id}.json").unlink(missing_ok=True)
         raise
+    _cleanup(records, photos)
     return {"witness_id": witness_id, **record}
+
+
+def _cleanup(records, photos) -> None:
+    """Drop unclaimed photos past the TTL or beyond the newest MAX_UNCLAIMED.
+
+    A photo with a .used marker was claimed by a saved row (its photo_url and sha256 are
+    shown and sealed), so it is never touched. Cleanup must never fail a save.
+    """
+    try:
+        now = time.time()
+        unclaimed = []
+        for path in records.glob("*.json"):
+            if path.with_suffix(".used").exists():
+                continue
+            unclaimed.append((path.stat().st_mtime, path))
+        unclaimed.sort(key=lambda item: item[0], reverse=True)
+        for rank, (mtime, path) in enumerate(unclaimed):
+            if rank >= MAX_UNCLAIMED or now - mtime > UNCLAIMED_TTL_SECONDS:
+                for photo in photos.glob(f"{path.stem}.*"):
+                    photo.unlink(missing_ok=True)
+                path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
