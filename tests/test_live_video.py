@@ -139,3 +139,19 @@ def test_go_away_event_closes_socket_cleanly(live_client):
         with pytest.raises(WebSocketDisconnect) as ended:
             ws.receive_json()
         assert ended.value.code == 1000
+
+
+def test_live_video_prompt_forbids_numbers_and_verdicts_and_asks_for_short_hindi(monkeypatch):
+    monkeypatch.setenv("GAWAH_LIVE_VIDEO", "1")
+    prompt = live_agent.build_runner().agent.instruction
+    for phrase in ("Never say a dial number", "never say whether the dial matches",
+                   "short Hindi sentence", "Never read, repeat, estimate or hint at any number, digit or temperature",
+                   "never say the value is right, wrong, high, low, matching or different"):
+        assert phrase in prompt, phrase
+    assert "आइए" in prompt
+
+
+def test_demo_phone_iframe_may_use_the_camera():
+    from pathlib import Path
+    demo = Path(__file__).resolve().parents[1].joinpath("web", "demo.html").read_text(encoding="utf-8")
+    assert 'allow="microphone; camera; autoplay"' in demo
