@@ -11,8 +11,9 @@
   <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
 </head>
 <body data-state="loading">
-  <header class="band site-nav"><div class="desk-nav desk"><a class="brand" href="/" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a><nav aria-label="Pages"><a href="/operator" aria-current="page">Operator</a><a href="/dashboard" target="_top">Dashboard</a><a href="/audit" target="_top">Register</a><a href="/tour" target="_top">Tour</a></nav></div></header>
-  <main class="station">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="band site-nav"><div class="desk-nav desk"><a class="brand" href="/" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a><nav aria-label="Pages"><a href="/operator" aria-current="page">Operator</a><a href="/dashboard" target="_top">Dashboard</a><a href="/audit" target="_top">Register</a></nav></div></header>
+  <main class="station" id="main">
     <header class="top">
       <div><h1 class="banner" id="station-name">Oven Line</h1><p class="note" id="operator"></p></div>
       <div class="top-controls">
@@ -21,11 +22,11 @@
       </div>
     </header>
     <dialog id="language-dialog" aria-labelledby="language-title">
-      <div class="dialog-head"><h2 id="language-title">भाषा <small>Language</small></h2><button type="button" class="btn dialog-close" aria-label="Close language">Close</button></div>
+      <div class="dialog-head"><h2 id="language-title" lang="hi">भाषा <small lang="en">Language</small></h2><button type="button" class="btn dialog-close" aria-label="Close language">Close</button></div>
       <div class="langs" id="langs" role="group" aria-label="Language"></div>
     </dialog>
     <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <div class="dialog-head"><h2 id="settings-title">सेटिंग <small>Settings</small></h2><button type="button" class="btn dialog-close" aria-label="Close settings">Close</button></div>
+      <div class="dialog-head"><h2 id="settings-title" lang="hi">सेटिंग <small lang="en">Settings</small></h2><button type="button" class="btn dialog-close" aria-label="Close settings">Close</button></div>
       <div class="engine" id="engine"></div>
       <nav class="note" id="stations" aria-label="Stations"></nav>
       <a class="note" id="home-link" href="/" target="_top">Gawah home</a>
@@ -45,10 +46,11 @@
         </button>
       </div>
 
-      <div class="heard" aria-live="polite">
-        <h2>आपने कहा <small>Aapne kaha</small></h2>
+      <div class="heard">
+        <h2 lang="hi">आपने कहा <small lang="en">Aapne kaha</small></h2>
         <p class="transcript" id="transcript"></p>
-        <div id="reply-wrap"><p class="reply write" id="reply" hidden></p></div>
+        <p class="sr-only" id="sr-transcript" role="status"></p>
+        <div id="reply-wrap" aria-live="polite"><p class="reply write" id="reply" hidden></p></div>
       </div>
       <div class="prompt-wrap" id="prompt-wrap" aria-live="polite">
         <p class="title write" id="prompt" hidden></p>
@@ -70,7 +72,9 @@
       <p id="witness-message" role="status" aria-live="polite" hidden></p>
 
       <div class="actions">
-        <div role="status"><p class="saved" id="saved" hidden><span class="tick" id="tick"></span><span class="title ok write" id="saved-text"></span></p></div>
+        <p class="sr-only" id="sr-state" role="status"></p>
+        <div><p class="saved" id="saved" hidden><span class="tick" id="tick"></span><span class="title ok write" id="saved-text"></span></p></div>
+        <p class="note" id="last-saved" hidden></p>
         <a class="dash-link" id="dash-link" href="/dashboard" hidden>See it on the owner dashboard</a>
         <p class="note bad" id="error" role="alert" hidden></p>
       </div>
@@ -86,7 +90,8 @@
       </details>
     </aside>
     <dialog id="samples-dialog" aria-labelledby="samples-title">
-      <div class="dialog-head"><h2 id="samples-title">नमूना <small>Try a sample</small></h2><button type="button" class="btn dialog-close" aria-label="Close samples">Close</button></div>
+      <div class="dialog-head"><h2 id="samples-title" lang="hi">नमूना <small lang="en">Try a sample</small></h2><button type="button" class="btn dialog-close" aria-label="Close samples">Close</button></div>
+      <p class="note" id="samples-why" lang="hi-Latn" hidden>Voice abhi nahi chal raha. Sample chuniye ya type kijiye.</p>
       <div class="card tester-card" id="tester-card"><details class="tester" id="tester" open>
         <summary id="tester-summary">Try a sample</summary><div class="samples" id="samples"></div>
       </details></div>
