@@ -6,21 +6,23 @@ CAMERA = r"""
 import assert from 'node:assert/strict';
 import {createCamera} from './web/station/camera.js';
 const elements = new Map(), frames = [], uploads = [], captures = [];
-let stopped = 0, enabled = true, permission = null;
+let stopped = 0, enabled = true, permission = null, endedHandlers = [], jpegBytes = 4;
 class Element {
-  constructor() { this.hidden = true; this.handlers = {}; this.style = {}; this.videoWidth = 1920; this.videoHeight = 1080; }
+  constructor() { this.hidden = true; this.handlers = {}; this.style = {}; this.dataset = {}; this.videoWidth = 1920; this.videoHeight = 1080; }
   addEventListener(name, fn) {this.handlers[name] = fn;}
   setAttribute(name, value) {this[name] = value;}
   click() {return this.handlers.click?.();}
   play() {return Promise.resolve();} pause() {}
   getContext() {return {drawImage(){}};}
-  toDataURL(type, quality) {captures.push([this.width,this.height,type,quality]);return 'data:image/jpeg;base64,/9g=';}
+  toDataURL(type, quality) {captures.push([this.width,this.height,type,quality]);return 'data:image/jpeg;base64,' + (jpegBytes > 4 ? 'A'.repeat(Math.round(jpegBytes * (quality ?? 1))) : '/9g=');}
   toBlob(callback, type, quality) {captures.push([this.width,this.height,type,quality]); callback(new Blob(['still'], {type}));}
 }
 const get = (id) => {if (!elements.has(id)) elements.set(id,new Element());return elements.get(id);};
-globalThis.document = {getElementById:get,createElement:()=>new Element()};
+const docHandlers = {}, winHandlers = {};
+globalThis.document = {hidden:false,getElementById:get,createElement:()=>new Element(),addEventListener:(n,f)=>{docHandlers[n]=f;}};
+globalThis.addEventListener = (n,f)=>{winHandlers[n]=f;};
 Object.defineProperty(globalThis,'navigator',{value:{mediaDevices:{getUserMedia:async (constraints)=>{
-  permission = constraints;return {getTracks:()=>[{stop(){stopped++;}}]};
+  permission = constraints;return {getTracks:()=>[{stop(){stopped++;},addEventListener(n,f){endedHandlers.push(f);}}]};
 }}},configurable:true});
 let clock = 0, nextId = 0;
 const timers = new Map();
@@ -256,4 +258,102 @@ respond({ok:true,json:async()=>({witness_id:'late',reading:190,legible:true,unit
 await tick();
 assert.deepEqual(attached,[]);
 assert.match(msg().textContent,/was already saved/);
+""")
+
+
+def test_missing_rear_camera_falls_back_to_any_camera():
+    run_js(CAMERA + r"""
+const asked=[];
+navigator.mediaDevices.getUserMedia=async(c)=>{asked.push(c);
+  if(c.video.facingMode){const e=new Error('x');e.name='OverconstrainedError';throw e;}
+  return {getTracks:()=>[{stop(){stopped++;}}]};};
+await get('show-dial').click();
+assert.deepEqual(asked.map(c=>c.video),[{facingMode:'environment'},true]);
+assert.equal(get('dial-view').hidden,false);assert.equal(get('camera-message').hidden,true);
+""")
+
+
+def test_camera_failures_say_what_to_do():
+    run_js(CAMERA + r"""
+for (const [name,pattern] of [['NotAllowedError',/blocked.*Allow camera access/],['NotFoundError',/No camera found/],
+    ['NotReadableError',/busy in another app/]]) {
+  navigator.mediaDevices.getUserMedia=async()=>{const e=new Error(name);e.name=name;throw e;};
+  await get('show-dial').click();
+  assert.match(get('camera-message').textContent,pattern);assert.equal(get('camera-message').hidden,false);
+  assert.equal(get('show-dial').textContent,'Show dial');assert.equal(get('show-dial')['aria-expanded'],'false');
+}
+Object.defineProperty(globalThis,'navigator',{value:{},configurable:true});
+await get('show-dial').click();
+assert.match(get('camera-message').textContent,/secure page/);
+""")
+
+
+def test_hidden_page_and_pagehide_stop_the_camera_and_frames():
+    run_js(CAMERA + r"""
+await get('show-dial').click();
+await advance(1000);assert.equal(frames.length,1);
+document.hidden=true;docHandlers.visibilitychange();
+assert.equal(stopped,1);assert.equal(get('dial-view').hidden,true);
+assert.match(get('camera-message').textContent,/page was hidden/);
+await advance(5000);assert.equal(frames.length,1);assert.equal(timers.size,0);
+document.hidden=false;
+await get('show-dial').click();
+assert.equal(get('camera-message').hidden,true);
+winHandlers.pagehide();
+assert.equal(stopped,2);assert.equal(timers.size,0);
+""")
+
+
+def test_camera_taken_away_by_the_system_closes_the_view():
+    run_js(CAMERA + r"""
+await get('show-dial').click();
+endedHandlers[0]();
+assert.equal(get('dial-view').hidden,true);assert.match(get('camera-message').textContent,/camera stopped/);
+""")
+
+
+def test_oversize_frames_get_lower_quality_then_smaller_size_and_stay_under_the_cap():
+    run_js(CAMERA + r"""
+jpegBytes = 200 * 1024 * 4 / 3;  // 0.8 quality alone would be over the limit
+await get('show-dial').click();
+await advance(1000);
+assert.equal(frames.length,1);
+assert.ok(frames[0].length * 0.75 <= 150 * 1024);
+assert.ok(captures.filter(c=>c[3]!==undefined&&c[3]<0.8).length>0);
+jpegBytes = 10 * 1024 * 1024;  // hopeless: nothing is sent rather than something too large
+frames.length=0;await advance(3000);assert.equal(frames.length,0);
+""")
+
+
+def test_still_shows_photo_taken_status_and_close_button_closes():
+    run_js(CAMERA + r"""
+await get('show-dial').click();
+assert.match(get('dial-status').textContent,/Sending pictures to Gemini/);
+await advance(1500);
+assert.match(get('dial-status').textContent,/Photo taken/);
+get('dial-close').click();
+assert.equal(stopped,1);assert.equal(get('dial-view').hidden,true);assert.equal(get('camera-message').hidden,true);
+""")
+
+
+def test_save_closes_the_view_says_how_to_reopen_and_never_leaks_a_still_to_the_next_record():
+    run_js(CAMERA + r"""
+await get('show-dial').click();await advance(1500);
+assert.equal(uploads.length,1);
+camera.close();   // what the station does on save
+assert.equal(uploads[0].options.isCurrent(),false);
+assert.match(get('camera-message').textContent,/Tap Show dial for the next reading/);
+assert.equal(get('dial-view').hidden,true);
+camera.close();   // the later idle reset must not wipe the hint
+assert.match(get('camera-message').textContent,/Tap Show dial/);
+await get('show-dial').click();await advance(1500);
+assert.equal(uploads.length,2);assert.equal(uploads[1].options.isCurrent(),true);
+assert.equal(uploads[0].options.isCurrent(),false);
+""")
+
+
+def test_auto_close_explains_itself():
+    run_js(CAMERA + r"""
+await get('show-dial').click();await advance(90000);
+assert.match(get('camera-message').textContent,/after 90 seconds/);
 """)

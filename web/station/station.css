@@ -121,9 +121,20 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .embed .side { margin-top: 6px; gap: 6px; }
 .embed .task-actions .btn, .embed .side .btn { min-height: 44px; }
 
-/* Dial view: rear-camera preview, about 4:3, under the value boxes. */
-.dial-view { width: 100%; max-width: 480px; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; }
-.dial-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Dial view: rear-camera preview, about 4:3, under the value boxes, with a 44 px close button on the picture. */
+.dial-view { width: 100%; max-width: 480px; display: grid; gap: var(--s-2); }
+.dial-frame { position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--ink); border-radius: var(--r-2); overflow: hidden; }
+.dial-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dial-close { position: absolute; top: var(--s-2); right: var(--s-2); width: 44px; height: 44px; min-width: 44px; padding: 0; border: var(--line) solid var(--on-fill);
+  border-radius: var(--r-pill); background: var(--ink); color: var(--on-fill); font: inherit; font-size: var(--t-lg); line-height: 1; cursor: pointer; }
+.dial-close:focus-visible { outline: 3px solid var(--warn-mark); outline-offset: 2px; }
+.dial-status { margin: 0; font-size: var(--t-body); font-weight: 700; color: var(--voice-deep); background: var(--voice-tint); border-left: var(--line-heavy) solid var(--voice); padding: var(--s-2) var(--s-3); border-radius: var(--r-1); }
+.dial-status[data-state="photo"] { color: var(--seal-ink); background: var(--seal-tint); border-left-color: var(--seal); }
+.dial-status[data-state="busy"] { color: var(--warn-ink); background: var(--warn-tint); border-left-color: var(--warn-mark); }
+.dial-status:empty { display: none; }
+.dial-note { margin: 0; font-size: var(--t-xs); color: var(--ink-3); }
+#camera-message { color: var(--danger-ink); background: var(--danger-tint); border-left: var(--line-heavy) solid var(--danger); padding: var(--s-2) var(--s-3); border-radius: var(--r-1); }
+#camera-message[data-kind="info"] { color: var(--ink-2); background: var(--well); border-left-color: var(--rule-strong); }
 
 /* Site header: the way back to home and the other pages. The demo's embedded phone has its own frame. */
 .embed .site-nav { display: none; }

@@ -65,7 +65,12 @@
       <button type="button" class="btn" id="dial-photo" disabled>Dial photo</button>
       <button type="button" class="btn" id="show-dial" aria-expanded="false" aria-controls="dial-view" hidden>Show dial</button></div>
       <input type="file" id="dial-file" accept="image/*" capture="environment" hidden>
-      <div id="dial-view" class="dial-view" hidden><video id="dial-preview" playsinline muted></video></div>
+      <div id="dial-view" class="dial-view" role="group" aria-label="Dial camera view" hidden>
+        <div class="dial-frame"><video id="dial-preview" playsinline muted autoplay aria-label="Live view of the dial"></video>
+          <button type="button" class="dial-close" id="dial-close" aria-label="Close dial view">&#x2715;</button></div>
+        <p class="dial-status" id="dial-status" role="status" aria-live="polite"></p>
+        <p class="dial-note" id="dial-note">Pictures go to Gemini about once a second to help you aim. Gemini's tips show above. Closes by itself after 90 seconds.</p>
+      </div>
       <p id="camera-message" role="status" aria-live="polite" hidden></p>
       <p id="witness-message" role="status" aria-live="polite" hidden></p>
 
