@@ -102,3 +102,33 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
 .kpis .savings summary { min-height: 36px; }
 .kpis .savings details[open] { grid-column: 1 / -1; }
 #log .t td { padding-block: 6px; }
+
+/* Narrow screens: each record is a compact three-line card, not one line per column. */
+@media (max-width: 900px) {
+  #log .t--stack tr { grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: "tm bt mc sn sn dl" "tp rj st st sh dl"; gap: 2px var(--s-3); padding: var(--s-2) 0; align-items: center; }
+  #log .t--stack td { padding: 0; }
+  #log .t--stack td:nth-child(1) { grid-area: tm; }
+  #log .t--stack td:nth-child(2) { grid-area: sn; font-size: var(--t-xs); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #log .t--stack td:nth-child(3) { grid-area: mc; }
+  #log .t--stack td:nth-child(4) { grid-area: bt; }
+  #log .t--stack td:nth-child(5) { grid-area: tp; }
+  #log .t--stack td:nth-child(6) { grid-area: rj; }
+  #log .t--stack td:nth-child(7) { grid-area: dl; justify-self: end; }
+  #log .t--stack td:nth-child(8) { grid-area: st; grid-column: auto; }
+  #log .t--stack td:nth-child(9) { grid-area: sh; grid-column: auto; justify-self: end; }
+  #log .t--stack td:nth-child(2)::before, #log .t--stack td:nth-child(7)::before, #log .t--stack td:nth-child(9)::before, #log .t--stack td:nth-child(1)::before, #log .t--stack td:nth-child(3)::before, #log .t--stack td:nth-child(4)::before, #log .t--stack td:nth-child(8)::before { display: none; }
+  #log .t--stack td:nth-child(5)::before, #log .t--stack td:nth-child(6)::before { display: inline; margin-right: var(--s-1); }
+  #log .t--stack td:nth-child(8) div { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+  #log .t .photo { width: 32px; height: 32px; }
+}
+.savings .line { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: var(--s-2); }
+.savings .line .nm { min-width: 0; overflow-wrap: anywhere; }
+.savings .line b { font-size: var(--t-body); }
+@media (max-width: 600px) { .savings .line b { white-space: normal; } }
+@media (min-width: 601px) and (max-width: 900px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .page-head > p { display: none; }
+  .kpis .kpi { padding: var(--s-2) var(--s-3); gap: 0; font-size: var(--t-sm); }
+  .kpis .kpi b { font-size: var(--t-xl); }
+  #review-section, .today-section .card { padding: var(--s-3); }
+}
