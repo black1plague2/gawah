@@ -148,3 +148,29 @@ def test_invalid_group_or_station_is_refused(observations, tool_name, args):
     from server.agents import analyst_tools
     with pytest.raises(ValueError):
         getattr(analyst_tools, tool_name)("today", *args, station_id="missing")
+
+
+def test_compare_periods_returns_totals_difference_and_group_changes(observations):
+    from server.agents.analyst_tools import compare_periods
+    result = compare_periods("rejects", "today", "yesterday", "machine", station_id="oven-line")
+    values = {(f["label"], f["period"]): f["value"] for f in result["figures"]}
+    today, yday = "2026-12-04 to 2026-12-04 (IST)", "2026-12-03 to 2026-12-03 (IST)"
+    assert values[("rejects total", today)] == 10
+    assert values[("rejects total", yday)] == 100
+    assert values[("rejects total change (first period minus second)", f"{today} vs {yday}")] == -90
+    assert values[("Oven 2 rejects change (first period minus second)", f"{today} vs {yday}")] == 7
+    assert values[("Oven 1 rejects", yday)] == 100
+
+
+def test_compare_periods_metrics_and_refusals(observations):
+    from server.agents.analyst_tools import compare_periods
+    out = compare_periods("out_of_limit", "today", "yesterday", "machine", station_id="oven-line")
+    assert out["figures"][0]["value"] == 1
+    assert compare_periods("batches", "today", "yesterday", "station")["figures"][0]["value"] == 3
+    db.add_downtime(DowntimeIn(station_id="oven-line", machine="Oven 1", minutes=12, reason_code="other", source="typed"))
+    assert compare_periods("downtime_minutes", "today", "yesterday", "reason", station_id="oven-line")["figures"][0]["value"] == 12
+    for args in (("bad", "machine"), ("rejects", "reason"), ("rejects", "day")):
+        with pytest.raises(ValueError):
+            compare_periods(args[0], "today", "yesterday", args[1])
+    with pytest.raises(ValueError):
+        compare_periods("rejects", "today", "2026-01-01/2026-12-31", "machine")

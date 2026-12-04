@@ -1,6 +1,7 @@
 """Read-only Owner Analyst. Tool evidence belongs to this request, never the model."""
 import asyncio
 import json
+import logging
 import os
 import re
 from decimal import Decimal
@@ -19,9 +20,14 @@ from google.genai import types
 from .. import config
 from . import analyst_tools
 
+log = logging.getLogger("gawah.analyst")
 APP_NAME = "gawah_analyst"
-TIMEOUT_SECONDS = 20
+TIMEOUT_SECONDS = 40  # Live tail latency of the "why" question reached 20 s; one retry must fit.
 _lock = Lock()
+
+
+class Rejected(ValueError):
+    """The model's answer broke an evidence rule. The reason is safe to log and to tell the model."""
 
 
 class Unavailable(Exception):
@@ -40,7 +46,9 @@ def build_runner(functions):
         model=Gemini(model="gemini-3.8-flash", client_kwargs={"vertexai": True, "location": "global"}),
         instruction=Path(__file__).with_name("prompts").joinpath("analyst.md").read_text(encoding="utf-8"),
         tools=[FunctionTool(function) for function in functions],
-        generate_content_config=types.GenerateContentConfig(temperature=0, max_output_tokens=1200),
+        generate_content_config=types.GenerateContentConfig(
+            temperature=0, max_output_tokens=4096,
+            thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)),
     )
     return Runner(app_name=APP_NAME, agent=agent, session_service=InMemorySessionService())
 
@@ -52,12 +60,12 @@ class _Evidence:
         self.tools_used = []
         self.calls = 0
 
-    def call(self, name, period, *args):
+    def call(self, name, *args):
         self.calls += 1
         if self.calls > 10:
             raise ValueError("Tool budget exceeded")
         try:
-            result = getattr(analyst_tools, name)(period, *args, station_id=self.station_id)
+            result = getattr(analyst_tools, name)(*args, station_id=self.station_id)
         except ValueError as exc:
             return {"error": str(exc)}
         if name not in self.tools_used:
@@ -95,37 +103,73 @@ class _Evidence:
             """Monthly savings estimates and assumptions. Period: named day/week or YYYY-MM-DD/YYYY-MM-DD, maximum 31 days."""
             return self.call("savings_summary", period)
 
-        return [rejects_by, temperature_out_of_limit, downtime_by, review_flags, savings_summary]
+        def compare_periods(metric: str, period_a: str, period_b: str, group_by: str) -> dict:
+            """Totals for period_a (the current period) and period_b (the baseline), their difference (a minus b) and per-group differences. Metric: rejects, batches, out_of_limit or downtime_minutes. group_by: machine, station, or reason (downtime_minutes only). Periods as in the other tools."""
+            return self.call("compare_periods", metric, period_a, period_b, group_by)
+
+        return [rejects_by, temperature_out_of_limit, downtime_by, review_flags, savings_summary, compare_periods]
 
     def response(self, text):
-        # Models often wrap the JSON object in a markdown fence; accept only that wrapper.
         fenced = re.fullmatch(r"\s*```(?:json)?\s*(.*?)\s*```\s*", text, re.DOTALL)
-        result = json.loads(fenced.group(1) if fenced else text)
-        answer, ids = result["answer"], result["figure_ids"]
-        if (not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 1800
-                or not isinstance(ids, list) or len(ids) > 50 or not all(isinstance(key, str) for key in ids)):
-            raise ValueError("Invalid answer shape")
+        try:
+            result = json.loads(fenced.group(1) if fenced else text)
+            answer, ids = result["answer"], result["figure_ids"]
+        except (ValueError, KeyError, TypeError):
+            raise Rejected("the reply was not a JSON object with answer and figure_ids") from None
+        if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 1800:
+            raise Rejected("answer must be text of 1 to 1800 characters")
+        if not isinstance(ids, list) or len(ids) > 50 or not all(isinstance(key, str) for key in ids):
+            raise Rejected("figure_ids must be a list of at most 50 figure ID strings")
         if len([s for s in re.split(r"[.!?।]+(?:\s+|$)", answer) if s.strip()]) > 5:
-            raise ValueError("Answer is too long")
+            raise Rejected("answer has more than 5 sentences")
+        unknown = [key for key in ids if key not in self.figures]
+        if unknown:
+            raise Rejected(f"figure IDs {unknown[:3]} were not returned by any tool")
         figures = [self.figures[key] for key in dict.fromkeys(ids)]
         if not figures and answer.strip() not in {"I don't have that data.", "मेरे पास यह डेटा नहीं है।"}:
-            raise ValueError("No evidence for answer")
+            raise Rejected("an answer without figure_ids must be exactly the missing-data sentence")
         prose = answer
         for figure in figures:
-            if figure["period"] not in answer:
-                raise ValueError("Missing date range")
-            prose = prose.replace(figure["period"], "")
+            # A change figure spans two date ranges ("A vs B"): both must appear.
+            parts = figure["period"].split(" vs ")
+            if not all(part in answer for part in parts):
+                raise Rejected(f"date range {figure['period']!r} for {figure['label']!r} was not written exactly in the answer")
+            for part in parts:
+                prose = prose.replace(part, "")
         # Dates cannot accidentally authorize an unrelated quantity (e.g. 12 rejects).
         allowed = set()
         for figure in figures:
-            allowed |= _numbers(str(figure["value"])) | _numbers(figure["label"])
-        if not _numbers(prose) <= allowed:
-            raise ValueError("Number not supplied by tools")
+            allowed |= _numbers(str(figure["value"]))
+        for figure in self.figures.values():  # Machine and station names carry digits.
+            allowed |= _numbers(figure["label"])
+        extra = sorted(_numbers(prose) - allowed)
+        if extra:
+            raise Rejected("number " + ", ".join(f"{n.normalize():f}" for n in extra[:3])
+                           + " is not the value of any selected figure")
         return {"answer": answer.strip(), "figures": figures, "tools_used": self.tools_used}
 
 
 def _numbers(text):
-    return {Decimal(token.replace(",", "")) for token in re.findall(r"-?\d[\d,]*(?:\.\d+)?", text)}
+    # Sign-insensitive: "fell by 90" is the same quantity as -90.
+    return {abs(Decimal(token.replace(",", ""))) for token in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+
+
+async def _turn(runner, session_id, text):
+    final = None
+    async for event in runner.run_async(
+        user_id="owner", session_id=session_id,
+        new_message=types.Content(role="user", parts=[types.Part(text=text)]),
+        run_config=RunConfig(max_llm_calls=8),
+    ):
+        if event.error_code:
+            log.warning("analyst model error: %s", event.error_code)
+            raise ValueError("Model failed")
+        if event.is_final_response() and event.content:
+            final = "".join(part.text for part in event.content.parts if part.text and not part.thought)
+    if not final:
+        log.warning("analyst model returned no final answer")
+        raise ValueError("No answer")
+    return final
 
 
 async def _run(question, station_id):
@@ -133,19 +177,19 @@ async def _run(question, station_id):
     async with build_runner(evidence.functions()) as runner:
         session_id = uuid4().hex
         await runner.session_service.create_session(app_name=APP_NAME, user_id="owner", session_id=session_id)
-        final = None
-        async for event in runner.run_async(
-            user_id="owner", session_id=session_id,
-            new_message=types.Content(role="user", parts=[types.Part(text=question)]),
-            run_config=RunConfig(max_llm_calls=8),
-        ):
-            if event.error_code:
-                raise ValueError("Model failed")
-            if event.is_final_response() and event.content:
-                final = "".join(part.text for part in event.content.parts if part.text and not part.thought)
-        if not final:
-            raise ValueError("No answer")
-        return evidence.response(final)
+        final = await _turn(runner, session_id, question)
+        try:
+            return evidence.response(final)
+        except Rejected as first:
+            log.warning("analyst answer rejected (attempt 1): %s", first)
+            retry = (f"Your answer was rejected: {first}. Answer the same question again as the JSON object. "
+                     "Use only figure values and exact date-range strings from tool results; call tools again if needed.")
+        final = await _turn(runner, session_id, retry)
+        try:
+            return evidence.response(final)
+        except Rejected as second:
+            log.warning("analyst answer rejected (attempt 2): %s", second)
+            raise
 
 
 async def answer(question: str, station_id: str) -> dict:
@@ -176,7 +220,9 @@ def _consume(task):
 async def _run_locked(question, station_id):
     try:
         return await _run(question, station_id)
-    except Exception:
+    except Exception as exc:
+        if not isinstance(exc, Rejected):
+            log.warning("analyst failed: %s", type(exc).__name__)
         raise Unavailable("Owner Analyst is unavailable. Please try again.") from None
     finally:
         _lock.release()

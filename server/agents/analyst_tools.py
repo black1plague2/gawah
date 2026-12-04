@@ -133,3 +133,51 @@ def savings_summary(period: str | dict, station_id: str | None = None) -> dict:
                      note="Monthly projections, not measured savings; dates identify the observation window.")
     result["truncated"] = len(stations) > MAX_ITEMS // 5
     return result
+
+
+_GROUPS = {"rejects": {"machine", "station"}, "batches": {"machine", "station"},
+           "out_of_limit": {"machine", "station"}, "downtime_minutes": {"reason", "machine", "station"}}
+MAX_GROUPS = 10
+
+
+def _totals(metric, group_by, period, station_id):
+    first, last, where, params = _scope(period, station_id)
+    if metric == "downtime_minutes":
+        rows = query("SELECT station_id, machine, reason_code, minutes FROM downtime WHERE " + where, params)
+    else:
+        rows = query("SELECT station_id, machine, rejects, temp_out_of_limit FROM rows WHERE " + where, params)
+    totals = {}
+    for row in rows:
+        key = (row["reason_code"] if group_by == "reason" else row["station_id"] if group_by == "station"
+               else row["machine"] if station_id else f'{row["station_id"]} / {row["machine"]}')
+        amount = (row["minutes"] if metric == "downtime_minutes" else row["rejects"] if metric == "rejects"
+                  else 1 if metric == "batches" else int(bool(row["temp_out_of_limit"])))
+        totals[key] = totals.get(key, 0) + amount
+    return f"{first.isoformat()} to {last.isoformat()} (IST)", totals
+
+
+def compare_periods(metric: str, period_a: str | dict, period_b: str | dict, group_by: str,
+                    station_id: str | None = None) -> dict:
+    """Totals for period_a (current) and period_b (baseline), their difference (a minus b)
+    and per-group differences, largest change first."""
+    if metric not in _GROUPS:
+        raise ValueError("Metric must be rejects, batches, out_of_limit or downtime_minutes")
+    if group_by not in _GROUPS[metric]:
+        raise ValueError(f"Group {metric} by " + " or ".join(sorted(_GROUPS[metric])))
+    if station_id is not None and config.get_station(station_id) is None:
+        raise ValueError("Unknown station")
+    label_a, a = _totals(metric, group_by, period_a, station_id)
+    label_b, b = _totals(metric, group_by, period_b, station_id)
+    both = f"{label_a} vs {label_b}"
+    total_a, total_b = sum(a.values()), sum(b.values())
+    figures = [{"label": f"{metric} total", "value": total_a, "period": label_a},
+               {"label": f"{metric} total", "value": total_b, "period": label_b},
+               {"label": f"{metric} total change (first period minus second)", "value": total_a - total_b, "period": both}]
+    keys = sorted(set(a) | set(b), key=lambda k: (-abs(a.get(k, 0) - b.get(k, 0)), k))
+    for key in keys[:MAX_GROUPS]:
+        figures += [{"label": f"{key} {metric} change (first period minus second)",
+                     "value": a.get(key, 0) - b.get(key, 0), "period": both},
+                    {"label": f"{key} {metric}", "value": a.get(key, 0), "period": label_a},
+                    {"label": f"{key} {metric}", "value": b.get(key, 0), "period": label_b}]
+    return {"period": both, "station_id": station_id, "metric": metric, "excluded_seed_records": True,
+            "figures": figures[:MAX_ITEMS], "truncated": len(keys) > MAX_GROUPS}
