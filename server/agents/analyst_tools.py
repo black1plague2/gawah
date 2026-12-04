@@ -157,7 +157,7 @@ def _totals(metric, group_by, period, station_id):
 
 
 def compare_periods(metric: str, period_a: str | dict, period_b: str | dict, group_by: str,
-                    station_id: str | None = None) -> dict:
+                    station_id: str | None = None, max_groups: int = MAX_GROUPS) -> dict:
     """Totals for period_a (current) and period_b (baseline), their difference (a minus b)
     and per-group differences, largest change first."""
     if metric not in _GROUPS:
@@ -174,10 +174,23 @@ def compare_periods(metric: str, period_a: str | dict, period_b: str | dict, gro
                {"label": f"{metric} total", "value": total_b, "period": label_b},
                {"label": f"{metric} total change (first period minus second)", "value": total_a - total_b, "period": both}]
     keys = sorted(set(a) | set(b), key=lambda k: (-abs(a.get(k, 0) - b.get(k, 0)), k))
-    for key in keys[:MAX_GROUPS]:
+    for key in keys[:max_groups]:
         figures += [{"label": f"{key} {metric} change (first period minus second)",
                      "value": a.get(key, 0) - b.get(key, 0), "period": both},
                     {"label": f"{key} {metric}", "value": a.get(key, 0), "period": label_a},
                     {"label": f"{key} {metric}", "value": b.get(key, 0), "period": label_b}]
     return {"period": both, "station_id": station_id, "metric": metric, "excluded_seed_records": True,
-            "figures": figures[:MAX_ITEMS], "truncated": len(keys) > MAX_GROUPS}
+            "figures": figures[:MAX_ITEMS], "truncated": len(keys) > max_groups}
+
+
+def snapshot(station_id: str) -> list[tuple[str, dict]]:
+    """Facts most owner questions need, read once with no model involved: today vs yesterday and this
+    week vs last week by machine for rejects, out-of-limit temperatures and downtime, plus today's
+    review flags and downtime reasons. Small by construction: top 4 machines per comparison."""
+    out = []
+    for metric in ("rejects", "out_of_limit", "downtime_minutes"):
+        for current, baseline in (("today", "yesterday"), ("this_week", "last_week")):
+            out.append(("compare_periods", compare_periods(metric, current, baseline, "machine", station_id, 4)))
+    out.append(("review_flags", review_flags("today", station_id)))
+    out.append(("downtime_by", downtime_by("today", "reason", station_id)))
+    return out

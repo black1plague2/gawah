@@ -89,3 +89,9 @@
 - Added the read-only `compare_periods` tool and prompt rules so "why did scrap go up" compares today with yesterday and names contributors from tool figures only.
 - Validation failures are logged by reason and retried once with the reason told to the model; root cause of most 503s was `max_output_tokens=1200` truncating the JSON (thinking tokens count), now 4096 with thinking level LOW. Numbers compare sign-insensitively; change figures need both date ranges.
 - Timeout raised from 20 s to 40 s: live "why" answers took 11-20 s and sometimes longer. Full suite 1191 passed, 17 skipped.
+
+## 2026-12-04 - ANALYST one-turn answers
+
+- Added `analyst_tools.snapshot`: today/yesterday and this/last week by machine for rejects, out-of-limit and downtime, plus today's review flags and downtime reasons. It is read once per request and sent with the question as compact figure lines (date ranges listed once); validation and the one retry are unchanged.
+- The prompt answers from the snapshot first and calls a tool only for uncovered questions. The panel aborts at 45 s so it never hangs.
+- Real run (8 calls, 4 questions twice): 8/8 answered in 5, 5, 5, 6, 6, 10, 12 and 17 s (median 6 s). Full suite 1194 passed, 17 skipped.

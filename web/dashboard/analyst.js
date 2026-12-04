@@ -58,6 +58,8 @@ form.addEventListener("submit", async event => {
   const id = ++requestId;
   const active = new AbortController();
   controller = active;
+  // The server stops at 40 s; this only frees the panel if that reply never arrives.
+  const timer = setTimeout(() => active.abort(), 45000);
   setBusy(true);
   status.textContent = "Reading the records…";
   try {
@@ -88,6 +90,7 @@ form.addEventListener("submit", async event => {
     status.textContent = error.name === "AbortError" ? "The request stopped. Try again." :
       (error instanceof TypeError ? "Could not reach Gawah. Check your connection and try again." : error.message);
   } finally {
+    clearTimeout(timer);
     if (id === requestId) {
       controller = null;
       setBusy(false);

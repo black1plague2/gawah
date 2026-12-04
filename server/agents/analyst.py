@@ -60,6 +60,18 @@ class _Evidence:
         self.tools_used = []
         self.calls = 0
 
+    def register(self, figures_in):
+        figures = []
+        for figure in figures_in:
+            key = next((key for key, existing in self.figures.items() if existing == figure), None)
+            if key is None:
+                if len(self.figures) >= 150:
+                    raise ValueError("Evidence budget exceeded")
+                key = f"F{len(self.figures) + 1}"
+                self.figures[key] = figure
+            figures.append({"id": key, **figure})
+        return figures
+
     def call(self, name, *args):
         self.calls += 1
         if self.calls > 10:
@@ -70,16 +82,21 @@ class _Evidence:
             return {"error": str(exc)}
         if name not in self.tools_used:
             self.tools_used.append(name)
-        figures = []
-        for figure in result["figures"]:
-            key = next((key for key, existing in self.figures.items() if existing == figure), None)
-            if key is None:
-                if len(self.figures) >= 100:
-                    raise ValueError("Evidence budget exceeded")
-                key = f"F{len(self.figures) + 1}"
-                self.figures[key] = figure
-            figures.append({"id": key, **figure})
-        return {**result, "figures": figures}
+        return {**result, "figures": self.register(result["figures"])}
+
+    def snapshot_message(self, question):
+        """Question plus the pre-read facts, as compact lines; date ranges are listed once as P1, P2..."""
+        legend, lines = {}, []
+        for _, result in analyst_tools.snapshot(self.station_id):
+            for figure in self.register(result["figures"]):
+                ref = " vs ".join(legend.setdefault(part, f"P{len(legend) + 1}") for part in figure["period"].split(" vs "))
+                lines.append(f'{figure["id"]} {figure["label"]} = {figure["value"]} @{ref}')
+        if lines and "snapshot" not in self.tools_used:
+            self.tools_used.insert(0, "snapshot")
+        periods = "\n".join(f"{ref} = {text}" for text, ref in legend.items())
+        return (f"Question: {question}\n\nSnapshot of the station's records. Each line is figure_id label = value @period; "
+                "quote a period by its exact text below. These figure IDs are valid in figure_ids.\n"
+                f"Periods:\n{periods}\nFigures:\n" + "\n".join(lines))
 
     def functions(self):
         # The station is request-owned and never part of a model tool argument.
@@ -177,7 +194,7 @@ async def _run(question, station_id):
     async with build_runner(evidence.functions()) as runner:
         session_id = uuid4().hex
         await runner.session_service.create_session(app_name=APP_NAME, user_id="owner", session_id=session_id)
-        final = await _turn(runner, session_id, question)
+        final = await _turn(runner, session_id, evidence.snapshot_message(question))
         try:
             return evidence.response(final)
         except Rejected as first:

@@ -25,6 +25,7 @@ def fake_adk(monkeypatch):
     from server.agents import analyst, analyst_tools
     state = {"response": None, "closed": 0, "calls": 0}
     monkeypatch.setattr(analyst, "_ready", lambda: True)
+    monkeypatch.setattr(analyst_tools, "snapshot", lambda station_id: [])
     monkeypatch.setattr(analyst_tools, "rejects_by", Mock(return_value={
         "period": "2026-12-04 to 2026-12-04 (IST)", "records": 2,
         "figures": [{"label": "Oven 2 rejects", "value": 7, "period": "2026-12-04 to 2026-12-04 (IST)"}],
@@ -237,3 +238,28 @@ def test_prompt_explains_why_questions_with_compare_periods():
     from pathlib import Path
     text = Path("server/agents/prompts/analyst.md").read_text(encoding="utf-8")
     assert "compare_periods" in text and "yesterday" in text and "cannot explain" in text
+
+
+def test_snapshot_figures_are_in_the_first_message_and_validate_like_tool_figures(fake_adk, monkeypatch):
+    from server.agents import analyst, analyst_tools
+    from server.main import app
+    a, b = "2026-12-04 to 2026-12-04 (IST)", "2026-12-03 to 2026-12-03 (IST)"
+    monkeypatch.setattr(analyst_tools, "snapshot", lambda station_id: [("compare_periods", {"figures": [
+        {"label": "rejects total change", "value": 23, "period": f"{a} vs {b}"}]})])
+    fake_adk["response"] = {"answer": f"Rejects rose by 23 from {b} to {a}.", "figure_ids": ["F1"]}
+    # The fake runner also calls rejects_by (F2); the answer cites only the snapshot figure.
+    with TestClient(app) as client:
+        response = client.post("/api/analyst", json={"question": "Why did scrap go up today?"})
+    assert response.status_code == 200
+    assert response.json()["figures"][0]["value"] == 23
+    assert response.json()["tools_used"][0] == "snapshot"
+    first = fake_adk["messages"][0]
+    assert "Why did scrap go up today?" in first and "F1 rejects total change = 23 @P1 vs P2" in first
+    assert first.count(a) == 1  # each date range is written once, in the legend
+    assert len(first) < 6000
+
+
+def test_prompt_prefers_the_snapshot():
+    from pathlib import Path
+    text = Path("server/agents/prompts/analyst.md").read_text(encoding="utf-8")
+    assert "snapshot" in text and "no tool call" in text

@@ -174,3 +174,14 @@ def test_compare_periods_metrics_and_refusals(observations):
             compare_periods(args[0], "today", "yesterday", args[1])
     with pytest.raises(ValueError):
         compare_periods("rejects", "today", "2026-01-01/2026-12-31", "machine")
+
+
+def test_snapshot_is_small_read_only_and_station_scoped(observations):
+    import json
+    from server.agents.analyst_tools import snapshot
+    parts = snapshot("oven-line")
+    assert {name for name, _ in parts} == {"compare_periods", "review_flags", "downtime_by"}
+    figures = [f for _, result in parts for f in result["figures"]]
+    assert 0 < len(figures) <= 100
+    assert len(json.dumps(figures)) < 25000
+    assert all("moulding" not in f["label"] for f in figures)
