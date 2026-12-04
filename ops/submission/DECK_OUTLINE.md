@@ -1,6 +1,6 @@
 # Gawah deck outline (10 slides)
 
-Use only if Hack2skill asks for a deck. Text below is the exact slide text. Brackets are filled on Sunday. Speaker note lines are not on the slide.
+Use only if Hack2skill asks for a deck. Text below is the exact slide text. Brackets are for Garv to fill. Speaker note lines are not on the slide.
 
 ---
 
@@ -9,12 +9,12 @@ Use only if Hack2skill asks for a deck. Text below is the exact slide text. Brac
 Bolo. Dikhao. Gawah hai.
 A Hindi voice logbook for small factories, built on Gemini Live and ADK.
 Garv Bansal | Build with Google Gemini
-[LIVE URL]
+https://gawah-508139759160.asia-south1.run.app/demo
 
 ## Slide 2. The problem
 **Paper registers nobody trusts**
 - Operators write numbers late, or copy them.
-- Supervisors compile by hand: up to 4 hours a shift (L2L 2025).
+- 65% of supervisors spend up to 4 hours a shift on manual data work (L2L 2025 downtime report; see `docs/research/market.md`).
 - Logging and reporting eat 21 minutes per shift (OFS).
 - Owners cannot tell which numbers are real.
 
@@ -35,33 +35,33 @@ Garv Bansal | Build with Google Gemini
 ## Slide 5. Live demo
 **Operator phone + owner dashboard**
 [SCREENSHOT: /demo split view]
-Video: [VIDEO URL] (about 105 seconds)
-Hindi log, read-back, haan. Dial mismatch. Downtime by voice. Tamper test.
+Video: [VIDEO URL] (about 100 seconds)
+Hindi log, read-back, haan. Dial mismatch. Downtime by voice. Review and Ask Gawah. Tamper test.
 
 ## Slide 6. Built on Gemini
-- **Gemini Live native audio:** Hindi speech in and out, push-to-talk, barge-in.
-- **ADK `run_live` agent:** tools to propose, save, log downtime, check the dial. A guard callback blocks saving without "haan".
+- **Gemini Live native audio:** Hindi speech in and out, push-to-talk, speech hints configured. Barge-in not tested.
+- **ADK `run_live` agent:** six tools: propose, confirm, save, log downtime, and two read-only helpers (check dial, shift status). A guard callback blocks saving without "haan".
 - **Gemini Flash vision:** reads the dial as structured JSON.
 - **Vertex AI on Cloud Run:** server-side auth, no keys in the browser.
 Numbers are checked by a rule parser, not left to the model's memory.
 
 ## Slide 7. Architecture
-[MERMAID DIAGRAM from SUBMISSION_TEXT.md, exported as an image]
+[SCREENSHOT: architecture diagram from SUBMISSION_TEXT.md, exported as an image]
 Worker phone > FastAPI on Cloud Run > ADK agent > Gemini Live / Rule parser / Flash vision > Hash-chained database > Owner dashboard
 
 ## Slide 8. Tested in noise
 **Accuracy by noise level**
-[NOISE CHART: 20 / 10 / 5 / 0 dB]
-[ACCURACY TABLE]
-Real recordings with mixer-grinder noise: 11 of 12 records fully right; not a factory floor (early test, 4 Dec, before integration)
-What failed: "nau" (nine) heard as "no" in 2 of 42 clips, and the word "batch" lost in 3 of 22 quiet clips (early test, 4 Dec, before integration)
+[SCREENSHOT: noise chart, 20 / 10 / 5 / 0 dB, from docs/img/noise_accuracy.png]
+[SCREENSHOT: accuracy table from docs/measurements.md]
+Real recordings with mixer-grinder noise (final Live bench): 11 of 12 records fully right; not a factory floor. The one miss: "nau reject" heard as "no reject".
+What failed in the early test on the non-Live `gemini-3.8-flash` stand-in (4 Dec): "nau" (nine) heard as "no" in 2 of 42 clips, and the word "batch" lost in 3 of 22 quiet clips.
 Mixed-noise clips are a proxy. Real-floor numbers are reported separately.
 
 ## Slide 9. What it is worth
 **Savings model: A + B + C + D**
 A scrap avoided, B downtime recovered, C logging time, D supervisor time. Every input editable. Shown at 0.5x and 2x.
-- Bakery example: about Rs 27,500 per month [CONFIRM FROM APP]
-- Moulding example (10 machines): about Rs 87,000 per month [CONFIRM FROM APP]
+- Bakery example (Oven Line): Rs 27,560 per month, so about Rs 27,500. Range Rs 13,780 to Rs 55,120.
+- Moulding example (10 machines, Moulding Line): Rs 88,053 per month, so about Rs 88,000. Range Rs 44,027 to Rs 1,76,107.
 These are modelled from cited benchmarks and stated assumptions. Not measured yet.
 
 ## Slide 10. Roadmap and what is not proven

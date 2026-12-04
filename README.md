@@ -46,7 +46,7 @@ Factory software is English-first and priced for large plants. Gawah lets the wo
 
 | Part | Model and API | What it does |
 |---|---|---|
-| Voice logging | `gemini-3.8-live` native audio via **ADK** `Runner.run_live` on Vertex AI (us-central1) | Hindi or Hinglish speech in and out, push-to-talk turns, and tool calls: `propose_record`, `confirm`, `save_record`, `log_downtime`. Server-side session state refuses any save the worker has not confirmed. |
+| Voice logging | `gemini-3.8-live` native audio via **ADK** `Runner.run_live` on Vertex AI (us-central1) | Hindi or Hinglish speech in and out, push-to-talk turns, and tool calls: `propose_record`, `confirm`, `save_record`, `log_downtime`, plus two read-only helpers, `check_dial` and `shift_status`. Server-side session state refuses any save the worker has not confirmed. |
 | Dial witness | `gemini-3.8-flash` vision with structured JSON output | Reads the dial (reading, unit, legible) **without** the spoken number, so it can't be swayed by it. The server compares the two values and seals the photo's SHA-256 with the row. |
 | Dial guidance | Live video frames (1 per second, 768 px) | Helps the worker point the camera. Guidance only. |
 | Ask Gawah | `gemini-3.8-flash` through an ADK agent with read-only query tools | Answers owner questions; the answer is rejected unless its figures match the tool results. |
@@ -77,7 +77,7 @@ Owner dashboard · Register · Ask Gawah · Seal verify
   - Live gets every field right on 10/12 clean lines, and 11/12 beside a running mixer grinder.
   - With synthetic noise mixed in, it scores 71% at 20 dB and 10 dB, and collapses near 0 dB.
   - Median Live transcription latency is about 0.48 s.
-- **End-to-end on Cloud Run:** the spoken read-back starts about 2.4 s after the worker stops talking.
+- **End-to-end on Cloud Run:** the spoken read-back started 2.4 s after the worker stopped talking, in one Cloud Run run.
   - The dial check takes 9–55 s, so start it while speaking.
   - Ask Gawah answers in about 3–14 s.
 - **Tests:** 1263 passing, offline, with Gemini and ADK mocked.
