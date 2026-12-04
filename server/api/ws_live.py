@@ -12,6 +12,7 @@ from .. import config
 from ..agents import live_agent, tools
 from ..domain import live_protocol as protocol
 from ..domain import parser
+from ..store import witness_store
 
 router = APIRouter()
 IDLE_TIMEOUT = 120
@@ -123,6 +124,15 @@ async def _upstream(socket, queue, conversation):
                 # A correction invalidates the last displayed read-back immediately.
                 conversation.visible_id = None
                 queue.send_content(types.Content(role="user", parts=[types.Part(text=event.text)]))
+        elif isinstance(event, protocol.WitnessAttach):
+            state = tools.get_session_state(conversation.token)
+            try:  # The station comes from the session; the reading stays server-held.
+                witness_store.resolve(event.witness_id, state["station_id"], None)
+            except ValueError:
+                await socket.send_json(protocol.Error(error="invalid_witness", message=
+                    "That dial photo cannot be used. Take it again.").model_dump())
+            else:
+                state["witness_id"] = event.witness_id
         else:
             raise ProtocolError("Live photos are not available; use the witness photo upload.")
 

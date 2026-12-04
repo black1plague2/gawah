@@ -68,3 +68,10 @@ def consume(witness_id: str) -> None:
 def release(witness_id: str) -> None:
     """Return a consumed photo when the record insert failed, so it can be retried."""
     _marker(witness_id).unlink(missing_ok=True)
+
+
+def claim(witness_id: str, station_id: str, spoken_c) -> dict:
+    """Resolve then consume in one step; callers release() if the record insert fails."""
+    attached = resolve(witness_id, station_id, spoken_c)
+    consume(witness_id)
+    return attached

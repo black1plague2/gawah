@@ -1,5 +1,5 @@
 // HTTP photo engine. L4 preserves dial-photo, dial-file and witness-message hooks.
-export function createWitness({ getContext, run, announce = () => {} }) {
+export function createWitness({ getContext, run, announce = () => {}, onUploaded = () => {} }) {
   const button = document.getElementById("dial-photo");
   const input = document.getElementById("dial-file");
   const message = document.getElementById("witness-message");
@@ -46,6 +46,7 @@ export function createWitness({ getContext, run, announce = () => {} }) {
         if (!response.ok) throw Object.assign(new Error(data.message || "Photo upload failed"), { status: response.status });
         if (current !== generation) return;
         result = data;
+        onUploaded(data);
         refresh();
         if (data.status === "mismatch" || data.status === "unreadable") announce(message.textContent);
       } catch (error) {

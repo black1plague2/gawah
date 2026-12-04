@@ -11,7 +11,7 @@ from .. import config
 from ..domain import parser
 from ..domain.parser import downtime as downtime_parser
 from ..domain.contracts import DowntimeIn, RowIn
-from ..store import db, events
+from ..store import db, events, witness_store
 from . import witness
 from .guards import save_error
 
@@ -74,7 +74,7 @@ def _set_draft(state, result, kind="record"):
 
 
 def _reset_draft(state):
-    for key in ("draft", "draft_id", "draft_kind", "confirmed_draft_id", "expect"):
+    for key in ("draft", "draft_id", "draft_kind", "confirmed_draft_id", "expect", "witness_id"):
         state[key] = None
     state["transcript"] = ""
 
@@ -118,8 +118,20 @@ def save_record(tool_context: ToolContext) -> dict:
         return row
     row_in = RowIn(station_id=state["station_id"], **state["draft"]["fields"],
                    transcript=state.get("transcript", ""), source="live")
-    row = db.add_row(config.get_station(row_in.station_id),
-                     row_in.model_dump(exclude={"station_id"}))
+    witness_id = state.get("witness_id")
+    attached = {}
+    if witness_id:
+        try:
+            attached = witness_store.claim(witness_id, row_in.station_id, row_in.temperature_c)
+        except ValueError:  # photo gone or used elsewhere: save the record without a witness
+            witness_id = None
+    try:
+        row = db.add_row(config.get_station(row_in.station_id),
+                         row_in.model_dump(exclude={"station_id"}), **attached)
+    except BaseException:
+        if witness_id:
+            witness_store.release(witness_id)
+        raise
     state["saved_draft_ids"] = [*state.get("saved_draft_ids", []), draft_id]
     _reset_draft(state)
     return row

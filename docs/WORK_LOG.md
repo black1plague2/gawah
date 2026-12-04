@@ -58,3 +58,7 @@
 - Added Vertex ADC Live and Flash adapters, production-parser scoring, bounded resumable journals, report and chart; fake results are labelled pipeline checks.
 - Baseline: 869 passed, 17 skipped; final: 889 passed, 17 skipped in 61.49s. Offline fake run completed 40 combinations and resumed without calls.
 - Checked genai 3.7.0 source and official model docs; Live needs a regional Vertex location. Real Gemini/ADC, floor recordings and live URL remain unverified.
+
+- Added the additive `WitnessAttach` client message so a Live session learns which uploaded dial photo belongs to its draft; `check_dial` and Live `save_record` now use it.
+- Factored resolve+consume into `witness_store.claim`, shared by `POST /api/rows` and the Live save; a failed insert releases the marker, and save or discard clears the session witness.
+- The browser sends the message after an upload when Live is active (`witness.js` onUploaded hook, `live.js` witness()). Tests: 1108 passed, 17 skipped before; 1117 passed, 17 skipped after.

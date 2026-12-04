@@ -30,8 +30,7 @@ def add_row(data: RowIn):
     attached = {}
     if data.witness_id is not None:
         try:
-            attached = witness_store.resolve(data.witness_id, data.station_id, data.temperature_c)
-            witness_store.consume(data.witness_id)
+            attached = witness_store.claim(data.witness_id, data.station_id, data.temperature_c)
         except ValueError:
             return _invalid("unknown or invalid witness ID")
     try:

@@ -38,7 +38,13 @@ class End(BaseModel):
     type: Literal["end"] = "end"
 
 
-class ClientMessage(RootModel[Annotated[Union[ActivityStart, ActivityEnd, TextMessage, Photo, End], Field(discriminator="type")]]):
+class WitnessAttach(BaseModel):
+    """Additive: tells this socket which HTTP-uploaded dial photo belongs to the next record."""
+    type: Literal["witness"] = "witness"
+    witness_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+
+
+class ClientMessage(RootModel[Annotated[Union[ActivityStart, ActivityEnd, TextMessage, Photo, End, WitnessAttach], Field(discriminator="type")]]):
     pass
 
 

@@ -3,7 +3,7 @@
 export const canCapture = () => Boolean(globalThis.isSecureContext && navigator.mediaDevices?.getUserMedia && globalThis.AudioWorkletNode);
 
 export function createLive({ station, language, onMessage, onFallback }) {
-  let socket, connecting, context, stream, input, worklet, mute, capture;
+  let socket, connecting, context, stream, input, worklet, mute, capture, pendingWitness;
   let epoch = 0, responseTimer, nextPlayback = 0;
   const playing = new Set();
 
@@ -81,7 +81,11 @@ export function createLive({ station, language, onMessage, onFallback }) {
     ws.binaryType = "arraybuffer";
     connecting = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Live connection timed out")), 10000);
-      ws.onopen = () => { clearTimeout(timer); resolve(); };
+      ws.onopen = () => {
+        clearTimeout(timer);
+        if (pendingWitness) { ws.send(JSON.stringify({ type: "witness", witness_id: pendingWitness })); pendingWitness = null; }
+        resolve();
+      };
       ws.onerror = () => { clearTimeout(timer); reject(new Error("Live connection failed")); if (token === epoch) fail(); };
       ws.onclose = () => { clearTimeout(timer); reject(new Error("Live connection closed")); if (token === epoch) fail(); };
       ws.onmessage = ({ data }) => {
@@ -173,5 +177,11 @@ export function createLive({ station, language, onMessage, onFallback }) {
     };
   }
 
-  return { text, listen, close, flush };
+  // Tell the server which uploaded dial photo belongs to the next record; held until connected.
+  function witness(id) {
+    if (socket?.readyState === WebSocket.OPEN) send({ type: "witness", witness_id: id });
+    else pendingWitness = id;
+  }
+
+  return { text, listen, close, flush, witness };
 }

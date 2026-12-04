@@ -741,7 +741,8 @@ async function init() {
   const params = new URLSearchParams(location.search);
   // ?station=<id> picks a station; no id, or an unknown one, gives the default (the Oven Line).
   station = config.stations.find((s) => s.id === params.get("station")) ?? config.station;
-  witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"), getContext: () => ({
+  witness = createWitness({ run: busy, announce: (text) => speech.speak(text, "hi-IN"),
+    onUploaded: (data) => { if (engine === "live") live?.witness(data.witness_id); }, getContext: () => ({
     station_id: station.id, spoken_c: st.res?.fields?.temperature_c,
     enabled: !st.busy && !st.listening && ["readback", "asking", "confirm"].includes(st.mode),
   }) });
