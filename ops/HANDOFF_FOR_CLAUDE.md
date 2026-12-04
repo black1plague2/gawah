@@ -43,9 +43,9 @@ Read the root [README.md](../README.md) for the product.
 
 ## 3. What is left (in order) and who does it
 
-1. **Garv: deploy release 2 to official.** In `gawah-lanes\deploy`, run `.\deploy.ps1`. `deploy\src` holds release 2.
+1. [x] **DONE 5 Dec ~02:35 IST (Claude ran deploy.ps1 at Garv's request): release 2 on official, revision gawah-00005-fxs.** Was: Garv: deploy release 2 to official. In `gawah-lanes\deploy`, run `.\deploy.ps1`. `deploy\src` holds release 2.
    - Optionally re-export 2.1 first, so the container's README matches; runtime is identical: `git -C <integration> archive gawah-release-2.1 | tar -x -C deploy\src` after renaming the old `src`.
-2. **Claude: post-deploy smoke check** on the official URL:
+2. [x] **DONE: smoke check ALL PASS on official** (claude/smoke `ops/tools/smoke.py --expect-video --live r01.wav`: video true, seal ok, 6 pages 200, Live save row 6 batch 14 sealed, first audio 2.3 s). Was: Claude: post-deploy smoke check on the official URL:
    - `ops/tools/live_e2e.py`, with `WS_BASE=wss://gawah-508139759160.asia-south1.run.app` and `PYTHONIOENCODING=utf-8`, using the wav `gawah-lanes\voice\wav\quiet\r01.wav`, station `oven-line`. Expect `saved` with a seal_hash.
    - `GET /api/config` shows `engines.live.video: true`.
    - `GET /api/seal/verify` returns `ok: true`.
