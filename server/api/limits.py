@@ -70,3 +70,11 @@ class WriteLimiter:
 
 
 writes = WriteLimiter()
+
+
+def write_refusal(request):
+    """None if this anonymous write may proceed, else a 429 JSON response in the routes' error shape."""
+    from fastapi.responses import JSONResponse
+    if writes.allow(client_ip(request)):
+        return None
+    return JSONResponse(status_code=429, content={"error": "busy", "message": "Too many saves; wait a minute and try again"})

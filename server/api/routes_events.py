@@ -2,11 +2,12 @@
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .. import config
 from ..store import events
+from . import limits
 from ..domain.contracts import ErrorBody, EventIn, StatsResponse
 
 router = APIRouter()
@@ -17,7 +18,9 @@ def _invalid(message: str) -> JSONResponse:
 
 
 @router.post("/api/events", status_code=204, responses={422: {"model": ErrorBody}})
-def add_event(data: EventIn):
+def add_event(data: EventIn, request: Request):
+    if refusal := limits.write_refusal(request):
+        return refusal
     if config.get_station(data.station_id) is None:
         return _invalid(f"unknown station: {data.station_id}")
     if data.kind == "discarded" and data.first_try:
