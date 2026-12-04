@@ -2,6 +2,7 @@
 
 Session state is server-owned. Reassign values so ADK records their deltas.
 """
+import time
 from uuid import uuid4
 from types import SimpleNamespace
 
@@ -77,6 +78,7 @@ def _reset_draft(state):
     for key in ("draft", "draft_id", "draft_kind", "confirmed_draft_id", "expect", "witness_id"):
         state[key] = None
     state["transcript"] = ""
+    state["last_closed_at"] = time.time()  # a save or discard: older photos must not attach
 
 
 def confirm(answer_text: str, tool_context: ToolContext) -> dict:

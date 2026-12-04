@@ -104,6 +104,12 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
       message.style.color = "inherit";
       message.textContent = `Dial photo was not used: the record was already ${reason}`;
     },
+    // Same guarantee under the FIX lane's name: also forget a finished result of the closed record.
+    drop(reason) {
+      this.endRecord(reason);
+      generation += 1;
+      result = null;
+    },
     reset(reason = "discarded") {
       const abandoned = pending;
       generation += 1;

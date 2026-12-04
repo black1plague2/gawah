@@ -153,7 +153,7 @@ function setEngine(value) {
         $("witness-message").textContent = "This photo was already used or has expired. Take a new photo.";
         $("witness-message").hidden = false;
       } else if (message.type === "tool" && message.result.status === "discarded") {
-        toIdle();
+        toIdle({ dropped: "discarded" });
       }
     },
     onFallback(message) {
@@ -457,7 +457,7 @@ function clearArrow() {
 }
 
 // ---------- states ----------
-function toIdle({ keepTranscript = false, keepWitness = false } = {}) {
+function toIdle({ keepTranscript = false, keepWitness = false, dropped = null } = {}) {
   st.gen += 1;
   clearTimeout(st.savedTimer);
   clearArrow();
@@ -569,7 +569,7 @@ function showSaved() {
 
 function discard() {
   reportAttempt("discarded"); // p7
-  toIdle();
+  toIdle({ dropped: "discarded" });
   showReply(prompts.retry.roman, false);
   say(prompts.retry);
 }
