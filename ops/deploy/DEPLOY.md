@@ -38,3 +38,10 @@ One command checks health, config, the seal chain, every page and its same-origi
     python ops/tools/smoke.py https://<service-url> --live <voice.wav>   # saves ONE sealed row; use on staging
 
 It prints one PASS or FAIL line per check and exits non-zero on any FAIL. `--live` reuses `ops/tools/live_e2e.py`, says "haan" and requires the seal `checked` count to grow by 1. `--dial` and `--analyst` call Gemini, so use them sparingly.
+
+## Before recording
+The demo keeps data in /tmp, so after a scale-to-zero only the 5 seed rows return. Rebuild a believable day first (public API only, safe to re-run; it skips batches already saved today):
+
+    python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app --dial-mismatch <dial.jpg> --spoken 180
+
+Drop the two `--dial-mismatch ... --spoken ...` arguments to skip the Needs-review row, or add `--dry-run` to preview. Use a dial photo that reads far from the spoken value (for example d03.jpg with 180). It never creates reviews; the supervisor does that on camera.
