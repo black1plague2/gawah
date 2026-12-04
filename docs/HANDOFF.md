@@ -17,7 +17,7 @@ L2 implements the photo witness on its lane branch; Live conversation, downtime,
 | L1 Live core | Blocked by audited L0 | `gawah/l1`, `../gawah-wt/l1` | Guarded Live conversation and browser audio engine |
 | L2 Witness | Implemented locally; integration and release checks pending | `gawah/l2`, `../gawah-wt/l2` | Tested photo upload, reading and review hand-off |
 | L3 Store | Blocked by audited L0 | `gawah/l3`, `../gawah-wt/l3` | Downtime, atomic seal, Pareto and savings |
-| L4 UI | Blocked by integrated L1–L3 | `gawah/l4`, `../gawah-wt/l4` | Accessible operator, dashboard and printable register |
+| L4 UI | Implemented locally; visual and live verification pending | `gawah/l4`, `../gawah-wt/l4` | Accessible operator, dashboard and printable register |
 | L5 Noise bench | Blocked by audited L0 | `gawah/l5`, `../gawah-wt/l5` | Repeatable SNR measurements and recording script |
 | PARSERFIX | Complete locally; awaiting lead review and live URL gate | `gawah/parserfix` from `gawah/l0` | Half-hundreds, transcript spellings, phonetic English numbers and safe unknown-temperature follow-up |
 | L5 Noise bench | Implemented and locally verified; awaiting audit and real measurements | `gawah/l5`, `../gawah-wt/l5` | Repeatable SNR measurements and recording script |

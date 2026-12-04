@@ -1,69 +1,11 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gawah · Owner dashboard</title>
-  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/shared/tokens.css">
-  <link rel="stylesheet" href="/shared/base.css">
-  <link rel="stylesheet" href="/dashboard/dashboard.css">
-</head>
-<body>
-  <main class="dash">
-    <header class="dash-head">
-      <h1 class="banner">Oven Line: today</h1>
-      <p class="note">New batches appear here as the operator speaks. Tap a row to see what was heard.</p>
-      <a class="note" id="home-link" href="/" target="_top">Gawah home</a>
-      <script>if (self !== top) document.getElementById("home-link").hidden = true; /* inside /demo: no way out of the frame */</script>
-    </header>
-
-    <p class="offline" id="offline" role="status" hidden>Server unreachable. Trying again every 2 seconds.</p>
-
-    <section class="counts" aria-label="Counts">
-      <div class="card count count-all" id="count-all"><span class="count-wrap"><span class="count-n write">–</span></span><span class="count-label">Batches logged</span></div>
-      <div class="card count count-temp" id="count-temp"><span class="count-wrap"><span class="count-n write">–</span></span><span class="count-label">Temp out of limit</span></div>
-      <div class="card count count-rejects" id="count-rejects"><span class="count-wrap"><span class="count-n write">–</span></span><span class="count-label">Rejects high</span></div>
-    </section>
-
-    <section class="card shift" id="shift" aria-labelledby="shift-title">
-      <h2 class="title" id="shift-title">Today's shift</h2>
-      <div class="shift-grid">
-        <div class="shift-part">
-          <p><span class="shift-k">Batches logged</span> <span class="shift-v" id="shift-batches">–</span></p>
-          <p><span class="shift-k">Last log</span> <span id="shift-last">–</span></p>
-        </div>
-        <div class="shift-part">
-          <h3 class="shift-k">Out of limit</h3>
-          <ul class="shift-list" id="shift-out"></ul>
-        </div>
-        <div class="shift-part">
-          <h3 class="shift-k">Rejects per oven</h3>
-          <ul class="shift-list" id="shift-rejects"></ul>
-        </div>
-        <div class="shift-part">
-          <h3 class="shift-k">Heard right first time (speech only)</h3>
-          <p class="shift-v" id="first-try">–</p>
-          <p class="note" id="first-try-by"></p>
-        </div>
-      </div>
-      <p class="shift-links">Audit export: <a href="/api/rows.csv" download>CSV for today</a> · <a href="/audit">Production record to print</a></p>
-    </section>
-
-    <section aria-label="Batch log">
-      <div class="log" id="log" role="table" aria-label="Batch log" hidden>
-        <div class="log-head" role="row">
-          <div role="columnheader">Time</div><div role="columnheader">Station</div><div role="columnheader">Operator</div>
-          <div role="columnheader">Batch</div><div role="columnheader">Machine</div><div role="columnheader">Temp (°C)</div>
-          <div role="columnheader">Rejects</div><div role="columnheader">Status</div>
-        </div>
-        <div class="log-body" id="log-body" role="rowgroup"></div>
-      </div>
-      <p class="note" id="log-state" role="status">Reading the log...</p>
-    </section>
-  </main>
-  <script type="module" src="/dashboard/dashboard.js"></script>
-  <script type="module" src="/dashboard/shift.js"></script>
-  <script type="module">if (new URLSearchParams(location.search).has("tour")) import("/shared/tour.js");</script>
-</body>
-</html>
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gawah · Dashboard</title>
+<link rel="icon" href="/shared/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/shared/tokens.css"><link rel="stylesheet" href="/shared/components.css"><link rel="stylesheet" href="/dashboard/dashboard.css"></head>
+<body><header class="band"><div class="desk-nav desk"><a class="brand" href="/" id="home-link" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a><nav aria-label="Pages"><a href="/operator" target="_top">Operator</a><a href="/dashboard" aria-current="page">Dashboard</a><a href="/audit" target="_top">Register</a></nav><span class="grow"></span><span class="chip" id="seal-chip" role="status">Checking seal…</span></div></header>
+<main class="desk grid"><div class="page-head"><h1 lang="hi">आज का लेखा<small lang="en">Production today</small></h1><p>Records update automatically.</p></div><p class="span-12 offline" id="offline" role="status" hidden>Server unreachable. Trying again.</p>
+<section class="card savings span-8" aria-labelledby="sv-h"><h2 id="sv-h"><span lang="hi">बचत</span><span class="meta">Estimated monthly savings</span></h2><div class="total-row"><div><p class="big" id="sv-total">—</p><p class="range-lbl" id="sv-range">Loading estimate…</p></div></div><dl class="lines" id="sv-lines"></dl><form class="inputs" id="sv-inputs"><label>Monthly output value (₹)<input name="output_value_inr" type="number" min="0" step="any" required></label><label>Contribution per downtime hour (₹)<input name="contribution_per_hour_inr" type="number" min="0" step="any" required></label><label>Labour rate per hour (₹)<input name="labour_rate_inr" type="number" min="0" step="any" required></label><button type="submit">Update estimate</button></form><p class="muted" id="savings-status" role="status">Estimates depend on editable assumptions.</p></section>
+<section class="card span-4" id="shift" aria-labelledby="shift-title"><h2 id="shift-title"><span lang="hi">शिफ्ट</span><span class="meta">Today</span></h2><div class="kv"><div><span>Batches logged</span><b id="count-all">—</b></div><div><span>Temperature out of limit</span><b id="count-temp" class="is-limit">—</b></div><div><span>Reject counts above limit</span><b id="count-rejects">—</b></div></div><p id="shift-last">Loading shift…</p><p id="first-try">—</p><p class="muted" id="first-try-by"></p><p><a href="/audit" target="_top">Print register</a> · <a href="/api/rows.csv" download>Download CSV</a></p><span id="shift-batches" hidden></span><ul id="shift-out" hidden></ul><ul id="shift-rejects" hidden></ul></section>
+<section class="card span-8" id="log" aria-labelledby="log-h"><h2 id="log-h"><span lang="hi">लाइव फ़ीड</span><span class="meta">Live feed</span></h2><p id="log-state" role="status">Reading the log…</p><table class="t t--stack"><thead><tr><th>Time</th><th>Station</th><th>Machine</th><th>Batch</th><th>Temp</th><th>Rejects</th><th>Dial</th><th>Status</th><th>Seal</th></tr></thead><tbody id="log-body"></tbody></table></section>
+<section class="card span-4" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">Read-only: supervisor review actions are not available yet.</p></section>
+<section class="card span-6"><h2><span lang="hi">मशीन-वार रिजेक्ट</span><span class="meta">Rejects by machine · today</span></h2><div id="pareto-rejects"></div></section><section class="card span-6"><h2><span lang="hi">रुकने की वजह</span><span class="meta">Downtime by reason · today</span></h2><div id="pareto-downtime"></div></section></main>
+<script type="module" src="/dashboard/dashboard.js"></script></body></html>

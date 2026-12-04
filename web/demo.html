@@ -6,7 +6,7 @@
   <title>Gawah · Demo</title>
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/tokens.css">
-  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/components.css">
   <style>
     /* Both screens side by side at 900 px and wider; two links below that. Colours from tokens.css only. */
     .demo { padding: 20px 16px 24px; display: grid; gap: 18px; }
@@ -51,7 +51,7 @@
     </nav>
   </main>
   <script type="module">
-    import { sketchBox } from "/shared/sketch.js";
+
     // The frames load only when they are shown, so a phone does not run both screens hidden.
     const wide = matchMedia("(min-width: 900px)");
     const load = () => {
@@ -60,8 +60,7 @@
     };
     load();
     wide.addEventListener("change", load);
-    await document.fonts.ready;
-    document.querySelectorAll(".frame-box, .links .btn").forEach((box, i) => sketchBox(box, { seed: 31 + i }));
+
   </script>
 </body>
 </html>

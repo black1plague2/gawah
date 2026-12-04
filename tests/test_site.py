@@ -28,7 +28,7 @@ def test_demo_points_at_operator():
 def test_home_is_gawah_placeholder():
     r = client.get("/")
     assert r.status_code == 200
-    assert "<title>Gawah</title>" in r.text and "<h1>Gawah</h1>" in r.text
+    assert "Bolo. Dikhao. Gawah hai." in r.text and 'href="/demo"' in r.text
 
 
 def test_removed_marketing_pages_return_not_found():
@@ -40,6 +40,6 @@ def test_home_links_open_working_screens():
     import re
 
     targets = re.findall(r'href="(/[^"#]*)', client.get("/").text)
-    assert targets == ["/operator", "/dashboard", "/audit"]
+    assert {"/operator", "/dashboard", "/audit", "/demo", "/shared/measurements.txt"}.issubset(targets)
     for ref in targets:
         assert client.get(ref).status_code == 200, ref

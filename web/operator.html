@@ -6,7 +6,7 @@
   <title>Gawah · Operator</title>
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/tokens.css">
-  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/components.css">
   <link rel="stylesheet" href="/station/station.css">
 </head>
 <body data-state="loading">
@@ -22,7 +22,7 @@
 
     <section class="flow" aria-label="Log a batch">
       <div class="mic-wrap">
-        <button type="button" class="mic" id="mic" aria-describedby="mic-note" disabled>
+        <button type="button" class="mic" id="mic" aria-pressed="false" data-state="idle" aria-describedby="mic-note" disabled>
           <span class="disc-wrap">
             <span class="mic-ring" id="mic-ring" hidden></span>
             <span class="mic-disc" id="mic-disc"></span>
@@ -45,6 +45,7 @@
       </div>
 
       <div class="values-wrap"><div class="values" id="values"></div></div>
+      <button type="button" class="btn" id="downtime">Machine band</button>
       <button type="button" class="btn" id="dial-photo" disabled>Dial photo</button>
       <input type="file" id="dial-file" accept="image/*" capture="environment" hidden>
       <p id="witness-message" role="status" aria-live="polite" hidden></p>

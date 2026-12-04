@@ -1,0 +1,5 @@
+Fonts fetched 2026-12-04 from the google/fonts GitHub repository (https://github.com/google/fonts, raw.githubusercontent.com):
+  ofl/mukta/Mukta-{Regular,Medium,Bold,ExtraBold}.ttf
+  ofl/tirodevanagarihindi/TiroDevanagariHindi-Regular.ttf
+  ofl/ibmplexmono/IBMPlexMono-{Medium,SemiBold}.ttf
+Converted with fontTools pyftsubset to woff2, subset to Basic Latin, Latin-1, general punctuation, rupee sign, arrows, triangle and Devanagari blocks. All SIL Open Font License 1.1 (see the *-OFL.txt files).

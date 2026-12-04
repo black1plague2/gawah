@@ -4,7 +4,7 @@
 // so an answer spoken at read-back still knows it is an answer.
 import {
   sketchBox, sketchCircle, sketchLoop, sketchSwash, sketchStrike, sketchTick, sketchArrow, drawOn, icon, reducedMotion,
-} from "/shared/sketch.js";
+} from "/shared/instrument.js";
 import * as speech from "/station/speech.js";
 import { createLive, canCapture } from "/station/live.js";
 import { createWitness } from "/station/witness.js";
@@ -127,6 +127,7 @@ function setEngine(value) {
         liveOutput += message.text;
         $("live-reply").textContent = liveOutput;
         $("live-reply").hidden = false;
+        $("mic").dataset.state = message.finished ? "idle" : "speaking";
         if (message.finished) liveOutput = "";
       } else if (message.type === "draft") {
         route(message);
@@ -214,6 +215,9 @@ function renderControls() {
   for (const b of langButtons) b.disabled = locked;
   $("typed").disabled = $("send").disabled = locked || st.mode === "saved" || st.mode === "loading";
   document.body.dataset.listening = st.listening ? "yes" : "no";
+  $("mic").setAttribute("aria-pressed", String(st.listening));
+  $("mic").setAttribute("aria-busy", String(st.busy));
+  $("mic").dataset.state = st.listening ? "listening" : st.busy ? "thinking" : "idle";
   witness?.refresh();
 }
 
@@ -274,6 +278,7 @@ function paintBoxes(fields, problems = []) {
     b.strike?.remove();
     b.swash = b.strike = null;
     const d = display(f, v);
+    b.box.dataset.state = v == null ? "empty" : "drafted";
     b.value.textContent = d.value;
     b.labelText.textContent = d.label;
     b.heard.hidden = true;
@@ -296,9 +301,11 @@ function noteFlags(flags) {
   const t = station.limits.temperature_c;
   const r = station.limits.rejects;
   if (flags.temp_out_of_limit) {
+    boxes.temperature_c.box.dataset.state = "limit";
     boxes.temperature_c.note.append(el("span", "warn write", fill(lang.labels.temp_limit, t)));
   }
   if (flags.rejects_over_limit) {
+    boxes.rejects.box.dataset.state = "limit";
     boxes.rejects.note.append(el("span", "warn write", fill(lang.labels.rejects_limit, r)));
   }
 }
@@ -526,7 +533,7 @@ function showSaved() {
   $("dash-link").hidden = false; // stays after the return to idle, so a tester can still follow it
   say(prompts.saved);
   Promise.all([
-    drawOn($("values").querySelector(':scope > svg[data-sketch="loop"]')),
+    Promise.resolve(),
     drawOn($("saved"), { delay: 450 }),
   ]).then(() => {
     if (gen === st.gen) st.savedTimer = setTimeout(() => toIdle(), SAVED_MS);
@@ -776,6 +783,14 @@ async function init() {
   $("yes").addEventListener("click", () => busy(() => answerWith("yes")));
   $("no").addEventListener("click", () => busy(() => answerWith("no")));
   $("typed-form").addEventListener("submit", sendTyped);
+  $("downtime").addEventListener("click", () => {
+    if (engine === "live") {
+      busy(() => live.text("Machine band"));
+    } else {
+      $("error").textContent = "Downtime requires Gemini Live. Select Gemini Live, then say the machine, reason and minutes.";
+      $("error").hidden = false;
+    }
+  });
   window.addEventListener("pagehide", () => live?.close());
   new ResizeObserver(() => st.arrow?.handle.redraw()).observe($("values"));
   toIdle();

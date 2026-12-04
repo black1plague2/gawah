@@ -62,3 +62,10 @@
 - Added the additive `WitnessAttach` client message so a Live session learns which uploaded dial photo belongs to its draft; `check_dial` and Live `save_record` now use it.
 - Factored resolve+consume into `witness_store.claim`, shared by `POST /api/rows` and the Live save; a failed insert releases the marker, and save or discard clears the session witness.
 - The browser sends the message after an upload when Live is active (`witness.js` onUploaded hook, `live.js` witness()). Tests: 1108 passed, 17 skipped before; 1117 passed, 17 skipped after.
+
+## 2026-12-04 - L4 UI
+
+- Implemented the paper-and-ink operator, dashboard, register, home and demo; preserved Live and witness engines.
+- Added real dashboard estimates, charts and seal status; the review queue remains read-only.
+- Full suite: baseline 1117 passed, 17 skipped; final 1117 passed, 17 skipped in 25.79s.
+- Screenshot captures predate the last mobile overflow fix; browser interaction, live URL, microphone and camera verification remain open.
