@@ -545,6 +545,7 @@ function wrongLanguage(res) {
 
 function showSaved() {
   reconnectPhoto = false;
+  witness?.endRecord("saved");
   camera?.close();
   st.gen += 1;
   const gen = st.gen;

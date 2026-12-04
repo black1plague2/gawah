@@ -212,3 +212,48 @@ respond({ok:false,json:async()=>({message:'no'})});
 await assert.rejects(failing);
 assert.equal(witness.blocking(),false);
 """)
+
+
+def test_photo_finishing_after_save_is_dropped_and_never_attached():
+    run_js(CAMERA + WITNESS + r"""
+const pending=witness.upload(jpeg());
+witness.endRecord('saved');
+assert.equal(witness.blocking(),false);
+assert.equal(msg().textContent,'Dial photo was not used: the record was already saved');
+respond({ok:true,json:async()=>({witness_id:'late',reading:190,legible:true,unit:'C',status:'mismatch'})});
+await pending;
+assert.deepEqual(attached,[]);
+assert.deepEqual(witness.fields(),{});
+assert.equal(msg().textContent,'Dial photo was not used: the record was already saved');
+witness.reset();
+assert.deepEqual(witness.fields(),{});
+""")
+
+
+def test_photo_finishing_after_discard_is_dropped_and_never_attached():
+    run_js(CAMERA + WITNESS + r"""
+const pending=witness.upload(jpeg());
+witness.reset('discarded');
+assert.equal(msg().hidden,false);
+assert.equal(msg().textContent,'Dial photo was not used: the record was already discarded');
+respond({ok:true,json:async()=>({witness_id:'late',reading:190,legible:true,unit:'C',status:'mismatch'})});
+await pending;
+assert.deepEqual(attached,[]);
+assert.deepEqual(witness.fields(),{});
+assert.equal(msg().textContent,'Dial photo was not used: the record was already discarded');
+""")
+
+
+def test_camera_still_finishing_after_save_is_dropped():
+    run_js(CAMERA + WITNESS + r"""
+const cam=createCamera({getContext:()=>({enabled:true}),sendFrame(){},
+  upload:(file,options)=>witness.upload(file,options)});
+await get('show-dial').click();
+await advance(1500);
+assert.equal(requests.length,1);
+witness.endRecord('saved');cam.close();
+respond({ok:true,json:async()=>({witness_id:'late',reading:190,legible:true,unit:'C',status:'mismatch'})});
+await tick();
+assert.deepEqual(attached,[]);
+assert.match(msg().textContent,/was already saved/);
+""")

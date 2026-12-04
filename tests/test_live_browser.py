@@ -507,3 +507,18 @@ callbacks.onMessage({type:'draft',draft_id:'d1',status:'complete',fields:{temper
   say:{roman:'Batch 14, 180',hi:'x',text:'x'},flags:{}});
 assert.equal(get('yes').disabled,false);
 """)
+
+
+def test_saved_and_discarded_records_end_the_in_flight_dial_check():
+    run_js(BROWSER + STATION + """
+const ended = [];
+ctx.createWitness = () => ({reset(reason){ended.push(['reset',reason]);}, endRecord(reason){ended.push(['end',reason]);},
+  refresh(){}, blocking(){return false;}, fields(){return {};}});
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+callbacks.onMessage({type:'saved',row:{batch_no:14,machine:'Oven 2',temperature_c:180,rejects:3}});
+assert.deepEqual(ended.find(e=>e[0]==='end'),['end','saved']);
+ended.length = 0;
+callbacks.onMessage({type:'tool',name:'confirm',result:{status:'discarded'}});
+assert.ok(ended.some(e=>e[0]==='reset'));
+""")

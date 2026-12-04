@@ -94,11 +94,26 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     // Live only: Haan waits for an in-flight dial check, for at most `slowAfter` ms.
     blocking: () => pending && !slow && getContext().engine === "live",
     fields: () => result ? { witness_id: result.witness_id } : {},
-    reset() {
+    // The record ended (saved or discarded) while a check was still running: the late photo
+    // must never reach any later record.
+    endRecord(reason = "discarded") {
+      if (!pending) return;
+      generation += 1;
+      settle();
+      message.hidden = false;
+      message.style.color = "inherit";
+      message.textContent = `Dial photo was not used: the record was already ${reason}`;
+    },
+    reset(reason = "discarded") {
+      const abandoned = pending;
       generation += 1;
       result = null;
       if (pending) settle();
-      message.hidden = true;
+      if (abandoned) {
+        message.hidden = false;
+        message.style.color = "inherit";
+        message.textContent = `Dial photo was not used: the record was already ${reason}`;
+      } else message.hidden = true;
       refresh();
     },
   };
