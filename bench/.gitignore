@@ -1,0 +1,8 @@
+# Personal recordings and long floor-noise captures stay local.
+/real/**/*.wav
+/real/**/*.m4a
+/real/**/*.mp3
+/noise/real/*.wav
+# Generated mixes and resumable raw result journals stay local.
+/mixed/
+/results/

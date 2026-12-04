@@ -52,3 +52,9 @@
 - Live `check_dial` now calls `witness.check_dial_for_session` with the server-owned `witness_id` and the current draft temperature; no ID or failed lookup gives `not_available`.
 - Live `log_downtime` parses with the L3 downtime parser into a server-owned draft (`draft_kind="downtime"`); the existing trusted `answer()` -> `confirm` -> `save_record` path saves it with `db.add_downtime` only after Haan.
 - Baseline 1074 passed, 17 skipped; final 1088 passed, 17 skipped. Nothing here touched Gemini, ADC or the network.
+## 2026-12-04 - L5 noise bench
+
+- Built a reproducible four-noise SNR mixer, five-clip corpus, 30-line real-voice script and recording checklist.
+- Added Vertex ADC Live and Flash adapters, production-parser scoring, bounded resumable journals, report and chart; fake results are labelled pipeline checks.
+- Baseline: 869 passed, 17 skipped; final: 889 passed, 17 skipped in 61.49s. Offline fake run completed 40 combinations and resumed without calls.
+- Checked genai 3.7.0 source and official model docs; Live needs a regional Vertex location. Real Gemini/ADC, floor recordings and live URL remain unverified.

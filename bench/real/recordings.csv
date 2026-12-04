@@ -1,0 +1,31 @@
+id,path,transcript,lang,speech_style,station,batch_no,machine,temperature_c,rejects,source,recorded,speaker,conditions
+garv_hi01,bench/real/garv/hi01.wav,"बैच चौदह, ओवन दो, एक सौ अस्सी डिग्री, तीन रिजेक्ट।",hi,Hindi,oven-line,14,Oven 2,180,3,real,false,garv,planned quiet recording
+garv_hi02,bench/real/garv/hi02.wav,"बैच पंद्रह, ओवन एक, दो सौ दस डिग्री, दो रिजेक्ट।",hi,Hindi,oven-line,15,Oven 1,210,2,real,false,garv,planned quiet recording
+garv_hi03,bench/real/garv/hi03.wav,"बैच सोलह, ओवन दो, एक सौ पचहत्तर डिग्री, चार रिजेक्ट।",hi,Hindi,oven-line,16,Oven 2,175,4,real,false,garv,planned quiet recording
+garv_hi04,bench/real/garv/hi04.wav,"बैच सत्रह, ओवन दो, एक सौ पचासी डिग्री, सात रिजेक्ट।",hi,Hindi,oven-line,17,Oven 2,185,7,real,false,garv,planned quiet recording
+garv_hi05,bench/real/garv/hi05.wav,"बैच अठारह, ओवन एक, एक सौ नब्बे डिग्री, शून्य रिजेक्ट।",hi,Hindi,oven-line,18,Oven 1,190,0,real,false,garv,planned quiet recording
+garv_hi06,bench/real/garv/hi06.wav,"बैच उन्नीस, ओवन दो, एक सौ सत्तर डिग्री, पाँच रिजेक्ट।",hi,Hindi,oven-line,19,Oven 2,170,5,real,false,garv,planned quiet recording
+garv_hi07,bench/real/garv/hi07.wav,"बैच बीस, ओवन एक, एक सौ पचास डिग्री, एक रिजेक्ट।",hi,Hindi,oven-line,20,Oven 1,150,1,real,false,garv,planned quiet recording
+garv_hi08,bench/real/garv/hi08.wav,"बैच इक्कीस, ओवन दो, दो सौ डिग्री, छह रिजेक्ट।",hi,Hindi,oven-line,21,Oven 2,200,6,real,false,garv,planned quiet recording
+garv_hi09,bench/real/garv/hi09.wav,"बैच बाईस, ओवन एक, एक सौ अस्सी डिग्री, दस रिजेक्ट।",hi,Hindi,oven-line,22,Oven 1,180,10,real,false,garv,planned quiet recording
+garv_hi10,bench/real/garv/hi10.wav,"बैच तेईस, ओवन दो, एक सौ पचहत्तर डिग्री, दो रिजेक्ट।",hi,Hindi,oven-line,23,Oven 2,175,2,real,false,garv,planned quiet recording
+garv_hinglish01,bench/real/garv/hinglish01.wav,"Batch chaudah, oven two, ek sau assi degree, teen reject.",hi,Hinglish,oven-line,14,Oven 2,180,3,real,false,garv,planned quiet recording
+garv_hinglish02,bench/real/garv/hinglish02.wav,"Batch fifteen, oven ek, do sau das degree, two rejects.",hi,Hinglish,oven-line,15,Oven 1,210,2,real,false,garv,planned quiet recording
+garv_hinglish03,bench/real/garv/hinglish03.wav,"Batch solah, oven two, one seventy five degree, chaar reject.",hi,Hinglish,oven-line,16,Oven 2,175,4,real,false,garv,planned quiet recording
+garv_hinglish04,bench/real/garv/hinglish04.wav,"Batch seventeen, oven do, one eighty five degree, saat reject.",hi,Hinglish,oven-line,17,Oven 2,185,7,real,false,garv,planned quiet recording
+garv_hinglish05,bench/real/garv/hinglish05.wav,"Batch atharah, oven one, ek sau nabbe degree, zero rejects.",hi,Hinglish,oven-line,18,Oven 1,190,0,real,false,garv,planned quiet recording
+garv_hinglish06,bench/real/garv/hinglish06.wav,"Batch nineteen, oven do, one seventy degree, paanch reject.",hi,Hinglish,oven-line,19,Oven 2,170,5,real,false,garv,planned quiet recording
+garv_hinglish07,bench/real/garv/hinglish07.wav,"Batch bees, oven one, ek sau pachaas degree, one reject.",hi,Hinglish,oven-line,20,Oven 1,150,1,real,false,garv,planned quiet recording
+garv_hinglish08,bench/real/garv/hinglish08.wav,"Batch twenty one, oven do, do sau degree, six rejects.",hi,Hinglish,oven-line,21,Oven 2,200,6,real,false,garv,planned quiet recording
+garv_hinglish09,bench/real/garv/hinglish09.wav,"Batch baees, oven one, one eighty degree, das reject.",hi,Hinglish,oven-line,22,Oven 1,180,10,real,false,garv,planned quiet recording
+garv_hinglish10,bench/real/garv/hinglish10.wav,"Batch twenty three, oven do, ek sau pachattar degree, two rejects.",hi,Hinglish,oven-line,23,Oven 2,175,2,real,false,garv,planned quiet recording
+garv_en01,bench/real/garv/en01.wav,"Batch fourteen, oven two, one hundred eighty degrees, three rejects.",en,English,oven-line,14,Oven 2,180,3,real,false,garv,planned quiet recording
+garv_en02,bench/real/garv/en02.wav,"Batch fifteen, oven one, two hundred ten degrees, two rejects.",en,English,oven-line,15,Oven 1,210,2,real,false,garv,planned quiet recording
+garv_en03,bench/real/garv/en03.wav,"Batch sixteen, oven two, one hundred seventy five degrees, four rejects.",en,English,oven-line,16,Oven 2,175,4,real,false,garv,planned quiet recording
+garv_en04,bench/real/garv/en04.wav,"Batch seventeen, oven two, one hundred eighty five degrees, seven rejects.",en,English,oven-line,17,Oven 2,185,7,real,false,garv,planned quiet recording
+garv_en05,bench/real/garv/en05.wav,"Batch eighteen, oven one, one hundred ninety degrees, zero rejects.",en,English,oven-line,18,Oven 1,190,0,real,false,garv,planned quiet recording
+garv_en06,bench/real/garv/en06.wav,"Batch nineteen, oven two, one hundred seventy degrees, five rejects.",en,English,oven-line,19,Oven 2,170,5,real,false,garv,planned quiet recording
+garv_en07,bench/real/garv/en07.wav,"Batch twenty, oven one, one hundred fifty degrees, one reject.",en,English,oven-line,20,Oven 1,150,1,real,false,garv,planned quiet recording
+garv_en08,bench/real/garv/en08.wav,"Batch twenty one, oven two, two hundred degrees, six rejects.",en,English,oven-line,21,Oven 2,200,6,real,false,garv,planned quiet recording
+garv_en09,bench/real/garv/en09.wav,"Batch twenty two, oven one, one hundred eighty degrees, ten rejects.",en,English,oven-line,22,Oven 1,180,10,real,false,garv,planned quiet recording
+garv_en10,bench/real/garv/en10.wav,"Batch twenty three, oven two, one hundred seventy five degrees, two rejects.",en,English,oven-line,23,Oven 2,175,2,real,false,garv,planned quiet recording

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "s1",
+    "path": "web/samples/s1.m4a",
+    "transcript": "Batch chaudah, oven do, ek sau assi degree, teen reject",
+    "lang": "hi",
+    "station": "oven-line",
+    "source": "synthetic",
+    "expected": {"batch_no": 14, "machine": "Oven 2", "temperature_c": 180, "rejects": 3}
+  },
+  {
+    "id": "s2",
+    "path": "web/samples/s2.m4a",
+    "transcript": "Batch pandrah, oven ek, do sau das degree, do reject",
+    "lang": "hi",
+    "station": "oven-line",
+    "source": "synthetic",
+    "expected": {"batch_no": 15, "machine": "Oven 1", "temperature_c": 210, "rejects": 2}
+  },
+  {
+    "id": "s3",
+    "path": "web/samples/s3.m4a",
+    "transcript": "Batch solah, oven do, chaar reject",
+    "lang": "hi",
+    "station": "oven-line",
+    "source": "synthetic",
+    "expected": {"batch_no": 16, "machine": "Oven 2", "temperature_c": null, "rejects": 4}
+  },
+  {
+    "id": "s3b",
+    "path": "web/samples/s3b.m4a",
+    "transcript": "ek sau pachattar",
+    "lang": "hi",
+    "station": "oven-line",
+    "source": "synthetic",
+    "prior": {"batch_no": 16, "machine": "Oven 2", "temperature_c": null, "rejects": 4},
+    "ask": "temperature_c",
+    "expected": {"batch_no": 16, "machine": "Oven 2", "temperature_c": 175, "rejects": 4}
+  },
+  {
+    "id": "s4",
+    "path": "web/samples/s4.m4a",
+    "transcript": "batch seventeen, oven two, one eighty five degree, saat reject",
+    "lang": "hi",
+    "station": "oven-line",
+    "source": "synthetic",
+    "expected": {"batch_no": 17, "machine": "Oven 2", "temperature_c": 185, "rejects": 7}
+  }
+]
