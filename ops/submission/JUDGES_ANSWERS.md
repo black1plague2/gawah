@@ -32,7 +32,7 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 
 **Evidence to show:**
 - Guard test: try to save without "haan", show the guard refusing: tests `test_model_cannot_confirm_or_save`, `test_save_needs_confirmation_even_for_trusted_caller` and `test_correction_containing_haan_does_not_save`.
-- 1263 automated tests passing (18 skipped integration tests), all offline with Gemini and ADK mocked.
+- 1301 automated tests passing (18 skipped integration tests), all offline with Gemini and ADK mocked.
 - Architecture diagram in the submission text.
 
 ---
@@ -80,7 +80,8 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 
 **Evidence to show:**
 - Demo video beat 3.
-- Dial photo checks on the real service: a dial at 190–200 °C with 180 spoken was flagged mismatch and sent to review; a matching dial attached as "match"; a thumb-covered dial came back unreadable (probe, 4 Dec). A photo uploaded before the record closed is refused, so it can never attach to the next record.
+- Dial bench, 5 Dec, 22 real Gemini calls run locally: a clear dial (d10, true 180 °C) with 210 spoken (recording r14) was a mismatch 3/3, read 180 each time, median about 18 s. The same dial with 180 spoken (r01) matched 3/3, median about 19 s. A dial with a thumb over it came back unreadable, as it should. One older photo (d03) is not reliable (read 200 against a true 190, unreadable once), so we do not use it.
+- Dial photo checks on the real service (4 Dec): a dial at 190–200 °C with 180 spoken was flagged mismatch and sent to review; a matching dial attached as "match"; a thumb-covered dial came back unreadable (probe, 4 Dec). A photo uploaded before the record closed is refused, so it can never attach to the next record.
 - Needs-review queue screenshot with photo, spoken value and dial reading side by side.
 
 ---
@@ -96,3 +97,21 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 **Tamper evidence:** Every saved record and downtime entry is chained by hash (ADR-0004), including the photo digest. `GET /api/seal/verify` returns where the chain breaks. Demo video beat 5 (filmed on a local server, because the Cloud Run database lives inside the container). Limit: it detects edits, it does not prove a value was true, and rewriting the entire chain would need an outside anchor.
 
 **Evidence to show:** Demo beats 3 and 5, [SCREENSHOT: review queue], [SCREENSHOT: chain broken chip]. Supervisor decisions are sealed in the same chain (checked on Cloud Run: review saved, seal verify ok).
+
+---
+
+## 7. How Gawah maps to the judging criteria
+
+Hack2skill weights: Use case and business impact 20%, Gemini Enterprise capability 25%, Product quality and execution 25%, Innovation and presentation 20%, User Generated Content (social posts about the build) 10%.
+
+**Tracks that fit:** PS 02 (voice-driven agentic workflow automation: field logs, compliance checks) and PS 04 (voice AI for micro-enterprises).
+
+**Use case and business impact (20%).** What exists: a Hindi voice register for small factory lines, a needs-review queue, a sealed register, and a savings card. Evidence: demo beats 2 to 5 and the answers in sections 4 and 5. The savings figures are modelled from stated assumptions, not measured. No pilot has run yet.
+
+**Gemini Enterprise capability (25%).** What exists: Gemini Live native audio through an ADK agent on Vertex AI, Gemini vision for the dial, and an Owner Analyst ADK agent ("Ask Gawah") with read-only tools. Status, stated plainly: Gawah does not yet run on Gemini Enterprise. The Owner Analyst is designed to be deployed to Vertex AI Agent Engine and registered in Gemini Enterprise. That has not been done. We do not claim it is registered.
+
+**Product quality and execution (25%).** What exists: a live service on Cloud Run (release 2, revision gawah-00005-fxs), 1301 passing tests, a post-deploy check (`ops/tools/smoke.py`) that passed on that service including a real Live save with first audio at 2.3 s, and the noise and dial benches in sections 3 and 5. Release 2.2 adds rate limits, a session cap, a write cap and security headers. Not proven: other speakers, a real factory floor.
+
+**Innovation and presentation (20%).** What exists: the dial photo is read without the spoken number and compared afterwards, the model cannot save without a "haan", and every record is hash-chained. Presentation: the demo video, the `/tour` guided tour and the deck outline.
+
+**User Generated Content (10%).** Social posts about the build: none are listed here yet. Garv adds the links once the posts are live.

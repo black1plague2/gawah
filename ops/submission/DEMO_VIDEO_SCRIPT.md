@@ -9,11 +9,11 @@ Not in the cut (optional extras): **Show dial** (about 10 s) and beat 6, the noi
 ## Before recording
 
 - [ ] Open the live URL `https://gawah-508139759160.asia-south1.run.app/demo` about 2 minutes early. The first request after idle is a cold start.
-- [ ] The Cloud Run data resets when the service scales to zero. Only the 5 seed rows (batches 9-13, oven line) come back. Re-create the Needs-review row (beat 3) and a downtime entry (beat 4) before you film the dashboard.
+- [ ] Run `python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app` first. The Cloud Run data resets when the service scales to zero, and this rebuilds a believable day (oven batches 1-8, moulding 31-33). For a Needs-review item add `--dial-mismatch <d10.jpg> --spoken 210`. Re-create a downtime entry (beat 4) before you film the dashboard.
 - [ ] If Live fails, the app switches to browser speech and auto-opens the Samples dialog. That take is not the real path. Retake.
 - [ ] Haan is disabled for up to 60 s while a dial check runs. Upload the photo before you speak, so the check runs while you talk.
 - [ ] Check the language in Settings (Hindi).
-- [ ] Dial photo `gawah-lanes\voice\dials\d03.jpg`: its true reading is 190 °C. The mismatch relies on Gemini reading it at about 195-200 from the angle. Keep a backup take. If the read comes out as a match, retake.
+- [ ] Dial photo `gawah-lanes\voice\dials\d10.jpg`: a clear dial, true reading 180 °C. Pair it with recording r14 (spoken 210). In the 5 Dec bench (22 real Gemini calls, local) this gave a mismatch 3/3, Gemini read 180 each time, median about 18 s. Do not use d03: it read 200 against a true 190, and came back unreadable once. d07 (thumb over the dial) is unreadable, which is correct.
 - [ ] Ask Gawah handles one question at a time. A second question while one is running gets "busy".
 - [ ] Allow the mic once in Chrome. Wear headphones so the laptop mic does not hear Gawah. Use hold-to-talk, not auto detect.
 - [ ] Show dial does not work inside `/demo` (its iframe has no camera permission). Film it on `/operator`.
@@ -27,7 +27,7 @@ Claude ran these inputs on Cloud Run on 4 Dec and they behaved as described.
 | Beat | Station | Say | Recording |
 |---|---|---|---|
 | B2 voice save | Oven Line (default; Oven 1 and 2, limits 170-190 °C, rejects max 5) | "Batch chaudah, oven do, ek sau assi degree, teen reject." | r01, sample "Normal batch" |
-| B3 dial mismatch | Oven Line | the same line, with dial photo `d03.jpg` | r01 line, spoken 180 |
+| B3 dial mismatch | Oven Line | "Batch pachchis, oven do, do sau das degree, do reject." with dial photo `d10.jpg` | r14, spoken 210 |
 | B4 downtime | Moulding Line: `/operator?station=moulding-line` (Machine 1-3, limits 200-240 °C, rejects max 10) | "Machine teen band, mould change, pachchis minute." | r23 |
 
 Read-back for the oven line: **"बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?"** It starts about 2-3 s after you release the mic.
@@ -81,19 +81,20 @@ Read-back for the oven line: **"बैच 14, ओवन 2, 180 डिग्र�
 The dial check takes 9-55 s. **Do not film it as one continuous take.** Either prepare the row ahead and film only the result, or hard-cut over the wait.
 
 **Click:**
-1. Tap **Dial photo** and pick `d03.jpg` first.
-2. Hold the mic and say the same line as beat 2 (spoken 180).
+1. Tap **Dial photo** and pick `d10.jpg` first.
+2. Hold the mic and say: "Batch pachchis, oven do, do sau das degree, do reject" (spoken 210). For a match instead, use `d10.jpg` with the beat 2 line (r01, spoken 180); that matched 3/3, median about 19 s.
 3. When the dial check is done, tap **Haan**.
-4. The row saves marked **Needs review**. The warning is shown on screen in Hindi: "Dial ... dikha raha hai, aapne 180 bola". It is not spoken in Live mode.
+4. The row saves marked **Needs review**. The warning is shown on screen in Hindi: "Dial ... dikha raha hai, aapne 210 bola". It is not spoken in Live mode.
 5. On the dashboard, open the row in Needs review. Show the spoken value, the dial reading and the photo side by side.
 
 **Say, to the viewer, over the queue screen:**
-> Dial kuch aur dikha raha hai, worker ne ek sau assi bola. Gawah ne row supervisor ke review mein bhej di. Insaan faisla karta hai.
+> Dial 180 dikha raha hai, worker ne do sau das bola. Gawah ne row supervisor ke review mein bhej di. Insaan faisla karta hai.
 
-**English:** The dial shows something else, the worker said 180. Gawah sent the row to the supervisor. A human decides.
+**English:** The dial shows 180, the worker said 210. Both flags show: 210 is over the 190 limit, and the dial disagrees. Gawah sent the row to the supervisor. A human decides.
 
 **Captions:**
-- "Spoken 180. Dial shows a different number."
+- "Spoken 210. Dial shows 180."
+- "Flagged twice: over the limit, and the dial disagrees."
 - "Flagged on screen. Sent to supervisor."
 - "Human hand-off."
 
@@ -190,7 +191,7 @@ Record each beat as a separate take. Stitch in any editor. Never try to do all 1
 | Read-back is slow or the voice sounds odd | Cut the dead air in the edit. Do not speed up the audio. |
 | Room noise or mic hiss | Record the voice-over separately and play the real Gawah audio underneath at low level. |
 | Dial check is slow | You can save without waiting; "Dial check is slow" appears after 60 s. Start the photo before speaking and hard-cut the wait. |
-| d03 reads as a match | Retake from a slightly different angle. If it still matches, show the "unreadable" path instead (it also goes to Needs review) and change the caption to "Unreadable dial. Sent to supervisor." |
+| d10 reads as a match | Retake from a slightly different angle. If it still matches, show the "unreadable" path instead (it also goes to Needs review) and change the caption to "Unreadable dial. Sent to supervisor." |
 | Cloud Run cold start | Open `/demo` 2 minutes before. Data from earlier takes may be gone after a scale-down. |
 | Tamper command fails | Use a prepared local copy of the database with a row already edited, and show the chip going red on that. Say so. |
 | Everything live is broken | Use a previous good rehearsal recording as the safety net. Say "recorded session" in the submission text if you use it. |
