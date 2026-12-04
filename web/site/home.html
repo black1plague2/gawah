@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/shared/components.css">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <svg class="svg-defs" aria-hidden="true" focusable="false">
   <defs>
     <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
@@ -49,12 +50,12 @@
   <span class="grow"></span>
   <nav aria-label="Pages"><a href="/operator">Operator</a><a href="/dashboard">Dashboard</a><a href="/audit">Register</a></nav>
 </div></header>
-<main class="home">
+<main class="home" id="main">
   <div>
     <h1 lang="hi">बोलो। दिखाओ।<br><span class="gw">गवाह है। <span class="stamp" aria-hidden="true"><svg><use href="#i-stamp"/></svg></span></span></h1>
     <p class="roman">Bolo. Dikhao. Gawah hai.</p>
     <p class="pitch">The production logbook your floor can speak into. Say the batch in Hindi, show the dial, and saved records are linked in a tamper-evident seal.</p>
-    <p class="cta"><a class="btn btn--primary" href="/demo" id="demo-link"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg>Try the demo</a><a class="link" href="/shared/measurements.txt">What is measured</a></p>
+    <p class="cta"><a class="btn btn--primary" href="/demo" id="demo-link"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg>Try the demo</a><a class="btn" href="/tour">Take the 60-second tour</a><a class="link" href="/shared/measurements.txt">What is measured</a></p>
   </div>
   <div class="composed" aria-label="The operator phone next to a sealed register page" role="img">
     <div class="mini-phone" aria-hidden="true">
@@ -62,8 +63,8 @@
       <button type="button" class="mic" data-state="listening" aria-pressed="true">
         <span class="disc-wrap"><span class="mic-ring"></span><span class="mic-disc"><svg class="i " aria-hidden="true"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="dots"><i></i><i></i><i></i></span></span></span>
         <span class="mic-text"><span class="title" lang="hi">सुन रहा हूँ…</span><span class="note">Listening</span></span></button>
-      <p class="reply" lang="hi">बैच 2041, मशीन 3, तापमान 212। सही है?</p>
-      <div class="values"><div class="vbox" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-machine"/></svg><span>Machine</span></span><span class="value">M3</span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka</span></div><div class="vbox" data-state="limit"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-temp"/></svg><span>Temp</span></span><span class="value">212<span class="unit">°</span></span><span class="status">▲ Limit se bahar</span></div></div>
+      <p class="reply" lang="hi">बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?</p>
+      <div class="values"><div class="vbox" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-machine"/></svg><span>Machine</span></span><span class="value">Oven 2</span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka</span></div><div class="vbox" data-state="confirmed"><span class="label"><svg class="i " aria-hidden="true"><use href="#i-temp"/></svg><span>Temp</span></span><span class="value">180<span class="unit">°</span></span><span class="status"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Pakka</span></div></div>
       <div class="mp-yn"><span class="btn btn--yes"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg><span lang="hi">हाँ</span></span><span class="btn btn--no"><span lang="hi">नहीं</span></span></div>
     </div>
     <div class="strip" aria-hidden="true">

@@ -42,7 +42,7 @@ assert.equal(get('analyst-submit').disabled, true);
 assert.equal(requests.length, 1);
 assert.equal(requests[0].url, '/api/analyst');
 assert.deepEqual(JSON.parse(requests[0].options.body), {question: 'Which machine lost time?', station_id: 'moulding-line'});
-assert.match(get('analyst-status').textContent, /Reading/);
+assert.match(get('analyst-status').textContent, /Asking Gawah/);
 respond({ok: true, json: async () => ({answer: '<script>unsafe</script>', figures: [{label: 'Machine 1 downtime', value: 25, period: '2026-12-04 to 2026-12-04 (IST)'}], tools_used: ['downtime_by']})});
 await done;
 assert.equal(get('analyst-answer').textContent, '<script>unsafe</script>');

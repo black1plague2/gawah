@@ -25,6 +25,15 @@ function el(tag, cls, text) {
   if (text != null) n.textContent = text;
   return n;
 }
+// Language tag for text on screen: the pack's own script when it is native, "-Latn" for romanised Hindi.
+const textLang = () => engine === "live" || lang.code === "en" ? lang.code : `${lang.code}-Latn`;
+let srTimer = 0;
+// The transcript types word by word and is not a live region; the finished line is announced once.
+function announceTranscript() {
+  clearTimeout(srTimer);
+  srTimer = setTimeout(() => { $("sr-transcript").textContent = $("transcript").textContent; }, 1200);
+}
+const announceState = (text) => { $("sr-state").textContent = text; };
 const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms));
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
@@ -138,6 +147,7 @@ function setEngine(value) {
       } else if (message.type === "transcript_out") {
         liveOutput += message.text;
         $("live-reply").textContent = liveOutput;
+        $("live-reply").lang = lang.code;
         $("live-reply").hidden = false;
         $("mic").dataset.state = message.finished ? "idle" : "speaking";
         if (message.finished) liveOutput = "";
@@ -145,7 +155,7 @@ function setEngine(value) {
         route(message);
       } else if (message.type === "saved") {
         paintBoxes(message.row);
-        showSaved();
+        showSaved(message.row?.batch_no);
       } else if (message.type === "flag") {
         showReply(message.message, true);
       } else if (message.type === "error" && message.error === "invalid_witness") {
@@ -163,7 +173,10 @@ function setEngine(value) {
       $("error").textContent = message;
       $("error").hidden = false;
       $("tester").open = true;
-      if (!$("samples-dialog").open) $("samples-dialog").showModal();
+      if (!$("samples-dialog").open) {
+        $("samples-why").hidden = false; // only when Live failed: a sample the user asked for needs no explanation
+        $("samples-dialog").showModal();
+      }
     },
   }) : null;
   camera?.refresh();
@@ -237,7 +250,9 @@ function renderControls() {
   document.body.dataset.listening = st.listening ? "yes" : "no";
   $("mic").setAttribute("aria-pressed", String(st.listening));
   $("mic").setAttribute("aria-busy", String(st.busy));
-  $("mic").dataset.state = st.listening ? "listening" : st.busy ? "thinking" : "idle";
+  const micState = st.listening ? "listening" : st.busy ? "thinking" : "idle";
+  if ($("mic").dataset.state !== micState && micState !== "idle") announceState(micState === "listening" ? "Listening" : "Thinking");
+  $("mic").dataset.state = micState;
   witness?.refresh();
   camera?.refresh();
 }
@@ -262,6 +277,7 @@ function renderLang() {
   $("yes-label").textContent = lang.labels.yes;
   $("no-label").textContent = lang.labels.no;
   $("saved-text").textContent = prompts.saved.roman;
+  $("saved-text").lang = textLang();
   $("voice-note").textContent = `${lang.name_en} voice not available on this device`;
   $("voice-note").hidden = true;
   $("tester-summary").textContent = `Samples in ${lang.name_en}`;
@@ -355,12 +371,14 @@ function drawFields(list, fresh) {
 
 function setPrompt(text) {
   $("prompt").textContent = text;
+  $("prompt").lang = textLang();
   $("prompt").hidden = !text;
   if (text) drawOn($("prompt-wrap"));
 }
 
 function showReply(text, bad) {
   const r = $("reply");
+  r.lang = textLang();
   r.replaceChildren();
   r.classList.toggle("bad", bad);
   if (bad) r.append(icon("cross"));
@@ -400,6 +418,8 @@ function beginUtterance() {
 // Words appear as they are reported, each with a yellow swash (the operator's voice).
 function writeWords(text) {
   const t = $("transcript");
+  t.lang = lang.code;
+  announceTranscript();
   const words = text.split(/\s+/).filter(Boolean);
   const spans = [...t.querySelectorAll(".word")];
   words.forEach((w, i) => {
@@ -545,7 +565,7 @@ function wrongLanguage(res) {
   say(res.say);
 }
 
-function showSaved() {
+function showSaved(batchNo) {
   reconnectPhoto = false;
   witness?.endRecord("saved");
   camera?.close();
@@ -557,6 +577,10 @@ function showSaved() {
   st.loop = sketchLoop($("values"));
   sketchTick($("tick"));
   $("saved").hidden = false;
+  const stamp = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  $("last-saved").textContent = batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
+  $("last-saved").hidden = false;
+  announceState(batchNo == null ? "Saved" : `Saved. Batch ${batchNo}`);
   $("dash-link").hidden = false; // stays after the return to idle, so a tester can still follow it
   say(prompts.saved);
   Promise.all([
@@ -621,7 +645,7 @@ async function answerWith(answer) {
     transcript: st.utterances.join(" / "), source: st.source, audio_url: st.audioUrl,
   });
   reportAttempt("saved"); // p7
-  showSaved();
+  showSaved(st.res?.fields?.batch_no);
 }
 
 // p7: one event per finished attempt, for the first-try figure. First try = one utterance and one answer (the "haan"):
@@ -838,7 +862,7 @@ async function init() {
   if (params.has("embed")) document.body.classList.add("embed");
   for (const [buttonId, dialogId] of [["language-open", "language-dialog"], ["settings-open", "settings-dialog"], ["samples-open", "samples-dialog"]]) {
     const button = $(buttonId), dialog = $(dialogId);
-    button.addEventListener("click", () => dialog.showModal());
+    button.addEventListener("click", () => { if (dialogId === "samples-dialog") $("samples-why").hidden = true; dialog.showModal(); });
     dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => button.focus());
   }

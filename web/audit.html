@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gawah · Production record</title>
+  <title>Gawah · Register</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/components.css">
   <link rel="stylesheet" href="/audit/audit.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="band noprint register-header"><div class="desk-nav desk">
     <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
     <nav aria-label="Pages"><a href="/operator">Operator</a><a href="/dashboard">Dashboard</a><a href="/audit" aria-current="page">Register</a></nav>
@@ -18,8 +20,8 @@
     <button class="btn btn--quiet" type="button" id="print">Print</button>
     <a class="btn btn--quiet" id="csv" href="/api/rows.csv" download>CSV</a>
   </nav>
-  <main class="sheet">
-    <span class="stamp" id="stamp" hidden aria-label="Chain verified">
+  <main class="sheet" id="main">
+    <span class="stamp" id="stamp" hidden role="img" aria-label="Chain verified">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="60" cy="60" r="49" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" stroke-width="2"/><path d="M43 61l12 12 23-27" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><text x="60" y="27" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700">GAWAH HAI</text><text x="60" y="100" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700">WITNESSED</text></svg>
     </span>
     <header class="doc-top" id="head"><div>
