@@ -150,3 +150,15 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
 
 /* Ask Gawah is for the owner page; the demo embed stays compact. */
 .embed .analyst { display: none; }
+
+/* Emphasis by meaning: a tile turns tinted only when it has something to act on, so colour itself is the alarm. */
+.card.savings { background: var(--seal-tint); border-top: var(--line-heavy) solid var(--seal); }
+.card.savings .big { color: var(--seal-ink); }
+.kpi.is-hot { background: var(--danger-tint); border-top: var(--line-heavy) solid var(--danger); }
+.kpi.is-hot b { color: var(--danger-ink); }
+.kpi.is-review.is-hot { background: var(--warn-tint); border-top-color: var(--warn-mark); }
+.kpi.is-review.is-hot b { color: var(--warn-ink); }
+#review-section.has-items { background: var(--warn-tint); border-top: var(--line-heavy) solid var(--warn-mark); }
+#review-section.has-items .rq { background: var(--surface); }
+.card.analyst { background: var(--voice-tint); border-top: var(--line-heavy) solid var(--voice); }
+.card.analyst h2 { color: var(--voice-deep); }

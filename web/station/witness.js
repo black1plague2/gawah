@@ -3,6 +3,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
   const button = document.getElementById("dial-photo");
   const input = document.getElementById("dial-file");
   const message = document.getElementById("witness-message");
+  const tone = value => { if (message?.dataset) message.dataset.tone = value; }; // the CSS colours the result box
   let result = null;
   let generation = 0;
   let pending = false, slow = false, slowTimer;
@@ -19,6 +20,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     if (pending) {
       message.hidden = false;
       message.style.color = "inherit";
+      tone("wait");
       message.textContent = slow ? "Dial check is slow; you can save without it" : "Checking dial…";
       return;
     }
@@ -27,6 +29,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     const unreadable = result.reading == null || !result.legible || !["C", "°C"].includes(result.unit) || (spoken_c == null && !early);
     const mismatch = !unreadable && Math.abs(result.reading - spoken_c) > 5;
     message.style.color = mismatch || unreadable ? "var(--danger)" : "inherit";
+    tone(mismatch || unreadable ? "bad" : "ok");
     message.style.fontWeight = mismatch || unreadable ? "700" : "400";
     message.textContent = unreadable
       ? "Dial saaf nahi dikh raha. Supervisor dekhega."
@@ -52,6 +55,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     slowTimer?.unref?.();
     message.hidden = false;
     message.style.color = "inherit";
+    tone("wait");
     message.textContent = "Checking dial…";
     onChange();
     const context = getContext();

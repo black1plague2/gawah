@@ -124,3 +124,24 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 /* Dial view: rear-camera preview, about 4:3, under the value boxes. */
 .dial-view { width: 100%; max-width: 480px; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; }
 .dial-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Site header: the way back to home and the other pages. The demo's embedded phone has its own frame. */
+.embed .site-nav { display: none; }
+.site-nav { margin-bottom: 0; }
+
+/* Emphasis by meaning, from the token tints only: blue = your voice and the read-back to confirm,
+   green = saved, amber = waiting or needs review, brick = out of limit or error. Plain paper stays for the rest. */
+.mic:not([disabled]) { background: var(--voice-tint); border-color: var(--voice); }
+.mic:not([disabled]) .title { color: var(--voice-deep); }
+.mic[data-state="thinking"] { background: var(--well); border-color: var(--ink-2); }
+.prompt-wrap:has(#prompt:not([hidden])) { background: var(--voice-tint); border-top-color: var(--voice); }
+.prompt-wrap #prompt { color: var(--voice-deep); }
+.value-box[data-state="drafted"] { background: var(--voice-tint); }
+.value-box[data-state="limit"] { background: var(--danger-tint); border-bottom: 3px solid var(--danger); }
+#saved:not([hidden]) { background: var(--seal-tint); border-inline-start: 6px solid var(--seal); padding: 10px 14px; border-radius: var(--r-2); }
+#saved .title { color: var(--seal-ink); }
+#error:not([hidden]) { background: var(--danger-tint); color: var(--danger-ink); border-inline-start: 6px solid var(--danger); padding: 10px 14px; border-radius: var(--r-2); font-weight: 700; }
+#witness-message[data-tone] { padding: 10px 14px; border-radius: var(--r-2); border-inline-start: 6px solid; }
+#witness-message[data-tone="wait"] { background: var(--warn-tint); color: var(--warn-ink); border-color: var(--warn-mark); }
+#witness-message[data-tone="ok"] { background: var(--seal-tint); color: var(--seal-ink) !important; border-color: var(--seal); }
+#witness-message[data-tone="bad"] { background: var(--danger-tint); color: var(--danger-ink) !important; border-color: var(--danger); }

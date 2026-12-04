@@ -18,6 +18,8 @@
     .pane { display: grid; gap: var(--s-2); min-width: 0; }
     .pane h2 { font-size: var(--t-body); }
     .pane h2 small { font-size: var(--t-sm); color: var(--ink-2); }
+    .demo-nav { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-1); }
+    .demo-nav a { color: var(--ink-2); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }
     .frame-box { width: 100%; height: min(780px, calc(100vh - 100px)); }
     .frame-box iframe { display: block; width: 100%; height: 100%; border: 0; outline: var(--line) solid var(--ink); background: var(--paper); }
     @media (min-width: 900px) {
@@ -30,6 +32,7 @@
   <main class="demo">
     <header class="demo-head">
       <h1 class="banner"><a href="/">Gawah</a></h1>
+      <nav class="demo-nav" aria-label="Pages"><a href="/">Home</a><a href="/tour">Guided tour</a><a href="/dashboard">Full dashboard · Ask Gawah</a><a href="/audit">Sealed register</a><a href="/shared/measurements.txt">What is measured</a></nav>
       <p class="note">Speak or try a sample on the phone; the record appears on the dashboard.</p>
     </header>
 
