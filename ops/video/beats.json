@@ -551,16 +551,16 @@
      "id": "tamper_edit",
      "layout": "sbs",
      "a": "tamper_edit-0.3",
-     "b": "tamper_edit+1.0",
+     "b": "tamper_end",
      "right": "dash",
      "act": "dash",
      "trans": 0.3,
      "captions": [
       {
        "at": 0.1,
-       "dur": 4.6,
-       "en": "One number is changed behind the app, in the database.",
-       "hi": "ऐप के पीछे, डेटाबेस में, एक संख्या बदली गई।"
+       "dur": 4.0,
+       "en": "One number is changed behind the app. The seal breaks by itself and names the row.",
+       "hi": "ऐप के पीछे एक संख्या बदली। मुहर अपने आप टूटी और पंक्ति का नाम बताया।"
       }
      ],
      "camera": [
@@ -573,62 +573,13 @@
         "pad": 3.0
        }
       }
-     ]
-    },
-    {
-     "id": "tamper_wait",
-     "layout": "sbs",
-     "a": "tamper_edit+1.0",
-     "b": "tamper_broken-0.5",
-     "right": "dash",
-     "act": "dash",
-     "fit": 1.2,
-     "trans": 0.3,
-     "camera": [
-      {
-       "at": 0.0,
-       "dur": 0.5,
-       "to": {
-        "focus": "dash_seal_chip3",
-        "maxz": 2.0,
-        "pad": 3.0
-       }
-      }
-     ]
-    },
-    {
-     "id": "tamper_broken",
-     "layout": "sbs",
-     "a": "tamper_broken-0.5",
-     "b": "tamper_end",
-     "right": "dash",
-     "act": "dash",
-     "trans": 0.3,
-     "captions": [
-      {
-       "at": 0.2,
-       "dur": 3.4,
-       "en": "The seal breaks by itself and names the row.",
-       "hi": "मुहर अपने आप टूटती है और पंक्ति का नाम बताती है।"
-      }
-     ],
-     "camera": [
-      {
-       "at": 0.0,
-       "dur": 0.5,
-       "to": {
-        "focus": "dash_seal_chip3",
-        "maxz": 2.0,
-        "pad": 3.0
-       }
-      }
      ],
      "callouts": [
       {
-       "at": 0.5,
+       "at": "tamper_broken+0.2",
        "dur": 3.0,
        "rect": "dash_seal_chip3",
-       "label": "Chain broken at row 18",
+       "label": "Chain broken",
        "text_from": "chip_after",
        "pad": 6
       }
@@ -855,10 +806,7 @@
      "b": "b5_register+3.0"
     },
     "tamper_edit": {
-     "b": "tamper_edit+0.8"
-    },
-    "tamper_wait": {
-     "fit": 0.9
+     "b": "tamper_end-0.6"
     },
     "ask_type": {
      "fit": 2.8
