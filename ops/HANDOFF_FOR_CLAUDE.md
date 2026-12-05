@@ -84,6 +84,10 @@ Garv asked for full testing and hardening with parallel Sonnet agents. Each runs
 - [x] Also merged into 2.2: UI Bundle A (`claude/ui-polish`, `claude/ui-polish-2`), Show dial polish (`claude/video-polish`), forged-IP limit fix, downtime/events caps, gzip, font MIME, slower chain poll (`claude/hardening-2`), parser safety (`claude/parser-safety`), and Gemini Enterprise prep with no deploy (`claude/gemini-enterprise`, `ops/gemini_enterprise/`). Suite: 1347 passed, 18 skipped.
 - [ ] **Next: read `ops/IMPROVEMENTS.md`**, the ranked list from 5 audits. Garv's own items come first (posts, owner quote, min-instances, seed official, record, submit). Code items 6–10 need his go-ahead.
 - [ ] Screenshots for the brackets (review queue, chain-broken chip, savings card) on a local server.
+- [x] Overnight 5 Dec (02:55–09:30 IST): release 2.3 built on claude/* branches, merged with suite green. Tag gawah-release-2.3 (ab8c0d7) passes staging smoke. deploy\src holds 2.3.
+- [ ] **Garv: run deploy\deploy.ps1 to put 2.3 on official** (Claude's deploy was blocked by the permission classifier). Then: smoke.py https://gawah-508139759160.asia-south1.run.app --live <r01.wav> --dial <d10.jpg> --analyst --expect-video.
+- [ ] Video: recorder in ops/video (branch claude/demo-recorder). Renders go to the scratchpad video folder; see MORNING_FOR_GARV.md.
+- [ ] Known gaps (not fixed): mic tap-to-toggle; samples played through Live save as source "live" (needs a live.js hint); an unreadable dial creating a review item is untested with a real photo; Gemini Enterprise not registered.
 - Seal-break screenshot: possible only on a local server, since the Cloud Run DB is inside the container. Local server for screenshots: port 8790, data in the scratchpad.
 
 ## 4. Hard rules (Garv's, non-negotiable)
