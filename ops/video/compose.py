@@ -52,7 +52,7 @@ def make_layouts():
     L["tri"] = dict(W=1920, H=1080, panes=dict(op=pane(60, 110, 300, "op"), dash=pane(410, 170, 740, "dash"), reg=pane(1180, 170, 700, "reg")),
                     rings=dict(op=(26, 8), dash=(8, 3), reg=(8, 3)),
                     labels=dict(op="Operator · phone", dash="Dashboard", reg="Register"))
-    L["phone"] = dict(W=1920, H=1080, panes=dict(op=pane(770, 20, 380, "op")), rings=dict(op=(34, 12)))
+    L["phone"] = dict(W=1920, H=1080, panes=dict(op=pane(785, 20, 350, "op")), rings=dict(op=(34, 12)))
     L["wide"] = dict(W=1920, H=1080, panes=dict(right=pane(96, 0, 1728, "dash")), rings=dict(right=(0, 0)))
     L["vphone"] = dict(W=1080, H=1920, panes=dict(op=pane(280, 70, 520, "op")), rings=dict(op=(40, 14)))
     L["vwide"] = dict(W=1080, H=1920, panes=dict(right=pane(14, 330, 1052, "dash")), rings=dict(right=(10, 3)))

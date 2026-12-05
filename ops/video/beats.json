@@ -707,7 +707,309 @@
     "register": {
      "cover": null
     }
+   },
+   "title_card": {
+    "dur": 5.6,
+    "sub": "A Hindi voice logbook for the factory floor",
+    "stag": 0.5
    }
+  },
+  "fast": {
+   "from": "classic",
+   "title_card": {
+    "dur": 3.8,
+    "sub": "A Hindi voice logbook for the factory floor",
+    "stag": 0.4
+   },
+   "end_card": {
+    "dur": 4.5,
+    "sub": "Speak it. Show it. Gawah is the witness.",
+    "stag": 0.4
+   },
+   "drop": [
+    "charts",
+    "reviews",
+    "tamper_a"
+   ],
+   "override": {
+    "intro": {
+     "freeze": 3.8
+    },
+    "b2_speak": {
+     "fit": 4.6
+    },
+    "b2_readback": {
+     "a": "b2_readback-0.5",
+     "b": "b2_saved+0.2"
+    },
+    "b2_dash": {
+     "b": "b2_dash_row+1.8"
+    },
+    "b3_speak": {
+     "fit": 2.8
+    },
+    "b3_photo": {
+     "a": "b3_readback",
+     "b": "b3_photo+0.9"
+    },
+    "b3_wait": {
+     "fit": 1.6
+    },
+    "b3_review_chip": {
+     "b": "b3_dash_review+2.2"
+    },
+    "b4_type": {
+     "fit": 2.2
+    },
+    "b4_done": {
+     "b": "b4_cleared+1.6"
+    },
+    "register": {
+     "b": "b5_register+3.0"
+    },
+    "tamper_edit": {
+     "b": "tamper_edit+0.8"
+    },
+    "tamper_wait": {
+     "fit": 0.9
+    },
+    "ask_type": {
+     "fit": 2.8
+    },
+    "ask_wait": {
+     "fit": 1.2
+    },
+    "ask_answer": {
+     "b": "ask_wait_end+3.6"
+    },
+    "outro": {
+     "freeze": 4.5
+    }
+   }
+  },
+  "story": {
+   "from": "classic",
+   "layout_map": {
+    "op": "phone",
+    "dash": "wide",
+    "reg": "wide"
+   },
+   "drop": [
+    "reviews",
+    "tamper_a",
+    "charts"
+   ],
+   "override": {
+    "b2_dash": {
+     "layout": "sbs"
+    },
+    "outro": {
+     "layout": "sbs"
+    }
+   }
+  },
+  "teaser": {
+   "from": "classic",
+   "title_card": {
+    "dur": 2.9,
+    "sub": "",
+    "stag": 0.28
+   },
+   "end_card": {
+    "dur": 3.4,
+    "sub": "",
+    "stag": 0.28
+   },
+   "shots": [
+    {
+     "id": "t_intro",
+     "layout": "vphone",
+     "a": "start",
+     "freeze": 2.9,
+     "trans": 0.2,
+     "act": "op"
+    },
+    {
+     "id": "t_say",
+     "layout": "vphone",
+     "a": "b2_readback-0.2",
+     "b": "b2_saved+0.3",
+     "trans": 0.25,
+     "act": "op",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 3.6,
+       "en": "Say it in Hindi. Gawah reads it back.",
+       "hi": "हिंदी में बोलो। गवाह दोहराता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "op_values",
+        "maxz": 1.6,
+        "pad": 1.3
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.9,
+       "dur": 2.4,
+       "rect": "op_values",
+       "label": "Read back"
+      }
+     ]
+    },
+    {
+     "id": "t_row",
+     "layout": "vwide",
+     "a": "b2_dash_row-0.4",
+     "b": "b2_dash_row+2.6",
+     "right": "dash",
+     "trans": 0.25,
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 2.9,
+       "en": "Sealed on the owner's dashboard.",
+       "hi": "मालिक के डैशबोर्ड पर, मुहर के साथ।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "dash_log_first",
+        "maxz": 1.5,
+        "pad": 1.1
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b2_dash_row",
+       "dur": 2.2,
+       "rect": "dash_log_first",
+       "label": "Sealed"
+      }
+     ]
+    },
+    {
+     "id": "t_mismatch",
+     "layout": "vphone",
+     "a": "b3_wait_end-0.2",
+     "b": "b3_wait_end+3.6",
+     "trans": 0.25,
+     "act": "op",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 3.8,
+       "en": "Camera says 180. She said 210. Flagged.",
+       "hi": "कैमरा: 180। उन्होंने कहा: 210। पकड़ा गया।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "op_witness2",
+        "maxz": 1.9,
+        "pad": 1.4
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.9,
+       "dur": 2.6,
+       "rect": "op_witness2",
+       "label": "Dial ≠ voice"
+      }
+     ]
+    },
+    {
+     "id": "t_tamper_a",
+     "layout": "vwide",
+     "a": "tamper_edit-0.4",
+     "b": "tamper_edit+0.8",
+     "right": "dash",
+     "trans": 0.25,
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 1.4,
+       "en": "Change one number.",
+       "hi": "एक संख्या बदलो।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.1,
+       "dur": 0.7,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.3,
+        "pad": 2.6
+       }
+      }
+     ]
+    },
+    {
+     "id": "t_tamper_b",
+     "layout": "vwide",
+     "a": "tamper_broken-0.4",
+     "b": "tamper_broken+2.4",
+     "right": "dash",
+     "trans": 0.25,
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 3.0,
+       "en": "The chain breaks, and names the row.",
+       "hi": "ज़ंजीर टूटी, और पंक्ति बताई।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.0,
+       "dur": 0.5,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.3,
+        "pad": 2.6
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.4,
+       "dur": 2.6,
+       "rect": "dash_seal_chip3",
+       "label": "Chain broken",
+       "text_from": "chip_after",
+       "pad": 6
+      }
+     ]
+    },
+    {
+     "id": "t_end",
+     "layout": "vphone",
+     "a": "end",
+     "freeze": 3.4,
+     "trans": 0.3,
+     "act": "op"
+    }
+   ]
   }
  }
 }
