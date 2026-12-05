@@ -177,7 +177,8 @@ function setEngine(value) {
       } else if (message.type === "tool" && message.name === "log_downtime") {
         showDowntime(message.result);
       } else if (message.type === "tool" && message.name === "save_record" && message.result?.minutes != null && message.result?.id != null) {
-        showSaved(null); // a saved stoppage has no batch number; the server sends no separate "saved" message for it
+        const d = { ...st.res?.fields, ...message.result };
+        showSaved(null, { machine: d.machine, minutes: d.minutes, reason: d.reason_code }); // a saved stoppage has no batch number; the server sends no separate "saved" message for it
       } else if (message.type === "tool" && message.result.status === "discarded") {
         toIdle({ dropped: "discarded" });
       }
@@ -652,7 +653,7 @@ function wrongLanguage(res) {
   say(res.say);
 }
 
-function showSaved(batchNo) {
+function showSaved(batchNo, downtime = null) {
   reconnectPhoto = false;
   witness?.endRecord("saved");
   camera?.close();
@@ -667,7 +668,11 @@ function showSaved(batchNo) {
   $("saved").hidden = false;
   flashSaved();
   const stamp = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  $("last-saved").textContent = batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
+  if (downtime) {
+    const parts = [downtime.machine, downtime.minutes != null ? `${downtime.minutes} min` : null, downtime.reason].filter(Boolean);
+    $("saved-text").textContent = `Downtime saved${parts.length ? ` · ${parts.join(", ")}` : ""}`;
+  } else $("saved-text").textContent = prompts.saved.roman;
+  $("last-saved").textContent = downtime ? `Last saved: downtime · ${stamp}` : batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
   $("last-saved").hidden = false;
   announceState(batchNo == null ? "Saved" : `Saved. Batch ${batchNo}`);
   $("dash-link").hidden = false; // stays after the return to idle, so a tester can still follow it

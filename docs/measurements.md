@@ -87,12 +87,12 @@ Real Gemini (`gemini-3.8-flash`, Vertex, global), local server, `ops/tools/dial_
 | | d07 x2 | unreadable x2 (correct) | 13.2, 13.0 s |
 | | d03 x2 | 200, 200 | 15.5, 14.2 s |
 | Tried: thinking LOW | d10 x2 / d03 x3 | d10 unreadable once, d03 unreadable once | 8-17 s, one timeout |
-| Final (shared client, default thinking, 8192 token cap, 50 s timeout) | d10 x3 | 180, 180, unreadable | 18.7, 26.3, 29.5 s |
+| Final (shared client, default thinking, 8192 token cap, 85 s timeout) | d10 x3 | 180, 180, unreadable | 18.7, 26.3, 29.5 s |
 | | d07 x1 | unreadable (correct) | 5.8 s |
 
 Findings:
 - Setting `thinking_level` LOW (MINIMAL is rejected by this model) did not give a clear speed-up and made the d10 demo photo unreadable, so it was removed. The model default is kept.
 - Default thinking uses about 1200 thought tokens on d10, and thought tokens count against `max_output_tokens`. With caps of 512 and 2048 the JSON was cut off or the call failed (502); 8192 is a harmless ceiling.
-- Reads of 24-34 s are normal, so the server timeout is 50 s and the browser gives up at 60 s. The shared client saves little; the time is Gemini thinking.
+- Reads of 24-34 s were normal on 4 Dec, but staging on 5 Dec 07:50 IST was slower: d10 took 35.3 s and another read ran past 50 s, so the 50 s server timeout failed reads that would have succeeded. The server timeout is now 85 s and the browser gives up at 95 s; after 45 s the screen says "Still reading… Gemini is slow right now." The shared client saves little; the time is Gemini thinking.
 - d10 is not fully stable even before the change (175 once) and returned unreadable 1 in 3 after; this is model variance, not a clear regression. The 1280 px photo variant was not tried. STILL_SIDE stays 1600; JPEG quality is 0.85.
-- The fix for the wait is the screen: a progress line with a seconds counter ("usually 15-30 s") and a clear "Dial check timed out. Take the photo again." message.
+- The fix for the wait is the screen: a progress line with a seconds counter ("usually 15-45 s") and a clear "Dial check timed out. Take the photo again." message.
