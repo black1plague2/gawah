@@ -148,13 +148,37 @@ class Camera:
         return e
 
 
-def focus(lay, region, maxz=2.0, pad=1.18, minz=1.0):
-    """Camera target (z, cx, cy) that frames a scene-space rectangle (x, y, w, h)."""
+def content_bounds(lay, m=14):
+    """Union of the panes: the camera window must stay inside it so no bare paper shows."""
+    ps = list(lay["panes"].values())
+    if not ps:
+        return 0, 0, lay["W"], lay["H"]
+    x0 = max(0, min(p["x"] for p in ps) - m)
+    y0 = max(0, min(p["y"] for p in ps) - m)
+    x1 = min(lay["W"], max(p["x"] + p["w"] for p in ps) + m)
+    y1 = min(lay["H"], max(p["y"] + p["h"] * SRC_RATIO(p) for p in ps) + m)
+    return x0, y0, x1, y1
+
+
+def SRC_RATIO(p):
+    return 1.0
+
+
+def focus(lay, region, maxz=2.0, pad=1.18, minz=1.0, dx=0, dy=0):
+    """Camera target (z, cx, cy) that frames a scene-space rectangle (x, y, w, h),
+    centred on it, with the window clamped inside the panes' bounds (never bare paper)."""
     x, y, w, h = region
     W, H = lay["W"], lay["H"]
-    z = max(minz, min(maxz, W / (w * pad), H / (h * pad)))
-    cx = min(max(x + w / 2, W / (2 * z)), W - W / (2 * z))
-    cy = min(max(y + h / 2, H / (2 * z)), H - H / (2 * z))
+    bx0, by0, bx1, by1 = content_bounds(lay)
+    zfit = min(1.25, max(W / (bx1 - bx0), H / (by1 - by0))) if W > H else 1.0
+    z = max(minz, zfit, min(maxz, W / (w * pad), H / (h * pad)))
+    hw, hh = W / (2 * z), H / (2 * z)
+    def clamp(c, lo, hi, half):
+        if hi - lo <= 2 * half:
+            return (lo + hi) / 2
+        return min(max(c, lo + half), hi - half)
+    cx = clamp(x + w / 2 + dx, bx0, bx1, hw)
+    cy = clamp(y + h / 2 + dy, by0, by1, hh)
     return z, cx, cy
 
 
@@ -215,8 +239,7 @@ def build_shot(rec, spec, shot, idx, sync, chrome, work):
             else:
                 r = rec.rects[f]
                 region = to_scene(lay, pane_key_for(lay, r["pane"], shot), r)
-            z, cx, cy = focus(lay, region, to.get("maxz", 2.0), to.get("pad", 1.18), to.get("minz", 1.0))
-            cx += to.get("dx", 0); cy += to.get("dy", 0)
+            z, cx, cy = focus(lay, region, to.get("maxz", 2.0), to.get("pad", 1.18), to.get("minz", 1.0), to.get("dx", 0), to.get("dy", 0))
         elif "reset" in to:
             z, cx, cy = 1.0, W / 2, H / 2
         else:
@@ -421,7 +444,7 @@ def compose(run, variant, out, beats_path, keep=False, only=None):
     chain, last = [], "0:v"
     inputs = ["-i", shots[0]["file"]]
     for i in range(1, len(shots)):
-        d = max(0.04, shots[i]["shot"].get("trans", 0.4))
+        d = max(0.04, min(0.15, shots[i]["shot"].get("trans", 0.4)))  # hard-ish cuts: no two layouts overlapping
         off = cum - d
         starts.append(off)
         inputs += ["-i", shots[i]["file"]]
