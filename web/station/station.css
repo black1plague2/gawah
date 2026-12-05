@@ -200,3 +200,12 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .embed .flow { gap: 12px; }
 .embed .side { margin-top: 16px; gap: 10px; }
 .embed .field { padding: 6px 0; }
+
+/* Value cards: rounded, one size. Every label gets two lines of room, so "Oven" lines up with "बैच / Batch",
+   and cards in a row stretch to the tallest. The old rule above each card goes; the card border carries it. */
+.values { border-top: 0; background: transparent; padding-inline: 0; align-items: stretch; gap: var(--s-3); }
+.field, .embed .field, .field:has(.value-box[data-state="empty"]) { border-top: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.value-box { flex: 1; border: 1.5px solid var(--rule-strong); border-radius: 12px; padding: var(--s-2) var(--s-3) var(--s-3); background: var(--surface); }
+.value-box .label { min-height: 44px; align-items: flex-start; }
+.value-box[data-state="drafted"] { border-color: var(--voice); border-bottom-width: 3px; }
+.value-box[data-state="limit"] { border-color: var(--danger); border-bottom-width: 3px; }
