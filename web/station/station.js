@@ -298,10 +298,10 @@ function renderStatus() {
   const configured = liveConfigured;
   badge.hidden = !configured;
   if (!configured) return;
-  const state = liveFailed ? "offline" : engine !== "live" ? "offline" : connecting ? "connecting" : "connected";
+  const state = liveFailed ? "offline" : engine !== "live" ? "offline" : connecting ? "connecting" : liveSeen ? "connected" : "ready";
   badge.dataset.state = state;
-  badge.className = `chip ${state === "connected" ? "chip--seal" : state === "connecting" ? "chip--warn" : "chip--danger"}`;
-  badge.textContent = `Gemini Live · ${state === "connected" ? "on" : state === "connecting" ? "connecting…" : "offline"}`;
+  badge.className = `chip ${state === "connected" || state === "ready" ? "chip--seal" : state === "connecting" ? "chip--warn" : "chip--danger"}`;
+  badge.textContent = `Gemini Live · ${state === "connected" ? "on" : state === "ready" ? "ready" : state === "connecting" ? "connecting…" : "offline"}`;
 }
 
 // Haan / Nahi buttons: Devanagari word with a mark first, the pack's Roman word as a small gloss under it.
@@ -962,12 +962,14 @@ async function init() {
   window.addEventListener("message", (event) => {
     if (event.origin === location.origin && event.data?.gawah === "play-sample") playById(String(event.data.id));
   });
-  if (params.get("sample")) setTimeout(() => playById(/^\d+$/.test(params.get("sample")) ? `s${params.get("sample")}` : params.get("sample")), 400);
   renderLang();
   renderMic();
   wireMic();
   ready = true;
   renderStatus();
+  // Samples are built above, so a ?sample= link plays as soon as the page is ready, and a parent page (/demo) is told it can post.
+  if (params.get("sample")) playById(/^\d+$/.test(params.get("sample")) ? `s${params.get("sample")}` : params.get("sample"));
+  if (window.parent && window.parent !== window) window.parent.postMessage({ gawah: "operator-ready" }, location.origin);
   $("yes").addEventListener("click", () => busy(() => answerWith("yes")));
   $("no").addEventListener("click", () => busy(() => answerWith("no")));
   $("typed-form").addEventListener("submit", sendTyped);

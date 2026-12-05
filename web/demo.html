@@ -133,13 +133,27 @@
       $("fast-b2").disabled = false;
     });
 
+    window.addEventListener("message", (event) => {
+      const f = frame("Operator's phone");
+      if (event.origin === location.origin && f && event.source === f.contentWindow && event.data?.gawah === "operator-ready") f.dataset.ready = "1";
+    });
+
     $("fast-b2").addEventListener("click", async () => {
       $("fast-b2").disabled = true; reach(2);
       const before = await latestId();
       const op = frame("Operator's phone");
       if (wide.matches && op) {
-        if (op.src) op.contentWindow.postMessage({ gawah: "play-sample", id: "s1" }, location.origin);
-        else op.src = "/operator?embed=1&sample=1";
+        if (op.dataset.ready === "1") op.contentWindow.postMessage({ gawah: "play-sample", id: "s1" }, location.origin);
+        else if (op.src) {
+          // Still loading: the operator page announces itself when its samples are built; fall back to a plain reload with ?sample=1.
+          const stop = setTimeout(() => { window.removeEventListener("message", onReady); op.src = "/operator?embed=1&sample=1"; }, 8000);
+          const onReady = (event) => {
+            if (event.origin !== location.origin || event.source !== op.contentWindow || event.data?.gawah !== "operator-ready") return;
+            clearTimeout(stop); window.removeEventListener("message", onReady);
+            op.contentWindow.postMessage({ gawah: "play-sample", id: "s1" }, location.origin);
+          };
+          window.addEventListener("message", onReady);
+        } else op.src = "/operator?embed=1&sample=1";
         show(op.closest(".pane"));
       } else {
         location.href = "/operator?sample=1";

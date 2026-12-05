@@ -222,3 +222,29 @@ def test_dashboard_has_the_handover_button_and_only_token_colours():
     css = Path("web/dashboard/dashboard.css").read_text(encoding="utf-8")
     assert "#" not in "".join(line for line in css.splitlines() if ".handover" in line)
     assert analyst.MAX_OUTPUT_TOKENS < 4096
+
+
+def test_handover_facts_run_off_the_event_loop_and_a_model_crash_gives_the_template(model, monkeypatch):
+    import asyncio, threading
+    seen = {}
+    real = analyst_tools.handover_facts
+    def spy(station_id):
+        seen["thread"] = threading.current_thread()
+        return real(station_id)
+    monkeypatch.setattr(analyst_tools, "handover_facts", spy)
+    async def boom(*args, **kw):
+        raise RuntimeError("unexpected")
+    monkeypatch.setattr(analyst, "_converse", boom)
+    result = asyncio.run(run_handover())
+    assert result["source"] == "template"
+    assert seen["thread"] is not threading.main_thread()
+
+
+def test_handover_endpoint_503_not_500_when_facts_cannot_be_read(monkeypatch):
+    from server.main import app
+    def broken(station_id):
+        raise RuntimeError("db down")
+    monkeypatch.setattr(analyst_tools, "handover_facts", broken)
+    with TestClient(app) as client:
+        response = client.post("/api/analyst/handover", json={"station_id": "oven-line"})
+    assert response.status_code == 503 and "db down" not in response.text

@@ -50,4 +50,7 @@ async def handover(body: HandoverRequest, request: Request):
     station_id = body.station_id if body.station_id is not None else config.STATION["id"]
     if config.get_station(station_id) is None:
         return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
-    return await analyst.handover(station_id, body.lang)
+    try:
+        return await analyst.handover(station_id, body.lang)
+    except Exception:
+        return JSONResponse(status_code=503, content={"error": "unavailable", "message": "The records could not be read just now. Try again in a moment."})

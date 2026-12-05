@@ -39,6 +39,9 @@ def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
     return {"witness_id": witness_id, **record}
 
 
+PENDING_GRACE_SECONDS = 30 * 60
+
+
 def _cleanup(records, photos) -> None:
     """Drop unclaimed photos past the TTL or beyond the newest MAX_UNCLAIMED.
 
@@ -76,9 +79,15 @@ def _enforce_total_bytes(records, photos) -> None:
     if total <= MAX_TOTAL_BYTES:
         return
     files.sort(key=lambda item: (item[0], item[1]))  # unclaimed before claimed, oldest first
-    for claimed, _, size, photo in files[:-1]:  # never evict the newest file
+    newest = max(files, key=lambda item: item[1])[3]  # the photo just saved, whatever its claim state
+    now = time.time()
+    for claimed, mtime, size, photo in files:
         if total <= MAX_TOTAL_BYTES:
             break
+        if photo == newest:
+            continue
+        if not claimed and now - mtime < PENDING_GRACE_SECONDS:
+            continue  # a save may still be about to claim it
         photo.unlink(missing_ok=True)
         if not claimed:
             (records / f"{photo.stem}.json").unlink(missing_ok=True)

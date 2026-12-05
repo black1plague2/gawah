@@ -190,3 +190,10 @@ def test_postgres_reviews_share_chain_and_detect_tampering(monkeypatch):
     db.query("UPDATE reviews SET reviewer = ? WHERE id = ?", ("Changed", saved["id"]))
     result = seal.verify()
     assert not result.ok and result.broken_kind == "review"
+
+
+def test_reviews_extreme_dates_are_422_not_500():
+    from server.main import app
+    client = TestClient(app)
+    assert client.get("/api/reviews?from=0001-01-01").status_code == 422
+    assert client.get("/api/reviews?to=9999-12-31").status_code == 422

@@ -29,6 +29,7 @@ for (const button of langButtons) {
   button.addEventListener("click", () => {
     lang = button.dataset.handoverLang;
     for (const other of langButtons) other.setAttribute("aria-pressed", String(other === button));
+    clearResult(); // the old lines are in the other language; press Write again
   });
 }
 
