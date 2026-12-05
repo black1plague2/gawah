@@ -46,7 +46,27 @@ Deliver them to `gawah-lanes\video\v4-narrated\`, never into git.
    - the noise result in one line;
    - architecture with Gemini Live, ADK and vision on Vertex AI;
    - the tagline "Bolo. Dikhao. Gawah hai."
-2. **Short, 16:9, about 60 s:** the same story with fewer beats.
+1b. **Style versions of the main cut (Garv's request).** Make at least **4** versions of the main video. They share the same recording, story and narration track, but each has its own clearly different visual style, animation language and transitions. **Each version must be rich in motion.** Use plenty of these, matched to the style, not one effect repeated:
+   - camera moves: push-ins on the element being discussed, pans across the dashboard, parallax;
+   - transitions: whip pans, wipes, masks and shape reveals, match cuts (the phone value becomes the dashboard row), zoom-throughs and light leaks (only where they suit the style);
+   - animated graphics: highlight boxes that draw themselves, arrows, callouts, lower thirds, number count-ups (savings, rejects), check marks for the seal, a red break on the tamper beat, and the architecture diagram building node by node;
+   - kinetic typography for the key lines ("Haan saves. Nothing else does.", "Bolo. Dikhao. Gawah hai.");
+   - captions animated in step with the narration.
+
+   **Suggested styles.** Pick four that differ in layout, type and motion, not just colour:
+   - **A. Paper and ink:** the app's own v3 look, with stamps, ruled lines and ink-draw reveals.
+   - **B. Kinetic type:** bold typographic storytelling, with fast cuts on the beat.
+   - **C. Cinematic product:** a dark stage, device mockups, slow depth-of-field moves and glows.
+   - **D. Split and grid:** phone, dashboard and register side by side, with synced highlights and grid-snap transitions.
+
+   **Rules for every version:**
+   - Every effect must serve the story, and motion must never hide the thing being explained.
+   - Keep text readable: at least 2 s on screen for each caption line.
+   - Every version stays within 1:45–2:00.
+   - Implement the styles as named presets in `compose.py` (or a new `styles/` module), so any version can be re-rendered with one command.
+
+   **Name the files** `main-A-paper.mp4`, `main-B-kinetic.mp4` and so on. In the folder `README.md`, put a contact sheet (one frame per beat per version) and one line saying what makes each version different. Recommend one, with a reason.
+2. **Short, 16:9, about 60 s:** the same story with fewer beats, in the style you recommend.
 3. **Vertical teaser, 9:16, 20–30 s,** for social posts.
 4. **Main without narration:** a backup with captions only.
 
@@ -70,6 +90,7 @@ Also deliver, next to the videos:
 - **Listen by machine.** Transcribe the final audio of each cut with Gemini on Vertex (ADC), and diff it against `narration_script.md`. The narration must be complete, with no clipped words, and the Hindi lines present.
 - **Check levels.** Measure loudness with ffmpeg `loudnorm`, aiming for about −16 LUFS integrated, with no clipping.
 - **Check durations** with ffprobe, against the limits above.
+- **Run every inspection on every style version.** Order the work so time can't run out: build the full pipeline and **style A** end to end first, then add B, C and D, then the short, the teaser and the backup.
 
 ## Finish
 
