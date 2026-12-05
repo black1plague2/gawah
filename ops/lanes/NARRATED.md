@@ -58,7 +58,7 @@ Also deliver, next to the videos:
 ## How to record
 
 - **Record against the official service:** https://gawah-508139759160.asia-south1.run.app.
-  - First run `python ops/tools/demo_seed.py <url>`, so the dashboard holds a believable day.
+  - First run `python ops/tools/demo_seed.py <url>`, so the dashboard holds a believable day. **Skip this** if `/api/rows` already shows more than 10 records from today: the WRAPUP lane may have loaded them already.
   - If the official service fails a smoke check (`ops/tools/smoke.py`), record against a local server running `gawah-release-2.3` instead, as `ops/video/README.md` explains. Say so in your report.
 - **Media** stays in `gawah-lanes\voice`: `wav\quiet\r01.wav`, `r14.wav` and `dials\d10.jpg`. The dial bench showed d10 is reliable and d03 is not.
 - **The dial check takes 9–55 s.** Cut the wait in the edit, and say "a few seconds later" only if it's true in the edit.
