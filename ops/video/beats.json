@@ -1,0 +1,1051 @@
+{
+ "url": "https://gawah-508139759160.asia-south1.run.app/demo",
+ "tagline": {
+  "latin": [
+   "Bolo.",
+   "Dikhao.",
+   "Gawah hai."
+  ],
+  "deva": [
+   "बोलो।",
+   "दिखाओ।",
+   "गवाह है।"
+  ]
+ },
+ "title_card": {
+  "dur": 6.6,
+  "sub": "A Hindi voice logbook for the factory floor",
+  "stag": 0.5
+ },
+ "end_card": {
+  "dur": 7.0,
+  "sub": "Speak it. Show it. Gawah is the witness."
+ },
+ "outputs": {
+  "classic": "demo_sbs_classic.mp4",
+  "classic_nocap": "demo_sbs_classic_nocaptions.mp4",
+  "triptych": "demo_sbs_triptych.mp4",
+  "fast": "demo_sbs_fast.mp4",
+  "story": "demo_story.mp4",
+  "teaser": "teaser_20s.mp4"
+ },
+ "variants": {
+  "classic": {
+   "shots": [
+    {
+     "id": "intro",
+     "layout": "sbs",
+     "a": "start",
+     "freeze": 6.6,
+     "right": "dash",
+     "trans": 0.3,
+     "act": "op"
+    },
+    {
+     "id": "b2_speak",
+     "layout": "sbs",
+     "a": "b2_start-0.3",
+     "b": "b2_released+0.2",
+     "right": "dash",
+     "trans": 0.5,
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 5.0,
+       "en": "Sunita holds the mic and says the batch in Hindi.",
+       "hi": "सुनीता माइक दबाकर हिंदी में बैच बोलती हैं।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.4,
+       "dur": 1.0,
+       "to": {
+        "focus": "op_mic",
+        "maxz": 1.35,
+        "pad": 2.4
+       }
+      }
+     ],
+     "act": "op"
+    },
+    {
+     "id": "b2_readback",
+     "layout": "sbs",
+     "a": "b2_readback-0.9",
+     "b": "b2_saved+0.4",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 4.4,
+       "en": "Gawah reads back what it heard. She says Haan.",
+       "hi": "गवाह वही दोहराता है जो उसने सुना। वे कहती हैं: हाँ।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.9,
+       "to": {
+        "focus": "op_values",
+        "maxz": 1.9
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b2_readback+0.3",
+       "dur": 3.2,
+       "rect": "op_values",
+       "label": "Read back"
+      }
+     ],
+     "act": "op"
+    },
+    {
+     "id": "b2_dash",
+     "layout": "sbs",
+     "a": "b2_saved",
+     "b": "b2_dash_row+4.4",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 6.4,
+       "en": "The record lands on the owner's dashboard, already sealed.",
+       "hi": "मालिक के डैशबोर्ड पर रिकॉर्ड तुरंत आ जाता है, मुहर लगा हुआ।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 1.2,
+       "dur": 1.0,
+       "to": {
+        "focus": "dash_log_first",
+        "maxz": 1.45
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b2_dash_row",
+       "dur": 3.0,
+       "rect": "dash_log_first",
+       "label": "Sealed"
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "b3_speak",
+     "layout": "sbs",
+     "a": "b3_start-0.3",
+     "b": "b3_released+0.2",
+     "right": "dash",
+     "fit": 4.2,
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 3.8,
+       "en": "Next batch: too hot. She says 210 degrees.",
+       "hi": "अगला बैच: बहुत गरम। वे बोलती हैं: दो सौ दस डिग्री।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.3,
+       "dur": 0.9,
+       "to": {
+        "focus": "op_mic",
+        "maxz": 1.3,
+        "pad": 2.0
+       }
+      }
+     ],
+     "act": "op"
+    },
+    {
+     "id": "b3_photo",
+     "layout": "sbs",
+     "a": "b3_readback-0.4",
+     "b": "b3_photo+1.4",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 5.0,
+       "en": "Before saying Haan, she photographs the oven dial.",
+       "hi": "हाँ कहने से पहले वे ओवन के डायल की फोटो लेती हैं।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.3,
+       "dur": 0.9,
+       "to": {
+        "focus": "op_values3",
+        "maxz": 1.5,
+        "pad": 1.4,
+        "dy": 150
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b3_photo+0.5",
+       "dur": 1.6,
+       "rect": "op_witness",
+       "label": "Dial photo"
+      }
+     ],
+     "act": "op"
+    },
+    {
+     "id": "b3_wait",
+     "layout": "sbs",
+     "a": "b3_wait_start+1.0",
+     "b": "b3_wait_end-0.4",
+     "right": "dash",
+     "fit": 2.4,
+     "trans": 0.3,
+     "tags": [
+      {
+       "at": 0.2,
+       "dur": 2.0,
+       "x": 520,
+       "y": 40,
+       "text": "Dial check takes 10 to 30 s (sped up)"
+      }
+     ],
+     "act": "op"
+    },
+    {
+     "id": "b3_result",
+     "layout": "sbs",
+     "a": "b3_wait_end-0.4",
+     "b": "b3_saved+0.3",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 6.2,
+       "en": "The camera reads 180. She said 210. Gawah flags the mismatch.",
+       "hi": "कैमरे ने 180 पढ़ा, उन्होंने 210 बोला। गवाह फ़र्क़ पकड़ लेता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.9,
+       "to": {
+        "focus": "op_witness2",
+        "maxz": 1.9,
+        "pad": 1.5
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.9,
+       "dur": 4.0,
+       "rect": "op_witness2",
+       "label": "Dial ≠ voice"
+      }
+     ],
+     "act": "op"
+    },
+    {
+     "id": "b3_review_chip",
+     "layout": "sbs",
+     "a": "b3_dash_review-0.2",
+     "b": "b3_dash_review+3.8",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 3.8,
+       "en": "It goes to the supervisor's review queue.",
+       "hi": "यह सुपरवाइज़र की जाँच-सूची में जाता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.3,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_kpi_review",
+        "maxz": 2.0,
+        "pad": 2.2
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.8,
+       "dur": 2.0,
+       "rect": "dash_kpi_review",
+       "label": "Needs review"
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "b4_type",
+     "layout": "sbs",
+     "a": "b4_start",
+     "b": "b4_clicked-0.3",
+     "right": "dash",
+     "fit": 3.5,
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 3.3,
+       "en": "The supervisor signs in her name and picks the dial reading.",
+       "hi": "सुपरवाइज़र अपना नाम लिखकर डायल की रीडिंग चुनता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_review_item",
+        "maxz": 1.5
+       }
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "b4_done",
+     "layout": "sbs",
+     "a": "b4_clicked-0.3",
+     "b": "b4_cleared+3.4",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 4.8,
+       "en": "The decision is sealed too. The original record never changes.",
+       "hi": "फ़ैसले पर भी मुहर। असली रिकॉर्ड कभी नहीं बदलता।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "dash_review_item",
+        "maxz": 1.5
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b4_cleared",
+       "dur": 2.2,
+       "rect": "dash_review_cleared",
+       "label": "Review sealed"
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "charts",
+     "layout": "sbs",
+     "a": "b4_charts",
+     "b": "b4_charts+4.2",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 4.0,
+       "en": "Rejects and downtime, machine by machine.",
+       "hi": "रिजेक्ट और बंद-समय, मशीन के हिसाब से।"
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "record_card",
+     "layout": "sbs",
+     "a": "card_open-0.9",
+     "b": "card_end",
+     "right": "dash",
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 4.4,
+       "en": "Tap any row for the full record: what was heard, the seal, the dial photo.",
+       "hi": "किसी भी पंक्ति पर टैप करें: क्या सुना गया, मुहर, डायल की फोटो।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.9,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_record_card",
+        "maxz": 1.35,
+        "pad": 1.1
+       }
+      }
+     ]
+    },
+    {
+     "id": "handover_wait",
+     "layout": "sbs",
+     "a": "handover_start",
+     "b": "handover_done-0.4",
+     "right": "dash",
+     "act": "dash",
+     "fit": 2.6,
+     "trans": 0.3,
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 2.4,
+       "en": "At shift end, one tap writes the handover for the next supervisor.",
+       "hi": "शिफ्ट के अंत में एक टैप से अगले सुपरवाइज़र के लिए हैंडओवर बनता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_handover",
+        "maxz": 1.3,
+        "pad": 1.1
+       }
+      }
+     ]
+    },
+    {
+     "id": "handover_done",
+     "layout": "sbs",
+     "a": "handover_done-0.4",
+     "b": "handover_end",
+     "right": "dash",
+     "act": "dash",
+     "trans": 0.3,
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 3.5,
+       "en": "Five lines, built only from today's saved records.",
+       "hi": "पाँच पंक्तियाँ, सिर्फ़ आज के सहेजे रिकॉर्ड से।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.1,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_handover_result",
+        "maxz": 1.3,
+        "pad": 1.1
+       }
+      }
+     ]
+    },
+    {
+     "id": "register",
+     "layout": "sbs",
+     "a": "b5_register-0.2",
+     "b": "b5_register+5.0",
+     "right": "reg",
+     "trans": 0.04,
+     "cover": {
+      "label": "Register",
+      "sub": "the printable ledger  ·  /audit"
+     },
+     "captions": [
+      {
+       "at": 0.9,
+       "dur": 4.4,
+       "en": "The register is the printable ledger. Every row is chained to the one before.",
+       "hi": "रजिस्टर छपने लायक बही है। हर पंक्ति पिछली से जुड़ी है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 1.0,
+       "dur": 0.9,
+       "to": {
+        "focus": "reg_stamp3",
+        "maxz": 1.3,
+        "pad": 2.0
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 1.6,
+       "dur": 2.0,
+       "rect": "reg_stamp3",
+       "label": "Chain verified",
+       "pad": 6
+      }
+     ],
+     "act": "reg"
+    },
+    {
+     "id": "reviews",
+     "layout": "sbs",
+     "a": "b5_reviews-0.4",
+     "b": "b5_reviews+4.4",
+     "right": "reg",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 4.4,
+       "en": "Supervisor reviews are sealed into the same chain.",
+       "hi": "सुपरवाइज़र के फ़ैसले भी इसी ज़ंजीर में मुहरबंद हैं।"
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.6,
+       "dur": 2.4,
+       "rect": "reg_reviews",
+       "label": "Sealed reviews"
+      }
+     ],
+     "act": "reg"
+    },
+    {
+     "id": "tamper_a",
+     "layout": "sbs",
+     "a": "tamper_start+0.2",
+     "b": "tamper_edit-0.3",
+     "right": "dash",
+     "cover": {
+      "label": "Dashboard",
+      "sub": "tamper test, local copy"
+     },
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 2.4,
+       "en": "Tamper test, on a local copy: the chain is intact.",
+       "hi": "छेड़छाड़ की जाँच (लोकल कॉपी): ज़ंजीर सलामत है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.3,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_seal_chip2",
+        "maxz": 2.0,
+        "pad": 3.0
+       }
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "tamper_edit",
+     "layout": "sbs",
+     "a": "tamper_edit-0.3",
+     "b": "tamper_end",
+     "right": "dash",
+     "act": "dash",
+     "trans": 0.3,
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 4.0,
+       "en": "One number is changed behind the app. The seal breaks by itself and names the row.",
+       "hi": "ऐप के पीछे एक संख्या बदली। मुहर अपने आप टूटी और पंक्ति का नाम बताया।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.1,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.0,
+        "pad": 3.0
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "tamper_broken+0.2",
+       "dur": 3.0,
+       "rect": "dash_seal_chip3",
+       "label": "Chain broken",
+       "text_from": "chip_after",
+       "pad": 6
+      }
+     ]
+    },
+    {
+     "id": "ask_type",
+     "layout": "sbs",
+     "a": "ask_start",
+     "b": "ask_wait_start+0.6",
+     "right": "dash",
+     "fit": 4.2,
+     "transition": "fade",
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 4.0,
+       "en": "The owner asks in plain words: why were rejects higher today?",
+       "hi": "मालिक सीधे पूछता है: आज रिजेक्ट ज़्यादा क्यों थे?"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.3,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_ask_form",
+        "maxz": 1.4
+       }
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "ask_wait",
+     "layout": "sbs",
+     "a": "ask_wait_start+0.6",
+     "b": "ask_wait_end-0.3",
+     "right": "dash",
+     "fit": 1.6,
+     "trans": 0.3,
+     "tags": [
+      {
+       "at": 0.1,
+       "dur": 1.4,
+       "x": 520,
+       "y": 40,
+       "text": "Answer in a few seconds (sped up)"
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "ask_answer",
+     "layout": "sbs",
+     "a": "ask_wait_end-0.3",
+     "b": "ask_end+2.2",
+     "right": "dash",
+     "captions": [
+      {
+       "at": 0.4,
+       "dur": 6.0,
+       "en": "Every number in the answer comes from the saved records, not from the model.",
+       "hi": "जवाब का हर आँकड़ा सहेजे गए रिकॉर्ड से आता है, मॉडल के अंदाज़े से नहीं।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.3,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_ask_answer",
+        "maxz": 1.3
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 1.0,
+       "dur": 3.6,
+       "rect": "dash_ask_answer",
+       "label": "From the records"
+      }
+     ],
+     "act": "dash"
+    },
+    {
+     "id": "outro",
+     "layout": "sbs",
+     "a": "end",
+     "freeze": 7.0,
+     "right": "dash",
+     "trans": 0.4,
+     "act": "op"
+    }
+   ]
+  },
+  "triptych": {
+   "from": "classic",
+   "layout_map": {
+    "op": "tri",
+    "dash": "tri",
+    "reg": "tri"
+   },
+   "override": {
+    "b2_dash": {
+     "b": "b2_reg_reload+2.2",
+     "act": "dash",
+     "active": [
+      {
+       "at": 0,
+       "pane": "op"
+      },
+      {
+       "at": 1.3,
+       "pane": "dash"
+      },
+      {
+       "at": "b2_reg_reload",
+       "pane": "reg"
+      }
+     ],
+     "trace": [
+      {
+       "at": 0.3,
+       "dur": 3.4,
+       "draw": 1.8,
+       "path": [
+        "op",
+        "dash",
+        "reg"
+       ],
+       "label": "saved → dashboard → register"
+      }
+     ],
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 6.0,
+       "en": "One save, three places: the phone, the owner's dashboard, the printed register.",
+       "hi": "एक सेव, तीन जगह: फ़ोन, मालिक का डैशबोर्ड, छपने वाला रजिस्टर।"
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b2_dash_row",
+       "dur": 2.6,
+       "rect": "dash_log_first",
+       "label": "Sealed"
+      },
+      {
+       "at": "b2_reg_reload+0.6",
+       "dur": 1.8,
+       "rect": "reg_stamp2",
+       "label": "Chain verified",
+       "pad": 6
+      }
+     ]
+    },
+    "register": {
+     "cover": null
+    }
+   },
+   "title_card": {
+    "dur": 5.6,
+    "sub": "A Hindi voice logbook for the factory floor",
+    "stag": 0.5
+   }
+  },
+  "fast": {
+   "from": "classic",
+   "title_card": {
+    "dur": 3.8,
+    "sub": "A Hindi voice logbook for the factory floor",
+    "stag": 0.4
+   },
+   "end_card": {
+    "dur": 4.5,
+    "sub": "Speak it. Show it. Gawah is the witness.",
+    "stag": 0.4
+   },
+   "drop": [
+    "charts",
+    "reviews",
+    "tamper_a",
+    "record_card",
+    "handover_wait",
+    "handover_done"
+   ],
+   "override": {
+    "intro": {
+     "freeze": 3.8
+    },
+    "b2_speak": {
+     "fit": 4.6
+    },
+    "b2_readback": {
+     "a": "b2_readback-0.5",
+     "b": "b2_saved+0.2"
+    },
+    "b2_dash": {
+     "b": "b2_dash_row+1.8"
+    },
+    "b3_speak": {
+     "fit": 2.8
+    },
+    "b3_photo": {
+     "a": "b3_readback",
+     "b": "b3_photo+0.9"
+    },
+    "b3_wait": {
+     "fit": 1.6
+    },
+    "b3_review_chip": {
+     "b": "b3_dash_review+2.2"
+    },
+    "b4_type": {
+     "fit": 2.2
+    },
+    "b4_done": {
+     "b": "b4_cleared+1.6"
+    },
+    "register": {
+     "b": "b5_register+3.0"
+    },
+    "tamper_edit": {
+     "b": "tamper_end-0.6"
+    },
+    "ask_type": {
+     "fit": 2.8
+    },
+    "ask_wait": {
+     "fit": 1.2
+    },
+    "ask_answer": {
+     "b": "ask_wait_end+3.6"
+    },
+    "outro": {
+     "freeze": 4.5
+    }
+   }
+  },
+  "story": {
+   "from": "classic",
+   "layout_map": {
+    "op": "phone",
+    "dash": "wide",
+    "reg": "wide"
+   },
+   "drop": [
+    "reviews",
+    "tamper_a",
+    "charts",
+    "handover_wait"
+   ],
+   "override": {
+    "b2_dash": {
+     "layout": "sbs"
+    },
+    "outro": {
+     "layout": "sbs"
+    }
+   }
+  },
+  "teaser": {
+   "from": "classic",
+   "title_card": {
+    "dur": 2.9,
+    "sub": "",
+    "stag": 0.28
+   },
+   "end_card": {
+    "dur": 3.4,
+    "sub": "",
+    "stag": 0.28
+   },
+   "shots": [
+    {
+     "id": "t_intro",
+     "layout": "vphone",
+     "a": "start",
+     "freeze": 2.9,
+     "trans": 0.2,
+     "act": "op"
+    },
+    {
+     "id": "t_say",
+     "layout": "vphone",
+     "a": "b2_readback-0.2",
+     "b": "b2_saved+0.3",
+     "trans": 0.25,
+     "act": "op",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 3.6,
+       "en": "Say it in Hindi. Gawah reads it back.",
+       "hi": "हिंदी में बोलो। गवाह दोहराता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "op_values",
+        "maxz": 1.6,
+        "pad": 1.3
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.9,
+       "dur": 2.4,
+       "rect": "op_values",
+       "label": "Read back"
+      }
+     ]
+    },
+    {
+     "id": "t_row",
+     "layout": "vwide",
+     "a": "b2_dash_row-0.4",
+     "b": "b2_dash_row+2.6",
+     "right": "dash",
+     "trans": 0.25,
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 2.9,
+       "en": "Sealed on the owner's dashboard.",
+       "hi": "मालिक के डैशबोर्ड पर, मुहर के साथ।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "dash_log_first",
+        "maxz": 1.5,
+        "pad": 1.1
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b2_dash_row",
+       "dur": 2.2,
+       "rect": "dash_log_first",
+       "label": "Sealed"
+      }
+     ]
+    },
+    {
+     "id": "t_mismatch",
+     "layout": "vphone",
+     "a": "b3_wait_end-0.2",
+     "b": "b3_wait_end+3.6",
+     "trans": 0.25,
+     "act": "op",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 3.8,
+       "en": "Camera says 180. She said 210. Flagged.",
+       "hi": "कैमरा: 180। उन्होंने कहा: 210। पकड़ा गया।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.8,
+       "to": {
+        "focus": "op_witness2",
+        "maxz": 1.9,
+        "pad": 1.4
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.9,
+       "dur": 2.6,
+       "rect": "op_witness2",
+       "label": "Dial ≠ voice"
+      }
+     ]
+    },
+    {
+     "id": "t_tamper_a",
+     "layout": "vwide",
+     "a": "tamper_edit-0.4",
+     "b": "tamper_edit+0.8",
+     "right": "dash",
+     "trans": 0.25,
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 1.4,
+       "en": "Change one number.",
+       "hi": "एक संख्या बदलो।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.1,
+       "dur": 0.7,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.3,
+        "pad": 2.6
+       }
+      }
+     ]
+    },
+    {
+     "id": "t_tamper_b",
+     "layout": "vwide",
+     "a": "tamper_broken-0.4",
+     "b": "tamper_broken+2.4",
+     "right": "dash",
+     "trans": 0.25,
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.1,
+       "dur": 3.0,
+       "en": "The chain breaks, and names the row.",
+       "hi": "ज़ंजीर टूटी, और पंक्ति बताई।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.0,
+       "dur": 0.5,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.3,
+        "pad": 2.6
+       }
+      }
+     ],
+     "callouts": [
+      {
+       "at": 0.4,
+       "dur": 2.6,
+       "rect": "dash_seal_chip3",
+       "label": "Chain broken",
+       "text_from": "chip_after",
+       "pad": 6
+      }
+     ]
+    },
+    {
+     "id": "t_end",
+     "layout": "vphone",
+     "a": "end",
+     "freeze": 3.4,
+     "trans": 0.3,
+     "act": "op"
+    }
+   ]
+  }
+ }
+}
