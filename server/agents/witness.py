@@ -35,8 +35,8 @@ class DialTimeout(Exception):
     """Gemini did not answer within REQUEST_TIMEOUT_S."""
 
 
-REQUEST_TIMEOUT_S = 25
-MAX_OUTPUT_TOKENS = 2048  # JSON is ~60 tokens; the rest is headroom for LOW-level thinking, which counts against this cap
+REQUEST_TIMEOUT_S = 50
+MAX_OUTPUT_TOKENS = 8192  # JSON is ~60 tokens; the rest is headroom for default thinking, which counts against this cap
 _client = None
 _client_lock = threading.Lock()
 
@@ -79,7 +79,6 @@ def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "") -> WitnessResu
             config=types.GenerateContentConfig(
                 response_mime_type="application/json", response_schema=DialReading,
                 max_output_tokens=MAX_OUTPUT_TOKENS,
-                thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             ),
         )

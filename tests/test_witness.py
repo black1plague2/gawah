@@ -104,7 +104,7 @@ def test_one_client_is_reused_with_a_timeout_low_thinking_and_token_cap(monkeypa
     assert len(made) == 1
     assert made[0]["http_options"].timeout == witness.REQUEST_TIMEOUT_S * 1000
     cfg = client.models.generate_content.call_args.kwargs["config"]
-    assert cfg.thinking_config.thinking_level == witness.types.ThinkingLevel.LOW
+    assert cfg.thinking_config is None  # model default thinking: LOW made the d10 demo photo unreadable
     assert cfg.max_output_tokens == witness.MAX_OUTPUT_TOKENS
 
 

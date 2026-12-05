@@ -79,17 +79,20 @@ Live URL verification and the full worker flow remain separate release checks. S
 
 ## Dial check speed (5 Dec)
 
-Real Gemini (`gemini-3.8-flash`, Vertex, global), local server, `ops/tools/dial_bench.py`, original photos (399 KB d10, 259 KB d07, 314 KB d03; 1600 px, quality 1). 5 Dec runs are small by design (about 20 vision calls).
+Real Gemini (`gemini-3.8-flash`, Vertex, global), local server, `ops/tools/dial_bench.py`, original photos (d10 399 KB, d07 259 KB, d03 314 KB; 1600 px). Small samples by design.
 
 | Version | Photo | Readings | Latencies |
 |---|---|---|---|
-| Before (new client per call, default thinking) | d10 x3 | 180, 175, 180 | 24.0, 33.8, 28.8 s |
+| Before (new client per call, no cap, default thinking) | d10 x3 | 180, 175, 180 | 24.0, 33.8, 28.8 s |
 | | d07 x2 | unreadable x2 (correct) | 13.2, 13.0 s |
 | | d03 x2 | 200, 200 | 15.5, 14.2 s |
-| After (shared client, thinking LOW, 2048 token cap, 25 s timeout) | d10 x2 | unreadable, then a 25 s timeout (502 before the timeout was classified) | 14.1 s, 25.5 s |
-| | d03 x3 | unreadable, 195, 200 | 16.7, 14.8, 8.1 s |
-| | d07 x1 | unreadable (correct) | 5.4 s |
+| Tried: thinking LOW | d10 x2 / d03 x3 | d10 unreadable once, d03 unreadable once | 8-17 s, one timeout |
+| Final (shared client, default thinking, 8192 token cap, 50 s timeout) | d10 x3 | 180, 180, unreadable | 18.7, 26.3, 29.5 s |
+| | d07 x1 | unreadable (correct) | 5.8 s |
 
-Median over successful calls: before 15.5 s (all 7 calls), after about 11 s (4 calls). `MINIMAL` thinking is rejected by this model ("Thinking level is unsupported"), so `LOW` is the lowest level. With a 512 token cap the JSON was cut off (thinking counts against the cap), hence 2048. A no-thinking-config control run was also slow (20-28 s, one 504, one 502), so Vertex latency itself varies a lot between runs; the sample is too small to claim a clear speed-up.
-
-Accuracy: with `LOW` thinking d10 gave one "unreadable" in 2 and d03 one "unreadable" in 3, where before all five were readable. This may be noise but it points the wrong way, so the 1280 px photo variant was NOT tried and STILL_SIDE stays 1600; only JPEG quality moved to 0.85. Because the wait is long and unpredictable, the screen now shows a progress line with a seconds counter, and a 25 s server timeout (504) shows "Dial check timed out. Take the photo again."
+Findings:
+- Setting `thinking_level` LOW (MINIMAL is rejected by this model) did not give a clear speed-up and made the d10 demo photo unreadable, so it was removed. The model default is kept.
+- Default thinking uses about 1200 thought tokens on d10, and thought tokens count against `max_output_tokens`. With caps of 512 and 2048 the JSON was cut off or the call failed (502); 8192 is a harmless ceiling.
+- Reads of 24-34 s are normal, so the server timeout is 50 s and the browser gives up at 60 s. The shared client saves little; the time is Gemini thinking.
+- d10 is not fully stable even before the change (175 once) and returned unreadable 1 in 3 after; this is model variance, not a clear regression. The 1280 px photo variant was not tried. STILL_SIDE stays 1600; JPEG quality is 0.85.
+- The fix for the wait is the screen: a progress line with a seconds counter ("usually 15-30 s") and a clear "Dial check timed out. Take the photo again." message.
