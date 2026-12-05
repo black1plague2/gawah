@@ -10,6 +10,13 @@ os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="bolo-test-"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
+def pytest_sessionstart(session):
+    """Tests are offline. A real key in the environment could turn one into a billed Gemini call."""
+    if os.environ.get("GOOGLE_API_KEY"):
+        pytest.exit("GOOGLE_API_KEY is set in the environment. The tests never call Gemini; "
+                    "unset it (and never put keys in CI) before running pytest.", returncode=3)
+
+
 @pytest.fixture(autouse=True)
 def offline_google_auth(monkeypatch):
     """A developer's configured ADC must never leak into unit-test startup."""
