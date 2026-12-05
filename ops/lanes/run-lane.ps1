@@ -1,7 +1,7 @@
 # Launch one Gawah Codex lane. Usage (from any PowerShell window):
 #   & "C:\Users\GARV BANSAL\Documents\gawah-lanes\run-lane.ps1" L0
 # Lanes L1-L5 run in their own git worktree under Documents\gawah-wt\<lane>.
-param([Parameter(Mandatory)][ValidateSet('L0','L0FIX','L1','L2','L3','L4','L5','FIX','DOCS','PARSERFIX','REVIEW','ANALYST','VIDEO','LAYOUT','FINAL')][string]$Lane)
+param([Parameter(Mandatory)][ValidateSet('L0','L0FIX','L1','L2','L3','L4','L5','FIX','DOCS','PARSERFIX','REVIEW','ANALYST','VIDEO','LAYOUT','FINAL','WRAPUP')][string]$Lane)
 
 $lanes = 'C:\Users\GARV BANSAL\Documents\gawah-lanes'
 $repo  = 'C:\Users\GARV BANSAL\Documents\bolo-gemini'
@@ -20,6 +20,7 @@ $route = @{
   LAYOUT=@{ model='gpt-6.1-terra'; effort='high'; base='gawah-release-1' }
   VIDEO=@{ model='gpt-6-astra'; effort='high'; base='gawah-release-1' }
   FINAL=@{ model='gpt-6.1-sol'; effort='high'; base='gawah-release-2' }
+  WRAPUP=@{ model='gpt-6.1-sol'; effort='high'; base='gawah/integration' }
   DOCS= @{ model='gpt-6-luna';    effort='medium'; base='gawah/integration' }
 }[$Lane]
 
