@@ -123,6 +123,7 @@ async def _upstream(socket, queue, conversation):
             pcm = message["bytes"]
             if not active or not 640 <= len(pcm) <= 1280 or len(pcm) % 2:
                 raise ProtocolError("Send 20–40 ms PCM16 frames inside a talk activity.")
+            tools.get_session_state(conversation.token)["input_source"] = "live"  # spoken, so a voice record
             if not audio_started:
                 queue.send_activity_start()
                 audio_started = True
@@ -180,6 +181,7 @@ async def _upstream(socket, queue, conversation):
         elif isinstance(event, protocol.TextMessage):
             if active:
                 raise ProtocolError("Finish the talk activity before sending text.")
+            tools.get_session_state(conversation.token)["input_source"] = "typed"  # keyboard words, not a voice
             if not await conversation.answer(socket, event.text):
                 # A correction invalidates the last displayed read-back immediately.
                 conversation.visible_id = None

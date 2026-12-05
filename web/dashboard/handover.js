@@ -72,9 +72,10 @@ write.addEventListener("click", async () => {
       item.textContent = line;
       list.append(item);
     }
+    const hi = data.lang === "hi";
     source.textContent = data.source === "model"
-      ? "Written by Gawah and checked against today's records."
-      : "Built directly from today's records.";
+      ? (hi ? "आज के रिकॉर्ड से संख्याएँ जाँची गई हैं; सुझाव मॉडल का है।" : "Numbers checked against today's records; the suggestion is the model's.")
+      : (hi ? "आज के रिकॉर्ड से सीधे बनाया गया।" : "Built directly from today's records.");
     result.hidden = false;
     status.textContent = "Handover ready. Copy it to share with the next supervisor.";
   } catch (error) {

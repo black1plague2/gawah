@@ -528,3 +528,22 @@ ended.length = 0;
 callbacks.onMessage({type:'tool',name:'confirm',result:{status:'discarded'}});
 assert.ok(ended.some(e=>e[0]==='reset'));
 """)
+
+
+def test_downtime_readback_shows_yes_no_and_a_saved_confirmation():
+    run_js(BROWSER + STATION + """
+ctx.createWitness = () => ({reset(){}, endRecord(){}, refresh(){}, blocking(){return false;}, fields(){return {};}});
+vm.runInNewContext(source, ctx);
+await tick(); await tick();
+const result = {status:'complete',draft_id:'dt1',fields:{machine:'Oven 1',minutes:20,reason_code:'breakdown'},
+  say:{roman:'Oven 1, 20 minute, Breakdown. Sahi hai?',hi:'ओवन 1, 20 मिनट, Breakdown। सही है?',text:'ओवन 1, 20 मिनट, Breakdown। सही है?'}};
+callbacks.onMessage({type:'tool',name:'log_downtime',result});
+assert.equal(get('yesno').hidden,false);
+assert.equal(get('prompt').hidden,false);
+// the Live reply repeating the read-back must not show beside it
+callbacks.onMessage({type:'transcript_out',text:'ओवन 1, 20 मिनट, Breakdown। सही है?',finished:true});
+assert.equal(get('live-reply').hidden,true);
+callbacks.onMessage({type:'tool',name:'save_record',result:{id:6,machine:'Oven 1',minutes:20,reason_code:'breakdown'}});
+assert.equal(get('saved').hidden,false);
+assert.equal(get('yesno').hidden,true);
+""")

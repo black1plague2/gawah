@@ -4,7 +4,8 @@
 <body><a class="skip-link" href="#main">Skip to main content</a><header class="band"><div class="desk-nav desk"><a class="brand" href="/" id="home-link" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a><nav aria-label="Pages"><a href="/operator" target="_top">Operator</a><a href="/dashboard" aria-current="page">Dashboard</a><a href="/audit" target="_top">Register</a></nav><span class="grow"></span><span class="chip" id="seal-chip" role="status">Checking seal…</span></div></header>
 <main class="desk dashboard-layout" id="main"><div class="page-head"><h1 lang="hi">आज का लेखा<small lang="en">Production today</small></h1><p>Records update automatically.</p><div class="header-actions"><a href="/audit" target="_top">Print register</a><a href="/api/rows.csv" download>Download CSV</a></div></div>
 <p class="offline" id="offline" role="status" hidden>Server unreachable. Trying again.</p>
-<section class="kpis" aria-label="Today at a glance">
+<h2 class="scope-label"><span lang="hi">ओवन लाइन</span> <span class="meta">Oven Line · today</span></h2>
+<section class="kpis" aria-label="Oven Line, today at a glance">
 <div class="card savings"><h2><span lang="hi">बचत</span><span class="meta">Estimated monthly savings</span></h2><p class="big" id="sv-total">—</p><p class="range-lbl" id="sv-range">Loading estimate…</p><button class="btn btn--quiet" type="button" data-open="assumptions-dialog">Edit assumptions</button><details><summary>How this is estimated</summary><dl class="lines" id="sv-lines"></dl><p class="muted" id="savings-status" role="status">Estimates depend on editable assumptions.</p></details></div>
 <div class="card kpi"><span>Batches today</span><b id="count-all">—</b></div><div class="card kpi"><span>Temperature out of limit</span><b id="count-temp" class="is-limit">—</b></div><div class="card kpi"><span>Rejects above limit</span><b id="count-rejects">—</b></div><a class="card kpi review-link is-review" href="#review-section"><span>Needs review</span><b id="count-review">—</b></a>
 </section>
@@ -22,14 +23,16 @@
 <button class="btn btn--quiet" type="button" data-analyst-example>Which records need review today?</button>
 </div>
 <p class="muted" id="analyst-status" role="status" aria-live="polite">Up to 300 characters. Gawah only reads your records.</p>
+<div id="analyst-result" hidden><p id="analyst-answer" dir="auto"></p><div id="analyst-figures-section" hidden><h3>Figures used</h3><ul id="analyst-figures"></ul></div></div>
+</section>
+<section class="card handover-section">
 <div class="handover" id="handover" role="group" aria-labelledby="handover-title">
-<h3 id="handover-title"><span lang="hi">शिफ्ट हैंडओवर</span><span class="meta">Shift handover</span></h3>
+<h2 id="handover-title"><span lang="hi">शिफ्ट हैंडओवर</span> <span class="meta">Shift handover</span></h2>
 <div class="band-row"><button class="btn btn--primary btn--quiet" id="handover-write" type="button">Write shift handover</button>
 <span class="handover-lang" role="group" aria-label="Handover language"><button class="btn btn--quiet" type="button" data-handover-lang="en" aria-pressed="true">English</button><button class="btn btn--quiet" type="button" data-handover-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></span></div>
 <p class="muted" id="handover-status" role="status" aria-live="polite">Five lines for the next supervisor, from today's records.</p>
 <div id="handover-result" hidden><ol class="handover-lines" id="handover-lines" dir="auto"></ol><p class="muted" id="handover-source"></p><button class="btn btn--quiet" id="handover-copy" type="button">Copy</button></div>
 </div>
-<div id="analyst-result" hidden><p id="analyst-answer" dir="auto"></p><div id="analyst-figures-section" hidden><h3>Figures used</h3><ul id="analyst-figures"></ul></div></div>
 </section>
 <section class="card" id="review-section" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">A review clears the flag and seals the decision. The original record stays unchanged.</p></section>
 <section class="card" id="log" aria-labelledby="log-h"><h2 id="log-h"><span lang="hi">रिकॉर्ड</span><span class="meta">Records</span></h2><p id="log-state" role="status">Reading the log…</p><table class="t t--stack"><thead><tr><th>Time</th><th>Station</th><th>Machine</th><th>Batch</th><th>Temp</th><th>Rejects</th><th>Dial</th><th>Status</th><th>Seal</th></tr></thead><tbody id="log-body"></tbody></table><button id="show-all" class="btn btn--quiet" type="button" hidden>Show latest 200 records</button></section>

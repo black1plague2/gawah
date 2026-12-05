@@ -50,6 +50,11 @@ def _untrusted(context):
     return bool(context.state.get("live_session_token")) and not getattr(context, "trusted_input", False)
 
 
+def _source(state) -> str:
+    """Where the words came from: typed on the keyboard, or spoken (a mic or a played clip)."""
+    return "typed" if state.get("input_source") == "typed" else "live"
+
+
 def propose_record(utterance: str, tool_context: ToolContext) -> dict:
     """Parse the worker's exact words; return the question or read-back to speak."""
     state = _state(tool_context)
@@ -116,12 +121,12 @@ def save_record(tool_context: ToolContext) -> dict:
     if state.get("draft_kind") == "downtime":
         fields = state["draft"]["fields"]
         row = db.add_downtime(DowntimeIn(station_id=state["station_id"], **fields,
-                                         transcript=state.get("transcript", ""), source="live"))
+                                         transcript=state.get("transcript", ""), source=_source(state)))
         state["saved_draft_ids"] = [*state.get("saved_draft_ids", []), draft_id]
         _reset_draft(state)
         return row
     row_in = RowIn(station_id=state["station_id"], **state["draft"]["fields"],
-                   transcript=state.get("transcript", ""), source="live")
+                   transcript=state.get("transcript", ""), source=_source(state))
     witness_id = state.get("witness_id")
     attached = {}
     if witness_id:
