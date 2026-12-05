@@ -13,12 +13,12 @@
   ]
  },
  "title_card": {
-  "dur": 5.6,
+  "dur": 6.6,
   "sub": "A Hindi voice logbook for the factory floor",
   "stag": 0.5
  },
  "end_card": {
-  "dur": 6.0,
+  "dur": 7.0,
   "sub": "Speak it. Show it. Gawah is the witness."
  },
  "outputs": {
@@ -36,7 +36,7 @@
      "id": "intro",
      "layout": "sbs",
      "a": "start",
-     "freeze": 5.6,
+     "freeze": 6.6,
      "right": "dash",
      "trans": 0.3,
      "act": "op"
@@ -107,12 +107,12 @@
      "id": "b2_dash",
      "layout": "sbs",
      "a": "b2_saved",
-     "b": "b2_dash_row+3.0",
+     "b": "b2_dash_row+4.4",
      "right": "dash",
      "captions": [
       {
        "at": 0.2,
-       "dur": 5.0,
+       "dur": 6.4,
        "en": "The record lands on the owner's dashboard, already sealed.",
        "hi": "मालिक के डैशबोर्ड पर रिकॉर्ड तुरंत आ जाता है, मुहर लगा हुआ।"
       }
@@ -259,12 +259,12 @@
      "id": "b3_review_chip",
      "layout": "sbs",
      "a": "b3_dash_review-0.2",
-     "b": "b3_dash_review+2.6",
+     "b": "b3_dash_review+3.8",
      "right": "dash",
      "captions": [
       {
        "at": 0.2,
-       "dur": 2.6,
+       "dur": 3.8,
        "en": "It goes to the supervisor's review queue.",
        "hi": "यह सुपरवाइज़र की जाँच-सूची में जाता है।"
       }
@@ -321,12 +321,12 @@
      "id": "b4_done",
      "layout": "sbs",
      "a": "b4_clicked-0.3",
-     "b": "b4_cleared+2.0",
+     "b": "b4_cleared+3.4",
      "right": "dash",
      "captions": [
       {
        "at": 0.2,
-       "dur": 3.4,
+       "dur": 4.8,
        "en": "The decision is sealed too. The original record never changes.",
        "hi": "फ़ैसले पर भी मुहर। असली रिकॉर्ड कभी नहीं बदलता।"
       }
@@ -355,12 +355,12 @@
      "id": "charts",
      "layout": "sbs",
      "a": "b4_charts",
-     "b": "b4_charts+2.8",
+     "b": "b4_charts+4.2",
      "right": "dash",
      "captions": [
       {
        "at": 0.2,
-       "dur": 2.6,
+       "dur": 4.0,
        "en": "Rejects and downtime, machine by machine.",
        "hi": "रिजेक्ट और बंद-समय, मशीन के हिसाब से।"
       }
@@ -371,7 +371,7 @@
      "id": "register",
      "layout": "sbs",
      "a": "b5_register-0.2",
-     "b": "b5_register+3.6",
+     "b": "b5_register+5.0",
      "right": "reg",
      "trans": 0.04,
      "cover": {
@@ -381,7 +381,7 @@
      "captions": [
       {
        "at": 0.9,
-       "dur": 3.0,
+       "dur": 4.4,
        "en": "The register is the printable ledger. Every row is chained to the one before.",
        "hi": "रजिस्टर छपने लायक बही है। हर पंक्ति पिछली से जुड़ी है।"
       }
@@ -412,12 +412,12 @@
      "id": "reviews",
      "layout": "sbs",
      "a": "b5_reviews-0.4",
-     "b": "b5_reviews+3.0",
+     "b": "b5_reviews+4.4",
      "right": "reg",
      "captions": [
       {
        "at": 0.2,
-       "dur": 3.0,
+       "dur": 4.4,
        "en": "Supervisor reviews are sealed into the same chain.",
        "hi": "सुपरवाइज़र के फ़ैसले भी इसी ज़ंजीर में मुहरबंद हैं।"
       }
@@ -601,12 +601,12 @@
      "id": "ask_answer",
      "layout": "sbs",
      "a": "ask_wait_end-0.3",
-     "b": "ask_end",
+     "b": "ask_end+2.2",
      "right": "dash",
      "captions": [
       {
        "at": 0.4,
-       "dur": 4.6,
+       "dur": 6.0,
        "en": "Every number in the answer comes from the saved records, not from the model.",
        "hi": "जवाब का हर आँकड़ा सहेजे गए रिकॉर्ड से आता है, मॉडल के अंदाज़े से नहीं।"
       }
@@ -635,7 +635,7 @@
      "id": "outro",
      "layout": "sbs",
      "a": "end",
-     "freeze": 6.0,
+     "freeze": 7.0,
      "right": "dash",
      "trans": 0.4,
      "act": "op"

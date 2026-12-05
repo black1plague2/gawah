@@ -160,7 +160,10 @@ def focus(lay, region, maxz=2.0, pad=1.18, minz=1.0):
 
 def to_scene(lay, pane_key, rect):
     p = lay["panes"][pane_key]
-    sw, _ = SRC[p["kind"]]
+    sw, sh_ = SRC[p["kind"]]
+    # only the part of the element that is on the recorded screen can be pointed at
+    x0, y0 = max(rect["x"], 0), max(rect["y"], 0)
+    rect = dict(x=x0, y=y0, w=max(8, min(rect["x"] + rect["w"], sw) - x0), h=max(8, min(rect["y"] + rect["h"], sh_) - y0))
     s = p["w"] / sw
     return (p["x"] + rect["x"] * s, p["y"] + rect["y"] * s, rect["w"] * s, rect["h"] * s)
 
