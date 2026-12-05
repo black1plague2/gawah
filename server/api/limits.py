@@ -83,7 +83,7 @@ def write_refusal(request):
 
 class WsGate:
     """Per-IP caps for /ws/live: MAX_PER_IP open sessions and PER_MINUTE connects. Loopback is exempt."""
-    MAX_PER_IP = 2
+    MAX_PER_IP = 3
     PER_MINUTE = 10
     EXEMPT = WriteLimiter.EXEMPT
 

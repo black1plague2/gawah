@@ -89,7 +89,7 @@ def test_analyst_is_limited_per_ip(monkeypatch):
 
 def test_ws_gate_caps_concurrent_and_rate():
     gate = limits.WsGate()
-    assert gate.acquire("9.9.9.9") and gate.acquire("9.9.9.9")
+    assert all(gate.acquire("9.9.9.9") for _ in range(3))
     assert not gate.acquire("9.9.9.9")
     gate.release("9.9.9.9")
     assert gate.acquire("9.9.9.9")
@@ -104,7 +104,7 @@ def test_ws_gate_caps_concurrent_and_rate():
 def test_live_socket_refused_with_busy_when_ip_over_cap(monkeypatch):
     monkeypatch.setattr(limits, "ws_gate", limits.WsGate())
     monkeypatch.setattr(limits.WsGate, "EXEMPT", set())
-    for _ in range(2):
+    for _ in range(3):
         assert limits.ws_gate.acquire("testclient")
     url = f"/ws/live?station={config.STATION['id']}&lang=hi"
     with client.websocket_connect(url) as ws:
