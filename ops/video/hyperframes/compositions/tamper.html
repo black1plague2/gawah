@@ -1,0 +1,71 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #tp-desk { left: 760px; top: 150px; }
+    #tp-sub { top: 400px; width: 560px; font-size: 24px; }
+    #tp-chain { position: absolute; left: 150px; top: 500px; width: 600px; height: 200px; }
+    .tp-b { position: absolute; top: 0; width: 92px; height: 92px; border: 3px solid var(--green); border-radius: 8px; background: #fbf8f1; text-align: center; font: 600 20px/1.2 var(--mono); padding-top: 22px; }
+    .tp-b small { display: block; font: 500 15px var(--mono); color: var(--muted); }
+    .tp-l { position: absolute; top: 43px; width: 34px; height: 6px; background: var(--green); }
+    #tp-b1 { left: 0; } #tp-b2 { left: 126px; } #tp-b3 { left: 252px; } #tp-b4 { left: 378px; } #tp-b5 { left: 504px; }
+    #tp-l1 { left: 92px; } #tp-l2 { left: 218px; } #tp-l3 { left: 344px; } #tp-l4 { left: 470px; }
+    #tp-pen { position: absolute; left: 276px; top: -60px; font: 700 44px var(--sans); color: var(--red); }
+    #tp-crack { position: absolute; left: 238px; top: -20px; overflow: visible; }
+    #tp-crack path { fill: none; stroke: var(--red); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+    #tp-broke { position: absolute; left: 150px; top: 720px; font: 700 48px var(--serif); color: var(--red); }
+    #tp-intact { position: absolute; left: 152px; top: 640px; font: 600 22px var(--mono); color: var(--green); }
+  </style>
+  <div id="root" data-composition-id="tamper" data-width="1920" data-height="1080">
+    <div id="tp-chapter" class="chapter clip" data-start="0" data-duration="11"><b>05</b> · Tamper test · local demo</div>
+    <h1 id="tp-head" class="headline narrow clip" data-start="0" data-duration="11"><span class="w">Change</span><span class="w">a</span><span class="w">number.</span><br /><span class="w"><em>Break</em></span><span class="w"><em>the</em></span><span class="w"><em>seal.</em></span></h1>
+    <div id="tp-sub" class="sub clip" data-start="0" data-duration="11">Edited behind the app, straight in the database. Same release, run locally.</div>
+    <div id="tp-chain" class="clip" data-start="0" data-duration="11">
+      <div id="tp-b1" class="tp-b">14<small>row</small></div><div id="tp-l1" class="tp-l"></div>
+      <div id="tp-b2" class="tp-b">15<small>row</small></div><div id="tp-l2" class="tp-l"></div>
+      <div id="tp-b3" class="tp-b">16<small>row</small></div><div id="tp-l3" class="tp-l"></div>
+      <div id="tp-b4" class="tp-b">17<small>row</small></div><div id="tp-l4" class="tp-l"></div>
+      <div id="tp-b5" class="tp-b">18<small>row</small></div>
+      <div id="tp-pen">✎ °C</div>
+      <svg id="tp-crack" width="140" height="140" viewBox="0 0 140 140"><path id="tp-crack-p" d="M70 0 L58 30 L80 52 L54 78 L76 104 L62 140" pathLength="1" stroke-dasharray="1 1" /></svg>
+    </div>
+    <div id="tp-intact" class="clip" data-start="0" data-duration="11">✓ Chain intact</div>
+    <div id="tp-broke" class="clip" data-start="0" data-duration="11">Chain broken at row 16</div>
+
+    <div id="tp-desk" class="desk">
+      <div class="bar"><i style="left:14px"></i><i style="left:32px"></i><i style="left:50px"></i><span>localhost · tamper demonstration</span></div>
+      <div class="screen">
+        <div id="tp-zoom" class="zoom">
+          <video id="tp-v1" class="clip" src="assets/clips/14-tamper-local.mp4" data-start="0" data-duration="3" muted playsinline></video>
+          <video id="tp-v2" class="clip" src="assets/clips/15-tamper-broken.mp4" data-start="3" data-duration="8" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const D = { k: 0.8203, sw: 1050, sh: 656 };
+    GW.words(tl, "#tp-chapter", 0);
+    GW.words(tl, "#tp-head .w", 0.1, 0.09);
+    GW.words(tl, "#tp-sub", 0.9);
+    tl.fromTo(".tp-b", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)", stagger: 0.08 }, 0.3);
+    tl.fromTo(".tp-l", { scaleX: 0 }, { scaleX: 1, duration: 0.2, stagger: 0.08 }, 0.5);
+    GW.words(tl, "#tp-intact", 1.0);
+    // Camera to the seal chip: intact now, broken after the cut to the edited database.
+    GW.focus(tl, "#tp-zoom", { x: 1000, y: 10, w: 260, h: 50 }, Object.assign({ scale: 2.3, dur: 0.9 }, D), 0.4);
+    tl.fromTo("#tp-pen", { opacity: 0, y: -20, rotation: -20 }, { opacity: 1, y: 0, rotation: 0, duration: 0.35, ease: "back.out(2)" }, 1.8);
+    tl.to("#tp-pen", { x: 6, duration: 0.08, yoyo: true, repeat: 5, ease: "none" }, 2.2);
+    // The break.
+    GW.draw(tl, "#tp-crack-p", 3.0, 0.25);
+    tl.to(["#tp-b3", "#tp-b4", "#tp-b5"], { borderColor: "#b5301c", color: "#b5301c", duration: 0.2, stagger: 0.1 }, 3.05);
+    tl.to(["#tp-l3", "#tp-l4"], { backgroundColor: "#b5301c", duration: 0.2, stagger: 0.1 }, 3.1);
+    tl.to("#tp-l2", { backgroundColor: "#b5301c", scaleX: 0.3, duration: 0.2 }, 3.05);
+    tl.to("#tp-chain", { x: -10, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, 3.05);
+    tl.to("#tp-intact", { opacity: 0, duration: 0.15 }, 3.0);
+    tl.to("#tp-pen", { opacity: 0, duration: 0.15 }, 3.0);
+    tl.fromTo("#tp-broke", { opacity: 0, scale: 1.4, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, 3.4);
+    GW.reset(tl, "#tp-zoom", 7.6, 0.9);
+    GW.out(tl, ["#tp-chapter", "#tp-head", "#tp-sub", "#tp-chain", "#tp-broke"], 10.75);
+    tl.to("#tp-desk", { scale: 0.85, opacity: 0, filter: "blur(14px)", duration: 0.3, ease: "power3.in" }, 10.7);
+    window.__timelines["tamper"] = tl;
+  </script>
+</template>

@@ -1,0 +1,96 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #wt-phone { left: 960px; top: 64px; }
+    #wt-worker, #wt-read { left: 1310px; top: 120px; width: 500px; }
+    #wt-read { border-color: var(--green); }
+    #wt-read .who { color: var(--green); }
+    #wt-read .meter i { background: var(--green); }
+    #wt-photo { position: absolute; left: 1345px; top: 430px; width: 400px; padding: 14px 14px 56px; background: #fff; box-shadow: 0 20px 40px rgba(40,30,10,.25); }
+    #wt-photo img { display: block; width: 372px; height: 279px; object-fit: cover; }
+    #wt-photo .cap { position: absolute; left: 18px; bottom: 14px; font: 600 22px var(--mono); color: var(--ink); }
+    #wt-scan { position: absolute; left: 14px; top: 14px; width: 372px; height: 6px; background: rgba(213,138,34,.85); box-shadow: 0 0 18px rgba(213,138,34,.9); }
+    #wt-cmp { position: absolute; left: 150px; top: 330px; width: 700px; height: 220px; }
+    .wt-num { position: absolute; top: 0; width: 280px; text-align: center; }
+    .wt-num .k { font: 600 20px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+    .wt-num .v { font: 700 112px/1.1 var(--serif); }
+    #wt-spoken { left: 0; } #wt-dial { left: 400px; }
+    #wt-dial .v { color: var(--red); }
+    #wt-neq { position: absolute; left: 288px; top: 40px; width: 110px; text-align: center; font: 700 110px var(--serif); color: var(--red); }
+    #wt-note { position: absolute; left: 152px; top: 560px; width: 680px; font: 400 26px/1.4 var(--sans); color: var(--muted); }
+    #wt-stamp { left: 170px; top: 660px; }
+    #wt-wait { left: 1030px; top: 30px; background: var(--saffron); }
+  </style>
+  <div id="root" data-composition-id="witness" data-width="1920" data-height="1080">
+    <div id="wt-chapter" class="chapter clip" data-start="0" data-duration="13"><b>02</b> · दिखाओ · Show</div>
+    <h1 id="wt-head" class="headline clip" data-start="0" data-duration="13"><span class="w">Voice</span><span class="w"><em>≠</em></span><span class="w">dial.</span></h1>
+
+    <div id="wt-cmp" class="clip" data-start="0" data-duration="13">
+      <div id="wt-spoken" class="wt-num"><div class="k">Worker said</div><div class="v">210°</div></div>
+      <div id="wt-neq">≠</div>
+      <div id="wt-dial" class="wt-num"><div class="k">Dial photo shows</div><div class="v">175°</div></div>
+    </div>
+    <div id="wt-note" class="clip" data-start="0" data-duration="13">Gemini vision reads the photo <b>without</b> the spoken number, so it cannot just agree.</div>
+    <div id="wt-stamp" class="stamp clip" data-start="0" data-duration="13">Needs review</div>
+
+    <div id="wt-phone" class="phone">
+      <div class="screen">
+        <div id="wt-zoom" class="zoom">
+          <video id="wt-v1" class="clip" src="assets/clips/06-witness-phone.mp4" data-start="0" data-duration="5.46" muted playsinline></video>
+          <video id="wt-v2" class="clip" src="assets/clips/07-witness-photo.mp4" data-start="5.46" data-duration="2.47" muted playsinline></video>
+          <video id="wt-v3" class="clip" src="assets/clips/08-witness-wait.mp4" data-start="7.93" data-duration="1.43" muted playsinline></video>
+          <video id="wt-v4" class="clip" src="assets/clips/09-witness-result.mp4" data-start="9.36" data-duration="3.64" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+    <div id="wt-wait" class="label clip" data-start="7.93" data-duration="1.43">⏩ Dial check wait cut</div>
+
+    <div id="wt-worker" class="card clip" data-start="0" data-duration="13">
+      <div class="who">Worker · real recording</div>
+      <div class="hi">बैच पच्चीस, ओवन दो, दो सौ दस डिग्री, दो रिजेक्ट</div>
+      <div class="en">Batch 25. Oven 2. 210 degrees. 2 rejects.</div>
+      <div class="meter" id="wt-m1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="wt-read" class="card clip" data-start="0" data-duration="13">
+      <div class="who">Gawah · read-back</div>
+      <div class="hi">बैच पच्चीस, ओवन दो, दो सौ दस डिग्री, दो रिजेक्ट। सही है?</div>
+      <div class="en">Batch 25. Oven 2. 210 degrees. 2 rejects. Is that right?</div>
+      <div class="meter" id="wt-m2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="wt-photo" class="clip" data-start="0" data-duration="13">
+      <img id="wt-img" src="assets/dial.jpg" alt="Dial photo" />
+      <div id="wt-scan"></div>
+      <div class="cap">dial photo → Gemini vision</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const P = { k: 0.7, sw: 273, sh: 840 };
+    tl.fromTo("#wt-phone", { y: 260, opacity: 0, filter: "blur(16px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 0);
+    GW.words(tl, "#wt-chapter", 0.1);
+    GW.words(tl, "#wt-head .w", 0.2, 0.12);
+    tl.fromTo("#wt-worker", { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0.2);
+    GW.wave(tl, document.querySelectorAll("#wt-m1 i"), 0.3, 6.6, 5);
+    // Spoken value lands first.
+    tl.fromTo("#wt-spoken", { opacity: 0, y: 20, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 2.3);
+    // Read-back replaces the worker card.
+    tl.to("#wt-worker", { opacity: 0, y: -20, filter: "blur(8px)", duration: 0.25, ease: "power2.in" }, 6.85);
+    tl.fromTo("#wt-read", { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 7.0);
+    GW.wave(tl, document.querySelectorAll("#wt-m2 i"), 7.05, 5.9, 7);
+    // The dial photo is taken; vision scans it on its own.
+    tl.fromTo("#wt-photo", { opacity: 0, y: 80, rotation: -9 }, { opacity: 1, y: 0, rotation: 3, duration: 0.6, ease: "expo.out" }, 5.5);
+    tl.fromTo("#wt-scan", { y: 0, opacity: 1 }, { y: 273, duration: 1.1, ease: "power1.inOut", yoyo: true, repeat: 1 }, 6.0);
+    tl.to("#wt-scan", { opacity: 0, duration: 0.2 }, 8.3);
+    // Wait cut, then the mismatch slams in.
+    tl.fromTo("#wt-wait", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.2, ease: "expo.out" }, 7.95);
+    tl.fromTo("#wt-dial", { opacity: 0, y: 20, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 9.4);
+    tl.fromTo("#wt-neq", { opacity: 0, scale: 3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.8)" }, 9.75);
+    GW.words(tl, "#wt-note", 9.6);
+    GW.focus(tl, "#wt-zoom", { x: 16, y: 905, w: 358, h: 76 }, Object.assign({ scale: 1.8, dur: 0.7 }, P), 9.5);
+    GW.stampIn(tl, "#wt-stamp", 10.6, -6);
+    tl.to("#wt-cmp", { x: -8, duration: 0.06, yoyo: true, repeat: 1 }, 10.85);
+    GW.out(tl, ["#wt-chapter", "#wt-head", "#wt-cmp", "#wt-note", "#wt-stamp", "#wt-read", "#wt-photo"], 12.75);
+    tl.to("#wt-phone", { x: -300, opacity: 0, filter: "blur(16px)", duration: 0.3, ease: "power3.in" }, 12.7);
+    window.__timelines["witness"] = tl;
+  </script>
+</template>

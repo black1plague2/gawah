@@ -1,0 +1,71 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #cf-phone { left: 960px; top: 64px; }
+    #cf-head { font-size: 110px; }
+    .cf-rule { position: absolute; left: 152px; width: 640px; display: flex; align-items: center; gap: 18px; font: 500 32px var(--sans); }
+    .cf-rule .m { width: 46px; height: 46px; border-radius: 50%; color: #fff; font: 700 26px/46px var(--sans); text-align: center; flex: none; }
+    .cf-rule .ok { background: var(--green); } .cf-rule .no { background: var(--red); }
+    .cf-rule small { font: 400 24px var(--sans); color: var(--muted); }
+    #cf-r1 { top: 330px; } #cf-r2 { top: 410px; } #cf-r3 { top: 490px; } #cf-r4 { top: 570px; }
+    #cf-saved { left: 1290px; top: 612px; background: var(--green); }
+    #cf-desk { left: 760px; top: 150px; }
+    #cf-hl { left: 800px; top: 316px; }
+    #cf-rowlab { left: 1300px; top: 262px; background: var(--green); }
+    #cf-fly { left: 1004px; top: 640px; font-size: 22px; padding: 6px 14px; border-color: var(--green); }
+  </style>
+  <div id="root" data-composition-id="confirm" data-width="1920" data-height="1080">
+    <div id="cf-chapter" class="chapter clip" data-start="0" data-duration="9"><b>01</b> · हाँ · Confirm</div>
+    <h1 id="cf-head" class="headline clip" data-start="0" data-duration="9"><span class="w"><em>Haan</em></span><span class="w">saves.</span></h1>
+    <div id="cf-r1" class="cf-rule clip" data-start="0" data-duration="9"><span class="m ok">✓</span><span>Haan tap <small>saves</small></span></div>
+    <div id="cf-r2" class="cf-rule clip" data-start="0" data-duration="9"><span class="m ok">✓</span><span>Spoken “yes” <small>saves</small></span></div>
+    <div id="cf-r3" class="cf-rule clip" data-start="0" data-duration="9"><span class="m no">✕</span><span>“No” <small>discards the draft</small></span></div>
+    <div id="cf-r4" class="cf-rule clip" data-start="0" data-duration="9"><span class="m no">✕</span><span>The model <small>can never confirm</small></span></div>
+
+    <div id="cf-phone" class="phone">
+      <div class="screen">
+        <div id="cf-zoom" class="zoom">
+          <video id="cf-v1" class="clip" src="assets/clips/04-confirm-phone.mp4" data-start="0" data-duration="4" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+    <div id="cf-saved" class="label clip" data-start="0" data-duration="9">✓ Saved · सेव हो गया</div>
+    <div id="cf-fly" class="chip clip" data-start="0" data-duration="9">B-14 · Oven 2 · 180 °C · 3</div>
+
+    <div id="cf-desk" class="desk">
+      <div class="bar"><i style="left:14px"></i><i style="left:32px"></i><i style="left:50px"></i><span>Owner dashboard · /dashboard</span></div>
+      <div class="screen">
+        <div id="cf-dzoom" class="zoom">
+          <video id="cf-v2" class="clip" src="assets/clips/05-confirm-dashboard.mp4" data-start="4" data-duration="5" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+    <svg id="cf-hl" class="hl clip" data-start="0" data-duration="9" width="980" height="60" viewBox="0 0 980 60"><rect id="cf-hl-r" x="3" y="3" width="974" height="54" rx="6" pathLength="1" stroke-dasharray="1 1" /></svg>
+    <div id="cf-rowlab" class="label clip" data-start="0" data-duration="9">New row · sealed in the register</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const P = { k: 0.7, sw: 273, sh: 840 };
+    GW.words(tl, "#cf-chapter", 0);
+    GW.words(tl, "#cf-head .w", 0.05, 0.14);
+    GW.focus(tl, "#cf-zoom", { x: 16, y: 640, w: 358, h: 140 }, Object.assign({ scale: 1.6, dur: 0.5 }, P), 0);
+    [["#cf-r1", 0.5], ["#cf-r2", 1.5], ["#cf-r3", 2.7], ["#cf-r4", 4.3]].forEach(([r, t]) => {
+      tl.fromTo(r, { opacity: 0, x: -24, filter: "blur(6px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, t);
+    });
+    // The tap lands about 1.8 s in; the saved banner follows.
+    tl.fromTo("#cf-saved", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.5);
+    GW.focus(tl, "#cf-zoom", { x: 32, y: 1000, w: 326, h: 100 }, Object.assign({ scale: 1.5, dur: 0.6 }, P), 1.15);
+    // Carry across: the saved values leave the phone and land as the dashboard row.
+    tl.fromTo("#cf-fly", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.2 }, 3.45);
+    tl.to(["#cf-phone", "#cf-saved"], { x: -260, scale: 0.6, opacity: 0, filter: "blur(14px)", duration: 0.5, ease: "power3.in" }, 3.6);
+    tl.fromTo("#cf-desk", { opacity: 0, scale: 0.86, x: 220, filter: "blur(14px)" }, { opacity: 1, scale: 1, x: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }, 3.85);
+    tl.to("#cf-fly", { x: -130, y: -324, scale: 1.25, duration: 0.6, ease: "power3.inOut" }, 3.75);
+    tl.to("#cf-fly", { opacity: 0, duration: 0.2 }, 4.45);
+    GW.draw(tl, "#cf-hl-r", 4.6, 0.6);
+    tl.fromTo("#cf-rowlab", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 5.0);
+    // Leave for the witness beat: the desk sinks away, rules clear.
+    GW.out(tl, ["#cf-chapter", "#cf-head", "#cf-r1", "#cf-r2", "#cf-r3", "#cf-r4", "#cf-rowlab", "#cf-hl"], 8.7);
+    tl.to("#cf-desk", { y: 120, opacity: 0, filter: "blur(12px)", duration: 0.3, ease: "power3.in" }, 8.68);
+    window.__timelines["confirm"] = tl;
+  </script>
+</template>

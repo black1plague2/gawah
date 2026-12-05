@@ -1,0 +1,65 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #ak-desk { left: 760px; top: 150px; }
+    #ak-q { position: absolute; left: 150px; top: 330px; width: 560px; padding: 18px 24px; background: var(--navy); color: #fff; border-radius: 18px 18px 18px 4px; font: 500 30px/1.3 var(--sans); }
+    #ak-qt { display: inline-block; white-space: nowrap; overflow: hidden; vertical-align: bottom; }
+    #ak-big { position: absolute; left: 150px; top: 450px; font: 700 128px/1 var(--serif); color: var(--red); }
+    #ak-bigl { position: absolute; left: 400px; top: 482px; width: 300px; font: 500 26px/1.25 var(--sans); color: var(--muted); }
+    .ak-bar { position: absolute; left: 150px; height: 44px; display: flex; align-items: center; }
+    .ak-bar .n { width: 120px; font: 600 24px var(--sans); }
+    .ak-bar .f { height: 30px; background: var(--ink); transform-origin: 0 50%; }
+    .ak-bar .v { margin-left: 12px; font: 600 24px var(--mono); }
+    #ak-b1 { top: 608px; } #ak-b1 .f { width: 380px; }
+    #ak-b2 { top: 662px; } #ak-b2 .f { width: 160px; background: #8b8476; }
+    #ak-cite { position: absolute; left: 152px; top: 728px; font: 500 21px var(--mono); color: var(--green); }
+    #ak-save { left: 150px; top: 770px; width: 560px; padding: 14px 22px; }
+    #ak-save .who { margin: 0; }
+    #ak-save .x { font: 500 26px/1.3 var(--sans); }
+    #ak-stamp { left: 450px; top: 760px; font-size: 26px; border-width: 4px; padding: 4px 12px; }
+  </style>
+  <div id="root" data-composition-id="ask" data-width="1920" data-height="1080">
+    <div id="ak-chapter" class="chapter clip" data-start="0" data-duration="14"><b>04</b> · गवाह से पूछें · Ask</div>
+    <h1 id="ak-head" class="headline narrow clip" data-start="0" data-duration="14"><span class="w">Ask</span><span class="w">the</span><span class="w"><em>records.</em></span></h1>
+    <div id="ak-q" class="clip" data-start="0" data-duration="14"><span id="ak-qt">“Why were rejects higher today?”</span></div>
+    <div id="ak-big" class="clip" data-start="0" data-duration="14">+<span id="ak-n">0</span></div>
+    <div id="ak-bigl" class="clip" data-start="0" data-duration="14">rejects vs. yesterday, from saved records</div>
+    <div id="ak-b1" class="ak-bar clip" data-start="0" data-duration="14"><span class="n">Oven 2</span><span class="f"></span><span class="v">+31</span></div>
+    <div id="ak-b2" class="ak-bar clip" data-start="0" data-duration="14"><span class="n">Oven 1</span><span class="f"></span><span class="v">+13</span></div>
+    <div id="ak-cite" class="clip" data-start="0" data-duration="14">✓ figures cited · tools listed · read-only</div>
+    <div id="ak-save" class="card clip" data-start="0" data-duration="14"><div class="who">Savings card</div><div class="x">Modelled from assumptions</div></div>
+    <div id="ak-stamp" class="stamp clip" data-start="0" data-duration="14">Not measured</div>
+
+    <div id="ak-desk" class="desk">
+      <div class="bar"><i style="left:14px"></i><i style="left:32px"></i><i style="left:50px"></i><span>Owner dashboard · Ask Gawah</span></div>
+      <div class="screen">
+        <div id="ak-zoom" class="zoom">
+          <video id="ak-v1" class="clip" src="assets/clips/12-ask-question.mp4" data-start="0" data-duration="3" muted playsinline></video>
+          <video id="ak-v2" class="clip" src="assets/clips/13-ask-answer.mp4" data-start="3" data-duration="11" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const D = { k: 0.8203, sw: 1050, sh: 656 };
+    tl.fromTo("#ak-desk", { opacity: 0, x: 200, filter: "blur(14px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0);
+    GW.words(tl, "#ak-chapter", 0.1);
+    GW.words(tl, "#ak-head .w", 0.2, 0.12);
+    tl.fromTo("#ak-q", { opacity: 0, y: 20, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "back.out(1.6)" }, 0.45);
+    tl.fromTo("#ak-qt", { maxWidth: 0 }, { maxWidth: 520, duration: 1.4, ease: "steps(32)" }, 0.6);
+    GW.focus(tl, "#ak-zoom", { x: 56, y: 134, w: 900, h: 81 }, Object.assign({ scale: 1.25, dur: 0.8 }, D), 0.4);
+    // Answer arrives: camera to the answer, its headline figure counts up.
+    GW.focus(tl, "#ak-zoom", { x: 56, y: 300, w: 1168, h: 260 }, Object.assign({ scale: 1.2, dur: 0.8 }, D), 3.1);
+    tl.fromTo(["#ak-big", "#ak-bigl"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.1 }, 3.8);
+    GW.count(tl, document.getElementById("ak-n"), 0, 44, 3.9, 1.2);
+    tl.fromTo(["#ak-b1", "#ak-b2"], { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.25 }, 5.0);
+    tl.fromTo(["#ak-b1 .f", "#ak-b2 .f"], { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out", stagger: 0.25 }, 5.0);
+    GW.words(tl, "#ak-cite", 5.9);
+    // Savings: shown as a model, stamped as not measured.
+    tl.fromTo("#ak-save", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 7.4);
+    GW.stampIn(tl, "#ak-stamp", 9.6, -5);
+    GW.out(tl, ["#ak-chapter", "#ak-head", "#ak-q", "#ak-big", "#ak-bigl", "#ak-b1", "#ak-b2", "#ak-cite", "#ak-save", "#ak-stamp"], 13.75);
+    window.__timelines["ask"] = tl;
+  </script>
+</template>

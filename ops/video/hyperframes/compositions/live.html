@@ -1,0 +1,85 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #lv-phone { left: 960px; top: 64px; }
+    #lv-sub { top: 300px; }
+    .lv-chip { left: 150px; }
+    #lv-c1 { top: 430px; } #lv-c2 { top: 430px; left: 420px; }
+    #lv-c3 { top: 520px; } #lv-c4 { top: 520px; left: 420px; }
+    #lv-chips-label { position: absolute; left: 152px; top: 388px; font: 600 18px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+    #lv-worker { left: 1310px; top: 150px; width: 500px; }
+    #lv-read { left: 1310px; top: 470px; width: 500px; border-color: var(--green); }
+    #lv-read .who { color: var(--green); }
+    #lv-read .meter i { background: var(--green); }
+    .lv-tick { opacity: 0; }
+    #lv-flow { position: absolute; left: 152px; top: 640px; width: 640px; font: 500 24px/1.5 var(--sans); color: var(--muted); }
+    #lv-flow b { color: var(--ink); }
+  </style>
+  <div id="root" data-composition-id="live" data-width="1920" data-height="1080">
+    <div id="lv-chapter" class="chapter clip" data-start="0" data-duration="17"><b>01</b> · बोलो · Speak</div>
+    <h1 id="lv-head" class="headline clip" data-start="0" data-duration="17"><span class="w">Speak</span><span class="w">in</span><span class="w"><em>Hindi.</em></span></h1>
+    <h1 id="lv-head2" class="headline clip" data-start="0" data-duration="17"><span class="w">Listen.</span><span class="w"><em>Check.</em></span></h1>
+    <div id="lv-sub" class="sub clip" data-start="0" data-duration="17">Hold to speak · Gemini Live hears the worker</div>
+
+    <div id="lv-chips-label" class="clip" data-start="0" data-duration="17">What Gawah heard</div>
+    <div id="lv-c1" class="chip lv-chip clip" data-start="0" data-duration="17"><span>Batch 14</span><span class="tick lv-tick">✓</span></div>
+    <div id="lv-c2" class="chip lv-chip clip" data-start="0" data-duration="17"><span>Oven 2</span><span class="tick lv-tick">✓</span></div>
+    <div id="lv-c3" class="chip lv-chip clip" data-start="0" data-duration="17"><span>180 °C</span><span class="tick lv-tick">✓</span></div>
+    <div id="lv-c4" class="chip lv-chip clip" data-start="0" data-duration="17"><span>3 rejects</span><span class="tick lv-tick">✓</span></div>
+    <div id="lv-flow" class="clip" data-start="0" data-duration="17">Nothing is saved yet. Gawah reads the draft back <b>in Hindi</b>, and waits for the worker.</div>
+
+    <div id="lv-phone" class="phone">
+      <div class="screen">
+        <div id="lv-zoom" class="zoom">
+          <video id="lv-v1" class="clip" src="assets/clips/01-live_intro-phone.mp4" data-start="0" data-duration="4" muted playsinline></video>
+          <video id="lv-v2" class="clip" src="assets/clips/02-live-phone.mp4" data-start="4" data-duration="6.656" muted playsinline></video>
+          <video id="lv-v3" class="clip" src="assets/clips/03-live-phone.mp4" data-start="10.656" data-duration="6.344" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+
+    <div id="lv-worker" class="card clip" data-start="0" data-duration="17">
+      <div class="who">Worker · real recording</div>
+      <div class="hi">बैच चौदह, ओवन दो, एक सौ अस्सी डिग्री, तीन रिजेक्ट</div>
+      <div class="en">Batch 14. Oven 2. 180 degrees. 3 rejects.</div>
+      <div class="meter" id="lv-m1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="lv-read" class="card clip" data-start="0" data-duration="17">
+      <div class="who">Gawah · Gemini Live read-back</div>
+      <div class="hi">बैच चौदह, ओवन दो, एक सौ अस्सी डिग्री, तीन रिजेक्ट, सही है?</div>
+      <div class="en">Batch 14. Oven 2. 180 degrees. 3 rejects. Is that right?</div>
+      <div class="meter" id="lv-m2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const P = { k: 0.7, sw: 273, sh: 840 };
+    tl.fromTo("#lv-phone", { x: 520, opacity: 0, filter: "blur(18px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 0);
+    GW.words(tl, "#lv-chapter", 0.15);
+    GW.words(tl, "#lv-head .w", 0.25, 0.1);
+    GW.words(tl, "#lv-sub", 0.7);
+    GW.focus(tl, "#lv-zoom", { x: 16, y: 273, w: 358, h: 158 }, Object.assign({ scale: 1.3 }, P), 0.9);
+    GW.reset(tl, "#lv-zoom", 3.6);
+    tl.fromTo("#lv-worker", { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 3.85);
+    GW.wave(tl, document.querySelectorAll("#lv-m1 i"), 4.0, 6.6, 1);
+    GW.words(tl, "#lv-chips-label", 4.5);
+    [["#lv-c1", 4.9], ["#lv-c2", 6.1], ["#lv-c3", 7.4], ["#lv-c4", 8.9]].forEach(([c, t]) => {
+      tl.fromTo(c, { opacity: 0, scale: 0.6, filter: "blur(6px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.35, ease: "back.out(1.7)" }, t);
+    });
+    GW.out(tl, "#lv-head .w", 10.5);
+    tl.set("#lv-head2 .w", { opacity: 0 }, 0);
+    GW.words(tl, "#lv-head2 .w", 10.7, 0.12);
+    tl.to("#lv-sub", { opacity: 0, duration: 0.2 }, 10.5);
+    tl.fromTo("#lv-read", { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 10.7);
+    tl.to("#lv-worker", { opacity: 0.45, duration: 0.3 }, 10.7);
+    GW.wave(tl, document.querySelectorAll("#lv-m2 i"), 10.8, 6.0, 3);
+    GW.focus(tl, "#lv-zoom", { x: 16, y: 560, w: 358, h: 520 }, Object.assign({ scale: 1.3 }, P), 11.0);
+    [["#lv-c1", 11.7], ["#lv-c2", 12.9], ["#lv-c3", 14.1], ["#lv-c4", 15.4]].forEach(([c, t]) => {
+      tl.fromTo(c + " .tick", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }, t);
+      tl.to(c, { borderColor: "#2d6a4c", duration: 0.2 }, t);
+    });
+    GW.words(tl, "#lv-flow", 12.2);
+    GW.out(tl, ["#lv-chapter", "#lv-head2", "#lv-chips-label", "#lv-c1", "#lv-c2", "#lv-c3", "#lv-c4", "#lv-flow", "#lv-worker", "#lv-read"], 16.75);
+    window.__timelines["live"] = tl;
+  </script>
+</template>

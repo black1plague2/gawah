@@ -1,0 +1,65 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #in-sheet { position: absolute; left: 1030px; top: 190px; width: 700px; height: 560px; background: #fbf7ee; border: 1px solid rgba(0,0,0,.14); box-shadow: 0 24px 50px rgba(60,40,10,.18); }
+    #in-sheet .ttl { position: absolute; left: 44px; top: 34px; font: 600 30px var(--serif); }
+    #in-sheet .ttl span { font: 700 30px var(--deva); color: var(--muted); margin-left: 12px; }
+    .in-row { position: absolute; left: 44px; width: 612px; height: 66px; border-bottom: 1.5px solid rgba(39,52,107,.25); font: italic 500 38px/66px var(--serif); color: #2b3a7a; white-space: nowrap; }
+    #in-r1 { top: 110px; } #in-r2 { top: 176px; } #in-r3 { top: 242px; } #in-r4 { top: 308px; }
+    #in-r4 .num { position: relative; display: inline-block; }
+    #in-smudge { position: absolute; left: 228px; top: 306px; width: 150px; height: 80px; border-radius: 50%; background: radial-gradient(ellipse, rgba(43,58,122,.55), rgba(43,58,122,0) 70%); }
+    #in-q { position: absolute; left: 470px; top: 196px; font: 700 160px var(--serif); color: #b8731a; }
+    #in-ring { position: absolute; left: 204px; top: 296px; overflow: visible; }
+    #in-ring ellipse { fill: none; stroke: var(--saffron); stroke-width: 5; }
+    #in-stamp { left: 1210px; top: 640px; font-size: 54px; padding: 10px 26px; border-width: 6px; }
+    #in-stamp .d { font: 700 58px var(--deva); margin-right: 14px; letter-spacing: 0; }
+    #in-sub { top: 570px; }
+    #in-meet { position: absolute; left: 150px; top: 470px; font: 600 64px var(--serif); }
+    #in-meet b { color: var(--red); }
+  </style>
+  <div id="root" data-composition-id="intro" data-width="1920" data-height="1080">
+    <div id="in-chapter" class="chapter clip" data-start="0" data-duration="8"><b>Gawah</b> · गवाह · witness</div>
+    <h1 id="in-head" class="headline clip" data-start="0" data-duration="8">
+      <span class="w">A</span><span class="w">number</span><span class="w">on</span><span class="w">paper.</span><br />
+      <span class="w">Who</span><span class="w">can</span><span class="w"><em>check</em></span><span class="w">it?</span>
+    </h1>
+    <div id="in-sub" class="sub clip" data-start="0" data-duration="8">A Hindi voice logbook for the factory floor.</div>
+    <div id="in-meet" class="clip" data-start="0" data-duration="8">Meet <b>Gawah</b>.</div>
+
+    <div id="in-sheet" class="clip" data-start="0" data-duration="8">
+      <div class="ttl">Shift register<span>रजिस्टर</span></div>
+      <div id="in-r1" class="in-row">B-11 · Oven 1 · 176° · 2 rej</div>
+      <div id="in-r2" class="in-row">B-12 · Oven 2 · 182° · 4 rej</div>
+      <div id="in-r3" class="in-row">B-13 · Oven 1 · 179° · 1 rej</div>
+      <div id="in-r4" class="in-row">B-14 · Oven 2 · <span class="num">1?0°</span> · 3 rej</div>
+      <div id="in-smudge"></div>
+      <svg id="in-ring" width="200" height="100" viewBox="0 0 200 100"><ellipse id="in-ring-e" cx="100" cy="50" rx="92" ry="42" pathLength="1" stroke-dasharray="1 1" /></svg>
+      <div id="in-q">?</div>
+    </div>
+    <div id="in-stamp" class="stamp clip" data-start="0" data-duration="8"><span class="d">गवाह</span>Gawah</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Sheet arrives, rows are written in by a pen (left-to-right clip reveal).
+    tl.fromTo("#in-sheet", { opacity: 1, y: 40, rotation: 2.5 }, { opacity: 1, y: 0, rotation: 1.2, duration: 0.9, ease: "expo.out" }, 0.1);
+    ["#in-r1", "#in-r2", "#in-r3", "#in-r4"].forEach((r, i) => {
+      tl.fromTo(r, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.55, ease: "power1.inOut" }, 0.5 + i * 0.42);
+    });
+    GW.words(tl, "#in-chapter", 0.2);
+    tl.fromTo("#in-head .w", { color: "#b9b1a2" }, { color: "#1d1b17", duration: 0.25, stagger: 0.12, ease: "power2.out" }, 0.3);
+    tl.fromTo("#in-head em", { color: "#b9b1a2" }, { color: "#b5301c", duration: 0.25 }, 1.0);
+    // The figure smudges; a question rings it.
+    tl.fromTo("#in-smudge", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power2.out" }, 2.5);
+    GW.draw(tl, "#in-ring-e", 2.8, 0.55);
+    tl.fromTo("#in-q", { opacity: 0, scale: 0.4, rotation: -20 }, { opacity: 1, scale: 1, rotation: 8, duration: 0.4, ease: "back.out(2)" }, 3.15);
+    // "Meet Gawah": the witness stamp lands on the page.
+    GW.words(tl, "#in-meet", 4.9);
+    GW.stampIn(tl, "#in-stamp", 5.3, -7);
+    tl.to("#in-sheet", { x: -6, y: 4, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.inOut" }, 5.52);
+    GW.words(tl, "#in-sub", 5.5);
+    // Leave: the page and headline blur away as the phone arrives.
+    tl.to(["#in-head", "#in-meet", "#in-sub", "#in-chapter"], { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power2.in" }, 7.78);
+    tl.to(["#in-sheet", "#in-stamp"], { x: -420, opacity: 0, filter: "blur(16px)", duration: 0.35, ease: "power3.in" }, 7.6);
+    window.__timelines["intro"] = tl;
+  </script>
+</template>

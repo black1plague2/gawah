@@ -1,0 +1,33 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #tg-line { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font: 700 170px/1.1 var(--deva); }
+    #tg-line .w { display: inline-block; margin: 0 0.18em; }
+    #tg-line .w3 { color: var(--red); }
+    #tg-en { position: absolute; left: 0; right: 0; top: 540px; text-align: center; font: 500 46px var(--serif); color: var(--ink); }
+    #tg-en em { font-style: normal; color: var(--red); }
+    #tg-rule { position: absolute; left: 760px; top: 630px; width: 400px; height: 3px; background: var(--ink); transform-origin: 50% 50%; }
+    #tg-foot { position: absolute; left: 0; right: 0; top: 670px; text-align: center; font: 500 28px var(--mono); color: var(--muted); letter-spacing: .04em; }
+    #tg-stamp { left: 1450px; top: 430px; font-size: 34px; }
+  </style>
+  <div id="root" data-composition-id="tagline" data-width="1920" data-height="1080">
+    <div id="tg-line" class="clip" data-start="0" data-duration="7"><span class="w w1">बोलो।</span><span class="w w2">दिखाओ।</span><span class="w w3">गवाह है।</span></div>
+    <div id="tg-en" class="clip" data-start="0" data-duration="7">Speak it. Show it. <em>Gawah is your witness.</em></div>
+    <div id="tg-rule" class="clip" data-start="0" data-duration="7"></div>
+    <div id="tg-foot" class="clip" data-start="0" data-duration="7">Gemini Live · ADK · Gemini vision · Vertex AI on Google Cloud</div>
+    <div id="tg-stamp" class="stamp clip" data-start="0" data-duration="7">Sealed</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Each word inks in as it is spoken (light grey to ink, no movement).
+    [[".w1", 0.1], [".w2", 1.1], [".w3", 2.2]].forEach(([w, t]) => {
+      tl.fromTo("#tg-line " + w, { opacity: 0, filter: "blur(10px)", color: "#c9c1b2" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, t);
+      tl.to("#tg-line " + w, { color: w === ".w3" ? "#b5301c" : "#1d1b17", duration: 0.35 }, t + 0.2);
+    });
+    GW.words(tl, "#tg-en", 3.3);
+    tl.fromTo("#tg-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 3.6);
+    GW.words(tl, "#tg-foot", 3.9);
+    GW.stampIn(tl, "#tg-stamp", 4.4, -10);
+    window.__timelines["tagline"] = tl;
+  </script>
+</template>

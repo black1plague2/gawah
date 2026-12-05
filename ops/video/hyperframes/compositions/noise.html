@@ -1,0 +1,54 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #nz-grid { position: absolute; left: 1000px; top: 170px; width: 780px; height: 600px; }
+    .nz-t { position: absolute; width: 175px; height: 170px; border: 2px solid rgba(29,27,23,.5); border-radius: 10px; background: #fbf8f1; }
+    .nz-t .lab { position: absolute; left: 14px; top: 10px; font: 600 21px var(--mono); color: var(--muted); }
+    .nz-t .wv { position: absolute; left: 14px; right: 14px; top: 56px; height: 56px; display: flex; align-items: center; gap: 3px; }
+    .nz-t .wv i { flex: 1; background: var(--navy); border-radius: 2px; opacity: .55; }
+    .nz-t .res { position: absolute; right: 12px; bottom: 10px; width: 40px; height: 40px; border-radius: 50%; color: #fff; text-align: center; font: 700 24px/40px var(--sans); background: var(--green); }
+    .nz-t .res.bad { background: var(--saffron); }
+    #nz-big { position: absolute; left: 150px; top: 360px; font: 700 190px/1 var(--serif); }
+    #nz-big span { color: var(--green); }
+    #nz-bigl { position: absolute; left: 156px; top: 560px; width: 640px; font: 500 30px/1.35 var(--sans); }
+    #nz-cav { position: absolute; left: 156px; top: 680px; width: 640px; font: 500 22px/1.5 var(--mono); color: var(--muted); }
+    #nz-mixer { position: absolute; left: 1000px; top: 800px; font: 600 20px var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  </style>
+  <div id="root" data-composition-id="noise" data-width="1920" data-height="1080">
+    <div id="nz-chapter" class="chapter clip" data-start="0" data-duration="9"><b>06</b> · Real noise</div>
+    <h1 id="nz-head" class="headline clip" data-start="0" data-duration="9"><span class="w">Real</span><span class="w">noise.</span><span class="w"><em>A</em></span><span class="w"><em>small</em></span><span class="w"><em>test.</em></span></h1>
+    <div id="nz-big" class="clip" data-start="0" data-duration="9"><span id="nz-n">0</span>/12</div>
+    <div id="nz-bigl" class="clip" data-start="0" data-duration="9">scripted Hindi lines fully correct, spoken beside a running mixer grinder.</div>
+    <div id="nz-cav" class="clip" data-start="0" data-duration="9">One speaker. A real factory floor is still unproven.</div>
+    <div id="nz-grid" class="clip" data-start="0" data-duration="9"></div>
+    <div id="nz-mixer" class="clip" data-start="0" data-duration="9">12 real clips · one speaker · mixer grinder running</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Build the 12 clip tiles; waveform heights are fixed, seeded values.
+    const grid = document.getElementById("nz-grid");
+    let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 12; i++) {
+      const t = document.createElement("div");
+      t.className = "nz-t"; t.id = "nz-t" + i;
+      t.style.left = (i % 4) * 195 + "px"; t.style.top = Math.floor(i / 4) * 195 + "px";
+      let bars = "";
+      for (let b = 0; b < 22; b++) bars += '<i style="height:' + Math.round(8 + rnd() * 48) + 'px"></i>';
+      t.innerHTML = '<div class="lab">line ' + (i + 1) + '</div><div class="wv">' + bars + '</div><div class="res' + (i === 11 ? " bad" : "") + '">' + (i === 11 ? "!" : "✓") + "</div>";
+      grid.appendChild(t);
+    }
+    GW.words(tl, "#nz-chapter", 0.1);
+    GW.words(tl, "#nz-head .w", 0.2, 0.1);
+    tl.fromTo(".nz-t", { opacity: 0, scale: 0.85, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.06 }, 0.3);
+    tl.fromTo(".nz-t .res", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2.4)", stagger: 0.2 }, 1.0);
+    tl.fromTo(["#nz-big", "#nz-bigl"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.12 }, 1.2);
+    GW.count(tl, document.getElementById("nz-n"), 0, 11, 1.2, 2.2);
+    tl.to("#nz-t11", { borderColor: "#d58a22", duration: 0.2 }, 3.25);
+    GW.words(tl, "#nz-mixer", 2.0);
+    GW.words(tl, "#nz-cav", 4.4);
+    GW.out(tl, ["#nz-chapter", "#nz-head", "#nz-big", "#nz-bigl", "#nz-cav", "#nz-mixer"], 8.75);
+    tl.to("#nz-grid", { scale: 0.92, opacity: 0, filter: "blur(10px)", duration: 0.25, ease: "power3.in" }, 8.72);
+    window.__timelines["noise"] = tl;
+  </script>
+</template>

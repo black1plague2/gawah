@@ -1,139 +1,160 @@
-# Gawah — बोलो। दिखाओ। गवाह है।
+<div align="center">
 
-**Bolo. Dikhao. Gawah hai.** (Say it. Show it. It's witnessed.)
+# गवाह · Gawah
 
-Gawah is a Hindi voice production logbook for small factory lines.
-- A worker speaks the batch record and confirms the read-back with "haan".
-- A photo of the dial is checked separately.
-- Every saved row is sealed in a hash chain, so later edits show.
+### बोलो। दिखाओ। गवाह है।
+**Say it. Show it. Gawah is your witness.**
 
-**Live:** https://gawah-508139759160.asia-south1.run.app
+A Hindi voice logbook for small factories, where every record is spoken, checked and sealed.
 
-**Try it:** start at `/demo` (side-by-side view) or `/tour` (guided tour of the dashboard).
+[**▶ Try it live**](https://gawah-508139759160.asia-south1.run.app/demo) · [Guided tour](https://gawah-508139759160.asia-south1.run.app/tour) · [What we measured](docs/measurements.md)
 
-**No mic or no Hindi?** Use the 3-step fast path on `/demo`:
-1. **Fill a sample shift** adds a sample day to an empty log (`POST /api/demo/seed`).
-2. **Log one record by sample** plays a Hindi sample on the operator's phone. Tap **हाँ ✓** to save it.
-3. **Ask Gawah a question** puts "Why were rejects higher today?" in the Ask Gawah box.
+![Gemini Live](https://img.shields.io/badge/Gemini_Live-Hindi_voice-27346b) ![Gemini vision](https://img.shields.io/badge/Gemini_vision-dial_check-27346b) ![ADK](https://img.shields.io/badge/Google_ADK-agents-27346b) ![Gemini Enterprise](https://img.shields.io/badge/Gemini_Enterprise-Ask_Gawah-2d6a4c) ![Cloud Run](https://img.shields.io/badge/Cloud_Run-asia--south1-555) ![Tests](https://img.shields.io/badge/tests-1%2C515_passed-2d6a4c)
 
-Sample rows are sealed like any other record.
+<img src="docs/img/ui/demo-1440.png" alt="The worker's phone and the owner's dashboard side by side" width="860" />
 
-![Operator and dashboard side by side](docs/img/ui/demo-1440.png)
+</div>
 
-## The problem
+---
 
-Most small factories in India record production on paper.
-- Operators write the temperature, batch and rejects late, often at the end of the shift.
-- Supervisors copy the numbers up by hand.
-- Owners cannot tell which numbers to trust.
+## 📒 The problem
 
-Factory software is English-first and priced for large plants. Gawah lets the worker speak the record in their own language, at the machine, and makes each record hard to fake.
+In most small Indian factories, the shift register is paper. Numbers are written late, copied by hand, and nobody can tell which ones to trust. Factory software is English-first and built for big plants.
 
-## What the worker does (`/operator`)
+**Gawah lets the worker simply say the record, in Hindi, at the machine.** It is then checked, confirmed and sealed.
 
-The screen is Devanagari-first, with the Roman or English word under each label. A small badge shows whether Gemini Live is on, connecting or offline. If there is no mic, the **No mic? Try a sample** link sits under the mic button.
+## 🎙️ How it works, in four steps
 
-1. Hold **बोलने के लिए दबाएँ** and say: *"Batch chaudah, oven do, ek sau assi degree, teen reject."*
-2. Gemini Live reads it back in Hindi: *"बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?"*
-3. Tap **हाँ ✓** (Haan) or say "haan" to save, or **नहीं ✗** (Nahi) or "nahi" to change it.
-   - Only a Haan tap or a plain yes/no answer can confirm. The model cannot save on its own.
-4. Optionally take a **Dial photo**. Gemini vision reads the gauge without being told the spoken number.
-   - While the dial is read, the screen shows "Gemini is reading the dial… usually 15–45 s", with a seconds counter.
-   - If the two differ by more than 5 °C, or the dial is unreadable, the record is saved marked **Needs review**.
-5. **Show dial** (optional camera view): Live sees the gauge and only helps frame it ("move closer", "the dial is covered").
-   - It never says a number. The decisive check is always the separate still photo.
-6. **Machine band** logs downtime by voice, with a reason.
+```mermaid
+flowchart LR
+    A["🗣️ <b>Bolo</b><br/>Worker says:<br/><i>batch 14, oven 2,<br/>180 degree, 3 reject</i>"]
+    B["🔁 <b>Read-back</b><br/>Gawah repeats it<br/>in Hindi:<br/><i>sahi hai?</i>"]
+    C["✅ <b>Haan</b><br/>Only the worker's<br/>yes saves it"]
+    D["📷 <b>Dikhao</b><br/>A dial photo is<br/>checked on its own"]
+    E["🔒 <b>Gawah hai</b><br/>Sealed in the<br/>register"]
+    A --> B --> C --> D --> E
+    style A fill:#e8ecf7,stroke:#27346b
+    style B fill:#e8ecf7,stroke:#27346b
+    style C fill:#e3f0e8,stroke:#2d6a4c
+    style D fill:#fbf1e2,stroke:#d58a22
+    style E fill:#e3f0e8,stroke:#2d6a4c
+```
 
-## What the owner sees (`/dashboard`, `/audit`)
+**Three promises:**
 
-- **Headline tiles:** estimated monthly savings, batches today, out-of-limit temperatures, rejects above the limit and records needing review.
-- **Charts:** rejects by machine and downtime by reason.
-- **Needs review:** a supervisor sees the photo, the dial reading and the spoken value. They accept the dial value, accept the spoken value, or reject the record. The decision is sealed in its own entry, and the original record never changes.
-- **Ask Gawah:** plain-language questions such as "Which records need review today?" or "Why were rejects higher today than yesterday?".
-  - The answer is built from fixed database queries, so every number comes from the records, not from the model.
-- **Register** (`/audit`): a printable sealed register. **Chain intact** verifies every row, downtime entry and review. If a row is edited behind the app, verification names the first broken entry.
-- **Record detail** is a printed card. Register and dashboard rows are tinted by state: out of limit, needs review, or reviewed.
-- **Shift handover:** the **Write shift handover** button on the dashboard writes five lines: records, out-of-limit batches, records needing review, the top downtime reason, and one suggested check. It writes in English or Hindi.
-  - Every number is checked against the records. If the model's answer fails that check or is slow, a template built directly from the records is shown instead. The button always gives an answer.
-- **Savings card:** scrap avoided, downtime recovered, logging time and compiling time, all from inputs the owner can edit. Station defaults model Rs 27,560/month for a bakery and Rs 88,053.33/month for moulding; these are assumptions, not measured returns.
-
-## How Gemini is used
-
-| Part | Model and API | What it does |
+| | Promise | How |
 |---|---|---|
-| Voice logging | `gemini-3.8-live` native audio via **ADK** `Runner.run_live` on Vertex AI (us-central1) | Hindi or Hinglish speech in and out, push-to-talk turns, and tool calls: `propose_record`, `confirm`, `save_record`, `log_downtime`, plus two read-only helpers, `check_dial` and `shift_status`. Server-side session state refuses any save the worker has not confirmed. |
-| Dial witness | `gemini-3.8-flash` vision with structured JSON output | Reads the dial (reading, unit, legible) **without** the spoken number, so it can't be swayed by it. The server compares the two values and seals the photo's SHA-256 with the row. |
-| Dial guidance | Live video frames (1 per second, 768 px) | Helps the worker point the camera. Guidance only. |
-| Ask Gawah | `gemini-3.8-flash` through an ADK agent with read-only query tools | Answers owner questions; the answer is rejected unless its figures match the tool results. |
-| Ask Gawah in Gemini Enterprise | The same Owner Analyst ADK agent deployed to **Agent Runtime** and registered in a **Gemini Enterprise** app | Owners chat with it inside Gemini Enterprise; it reads Gawah's public read-only API and cites figures. Checked on 5 Dec 2026 against the official service. |
+| 🙋 | **The AI never saves on its own.** | Only a Haan tap or a plain spoken yes confirms. Silence or the model's own words can't. |
+| 👁️ | **The dial can't be talked into agreeing.** | Gemini reads the dial photo *without* hearing the spoken number, then the two are compared. |
+| 🔗 | **Nobody can quietly change a number later.** | Every record joins a SHA-256 chain. Edit one row behind the app and the register shows where the chain broke. |
 
-No API keys are used anywhere. The server reaches Vertex AI with Application Default Credentials; on Cloud Run, that is the service account.
+## 🚦 When the voice and the dial disagree
 
-## Architecture
-
+```mermaid
+sequenceDiagram
+    autonumber
+    actor W as 👷 Worker
+    participant G as 🤖 Gawah
+    participant V as 📷 Gemini vision
+    actor S as 🧑‍💼 Supervisor
+    W->>G: "Batch 25, oven 2, 210 degree"
+    G-->>W: "बैच 25, ओवन 2, 210 डिग्री। सही है?"
+    W->>V: Dial photo (no number given)
+    V-->>G: Dial reads 175 °C
+    G-->>W: "Dial 175 dikha raha hai, aapne 210 bola"
+    W->>G: Haan ✓
+    Note over G: Saved, marked Needs review (210 ≠ 175)
+    G->>S: Shows the photo and both numbers
+    S->>G: "Use the dial: 175 °C"
+    Note over G: The decision is sealed as a new entry.<br/>The original record stays as it was.
 ```
-Worker phone (mic, dial photo, camera)
-   │  PCM16 audio + JSON over WebSocket /ws/live      photo → POST /api/witness
-   ▼
-FastAPI on Cloud Run ──run_live──► ADK agent ◄──► Gemini Live (Vertex AI)
-   │                                   │ tools: propose → confirm guard → save
-   │                                   ▼
-   │                       Rule parser (station limits, read-back text)
-   ▼
-Store: SQLite or Postgres, one SHA-256 chain over rows, downtime and reviews
-   ▼
-Owner dashboard · Register · Ask Gawah · Seal verify
+
+## 👀 What each person sees
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**👷 Worker** · `/operator`
+- Hindi first, with English under each label
+- Hold to speak, hear the read-back, tap **हाँ ✓**
+- **No mic?** One tap plays a sample instead
+- Log machine downtime by voice
+
+</td>
+<td width="50%" valign="top">
+
+**🧑‍💼 Owner and supervisor** · `/dashboard`, `/audit`
+- Today's batches, rejects, out-of-limit readings
+- A **Needs review** queue with the dial photo
+- **Ask Gawah:** "Why were rejects higher today?"
+- A printable register with a **Chain intact** badge
+
+</td>
+</tr>
+<tr>
+<td><img src="ops/submission/shots/dashboard-review-1440.png" alt="Needs review queue" /></td>
+<td><img src="ops/submission/shots/register-chain-1440.png" alt="Sealed register, chain intact" /></td>
+</tr>
+</table>
+
+> 💡 **Judges without a mic or Hindi:** on [`/demo`](https://gawah-508139759160.asia-south1.run.app/demo), press **Fill a sample shift**, then **Log one record by sample**, then **Ask Gawah a question**. Three taps, under a minute.
+
+## 🧠 Where Gemini does the work
+
+```mermaid
+flowchart LR
+    P["📱 Worker phone<br/>voice · dial photo"]
+    O["🧑‍💼 Owner"]
+    subgraph GC["☁️ Google Cloud · Vertex AI · no API keys"]
+        R["⚙️ Gawah on Cloud Run<br/>guards: no AI can save"]
+        L["🎙️ Gemini Live<br/>through Google ADK<br/>Hindi read-back"]
+        V["👁️ Gemini vision<br/>reads the dial blind"]
+        A["💬 Ask Gawah<br/>read-only analyst"]
+        E["🏢 Gemini Enterprise<br/>Ask Gawah agent"]
+        S[("🔒 Sealed register<br/>SHA-256 chain")]
+    end
+    P --> R
+    R <--> L
+    R --> V
+    R --> S
+    O --> A --> S
+    O --> E --> A
+    style GC fill:#f6f3ec,stroke:#27346b,stroke-dasharray: 5 5
+    style S fill:#e3f0e8,stroke:#2d6a4c
+    style E fill:#e3f0e8,stroke:#2d6a4c
 ```
 
-`server/domain` holds the pure contracts, parser and station data. `server/store` holds storage and the seal. `server/agents` holds Live, the witness and the analyst. `server/api` holds thin routes. `web/` is plain HTML, CSS and ES modules.
+| Gemini piece | What it does in Gawah |
+|---|---|
+| **Gemini Live** (`gemini-3.8-live`, via ADK `Runner.run_live`) | Hears the worker in Hindi or Hinglish and speaks the read-back. It can only *propose* a record; server code decides what is saved. |
+| **Gemini vision** (`gemini-3.8-flash`) | Reads the dial photo on its own. It also guides the camera ("move closer"), but never says a number. |
+| **Ask Gawah** (ADK agent, `gemini-3.8-flash`) | Answers owners' questions from fixed, read-only queries. Any answer whose numbers don't match the records is thrown away. |
+| **Gemini Enterprise** | The same agent, deployed to Agent Runtime and registered as **Ask Gawah**, so owners can chat with it inside Gemini Enterprise. Checked against the live service on 5 Dec 2026. |
 
-## Measured
+All Gemini calls go through Vertex AI with Google Application Default Credentials. There are no API keys anywhere.
 
-- **Noise bench:** one speaker, 12 scripted lines per cell (full table in [docs/measurements.md](docs/measurements.md)).
-  - Live gets every field right on 10/12 clean lines, and 11/12 beside a running mixer grinder.
-  - With synthetic noise mixed in, it scores 71% at 20 dB and 10 dB, and collapses near 0 dB.
-  - Median Live transcription latency is about 0.48 s.
-- **End-to-end on Cloud Run:** first audio started 2.3 s after the input clip ended in the 5 Dec 2026 official smoke; the sealed Live save passed.
-  - Today's dial upload took 35.80 s; Ask Gawah answered in 12.73 s. These are single runs, not latency guarantees.
-  - A separate screenshot check saved spoken 210 °C against dial 180 °C as a mismatch needing review; the 23-entry chain verified intact.
-- **Tests:** 1,499 passed automated tests, with 18 Postgres integration checks skipped, offline, with Gemini and ADK mocked. They include property-based tests of the save guard and the seal. A GitHub Actions workflow (`.github/workflows/test.yml`) runs pytest with coverage.
+## 📏 What we measured (and what we didn't)
 
-Not yet proven: other speakers and accents, a real factory floor, and the savings figures, which are modelled, not measured. A two-week pilot is the next step.
+```mermaid
+pie showData title Hindi lines fully correct, beside a running mixer grinder
+    "Correct" : 11
+    "Not fully correct" : 1
+```
 
-## Release 2.3
+| Check | Result |
+|---|---|
+| Quiet room, 12 lines, one speaker | **10 of 12** fully correct |
+| Beside a mixer grinder | **11 of 12** fully correct |
+| Read-back starts after you stop speaking | about **2.3 s** (live service, 5 Dec) |
+| Automated tests | **1,515 passed**, 18 Postgres checks skipped |
 
-What changed for users:
-- Judges have a fast path on `/demo` that needs no mic and no Hindi (see the top of this page).
-- The operator screen is Devanagari-first, with Roman or English glosses, a "No mic? Try a sample" link, a Gemini Live status badge and a dial-check progress line.
-- Shift handover on the dashboard (see the owner section above).
-- Record detail is a printed card. Register and dashboard rows are tinted by state.
+**Not proven yet:** other speakers and accents, a real factory floor, and the savings figures. The savings card is a **model built from the owner's own assumptions, not a measured result**. A two-week factory pilot is next. Full numbers: [docs/measurements.md](docs/measurements.md).
 
-What changed for reliability and security:
-- Request size limits.
-- Per-IP limits on writes, vision, Ask Gawah and Live sockets.
-- Caps on the photo store.
-- HSTS and Permissions-Policy headers.
-- The seal check now also catches two swapped records.
-- 1,499 passed automated tests, with 18 Postgres integration checks skipped, including property-based tests of the save guard and the seal, and a CI workflow.
+## 🛠️ Run it yourself
 
-## Release 2.2
-
-What changed for users:
-- Pages link to each other. The operator page has a nav (Operator, Dashboard, Register, Tour). `/demo` has a link row (Home, Guided tour, Full dashboard and Ask Gawah, Sealed register, What is measured). The dashboard tour steps 6 and 7 now work.
-- Colour now means something. Blue is voice and read-back. Green is saved, sealed or savings. Amber is needs review or waiting. Brick red is out of limit or an error. A tile only takes a colour when its count is above 0.
-
-What changed for reliability:
-- Unclaimed dial photos are deleted after 30 minutes (at most 200 are kept). Dial checks are limited to 1 per client, 4 at once and 20 a minute. Ask Gawah waits up to 20 s for a busy slot instead of failing. At most 6 Live sessions run at once. Writes are limited to 30 a minute per IP, with a 5000-record cap. Security headers are on, and the Live socket refuses pages from other sites.
-
-Official release 2.3 content was verified on 5 Dec by comparing three served files with the release tag. The only byte differences were CRLF line endings in the deployment. See [verification evidence](ops/submission/VERIFICATION.md), [screenshots](ops/submission/shots/) and the [submission checklist](ops/submission/SUBMIT_CHECKLIST.md).
-
-Tools:
-- `ops/tools/smoke.py` is the post-deploy check. It ran ALL PASS on the official release 2 service, including a real Live save (first audio 2.3 s).
-- `ops/tools/demo_seed.py` rebuilds a believable day after a cold start (oven batches 1-8, moulding 31-33, and an optional dial record, batch 22).
-
-## Run locally
-
-Use Python 3.12 and a Google Cloud project with Vertex AI.
+<details>
+<summary><b>Local setup</b> (Python 3.12 and a Google Cloud project with Vertex AI)</summary>
 
 ```powershell
 py -3.12 -m venv .venv
@@ -145,28 +166,47 @@ $env:GOOGLE_CLOUD_LOCATION = "global"
 $env:GAWAH_LIVE_LOCATION = "us-central1"
 $env:GAWAH_LIVE_MODEL = "gemini-3.8-live"
 $env:GAWAH_VISION_MODEL = "gemini-3.8-flash"
-$env:GAWAH_LIVE_VIDEO = "1"   # optional: the Show dial camera guidance
+$env:GAWAH_LIVE_VIDEO = "1"   # optional: camera guidance for the dial
 .venv\Scripts\python -m uvicorn server.main:app --reload
 ```
 
 Open http://localhost:8000/demo. Without credentials, the app still runs with browser speech and typed input. `.env.example` lists every setting; the app never loads env files itself.
 
-**Docker:** `docker compose up --build`. It mounts your gcloud directory read-only; on Windows, set `GAWAH_GCLOUD_DIR` to `%APPDATA%\gcloud`.
+**Docker:** `docker compose up --build` mounts your gcloud folder read-only. On Windows, set `GAWAH_GCLOUD_DIR` to `%APPDATA%\gcloud`.
 
-## Tests
+**Tests:** `.venv\Scripts\python -m pytest -q`. They need no network or credentials. The Postgres tests run only when `GAWAH_TEST_PG_URL` points to a throwaway database.
 
-```powershell
-.venv\Scripts\python -m pytest -q
-```
+</details>
 
-The tests need no network or credentials. The Postgres tests run only when `GAWAH_TEST_PG_URL` points to a throwaway database.
+<details>
+<summary><b>Code map</b></summary>
 
-## Limits
+| Folder | What's inside |
+|---|---|
+| `server/domain` | Rules: the record format, the Hindi number parser, station limits |
+| `server/store` | Storage and the SHA-256 seal |
+| `server/agents` | Gemini Live, the dial witness, Ask Gawah |
+| `server/api` | Thin web routes |
+| `web/` | Plain HTML, CSS and JavaScript |
+| `ops/` | Deploy, smoke test, demo data, video and Gemini Enterprise tools |
 
-- Gemini Live is used from `us-central1` only.
-- The demo service keeps data in temporary storage, so records reset when it scales to zero.
-- Hindi and Hinglish are ready; Marathi, Gujarati and Tamil are beta.
+</details>
 
-## More
+<details>
+<summary><b>Known limits</b></summary>
 
-[Plan](docs/GAWAH_PLAN.md) · [Decisions](docs/adr/) · [Glossary](docs/GLOSSARY.md) · [Handoff](docs/HANDOFF.md) · [Design](docs/design.md) · [Measurements](docs/measurements.md)
+- Gemini Live runs from `us-central1` only.
+- The demo service keeps data in temporary storage, so records reset when it scales to zero. Run `ops/tools/demo_seed.py` to refill it.
+- Hindi and Hinglish are ready. Marathi, Gujarati and Tamil are beta.
+
+</details>
+
+---
+
+<div align="center">
+
+[Plan](docs/GAWAH_PLAN.md) · [Decisions](docs/adr/) · [Glossary](docs/GLOSSARY.md) · [Design](docs/design.md) · [Measurements](docs/measurements.md) · [Releases](docs/RELEASES.md) · [Verification](ops/submission/VERIFICATION.md)
+
+**बोलो। दिखाओ। गवाह है।**
+
+</div>

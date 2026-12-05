@@ -1,0 +1,77 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #ar-chapter { top: 60px; }
+    #ar-head { position: absolute; left: 150px; top: 92px; font: 600 60px var(--serif); }
+    #ar-head em { font-style: normal; color: var(--red); }
+    #ar-cloud { position: absolute; left: 560px; top: 200px; width: 1240px; height: 640px; border: 3px dashed var(--navy); border-radius: 22px; background: rgba(39,52,107,.04); }
+    #ar-cloudlab { position: absolute; left: 28px; top: -20px; padding: 2px 14px; background: var(--paper); font: 700 22px var(--mono); color: var(--navy); letter-spacing: .06em; }
+    .ar-n { position: absolute; border: 2.5px solid var(--ink); border-radius: 12px; background: #fbf8f1; padding: 14px 18px; box-shadow: 5px 5px 0 rgba(29,27,23,.1); }
+    .ar-n .t { font: 700 28px var(--sans); }
+    .ar-n .s { font: 400 23px/1.3 var(--sans); color: var(--muted); margin-top: 4px; }
+    .ar-n.g { border-color: var(--navy); }
+    .ar-n.g .t { color: var(--navy); }
+    #ar-phone { left: 150px; top: 300px; width: 330px; }
+    #ar-owner { left: 150px; top: 620px; width: 330px; }
+    #ar-run { left: 640px; top: 430px; width: 330px; }
+    #ar-live { left: 1080px; top: 240px; width: 400px; }
+    #ar-vision { left: 1080px; top: 450px; width: 400px; }
+    #ar-analyst { left: 1080px; top: 660px; width: 400px; }
+    #ar-seal { left: 1540px; top: 430px; width: 230px; border-color: var(--green); }
+    #ar-seal .t { color: var(--green); }
+    #ar-wires { position: absolute; left: 0; top: 0; overflow: visible; }
+    #ar-wires path { fill: none; stroke: var(--ink); stroke-width: 3.5; }
+    #ar-tok { position: absolute; left: 0; top: 0; font-size: 20px; padding: 6px 14px; border-color: var(--red); color: var(--red); }
+  </style>
+  <div id="root" data-composition-id="arch" data-width="1920" data-height="1080">
+    <div id="ar-chapter" class="chapter clip" data-start="0" data-duration="12"><b>07</b> · Under the hood</div>
+    <div id="ar-head" class="clip" data-start="0" data-duration="12">One <em>witnessed</em> path.</div>
+    <div id="ar-cloud" class="clip" data-start="0" data-duration="12"><div id="ar-cloudlab">Google Cloud · Vertex AI · Application Default Credentials</div></div>
+    <svg id="ar-wires" class="clip" data-start="0" data-duration="12" width="1920" height="1080" viewBox="0 0 1920 1080">
+      <path id="ar-w1" d="M480 360 C 560 360, 560 480, 640 480" pathLength="1" stroke-dasharray="1 1" />
+      <path id="ar-w2" d="M970 470 C 1020 470, 1020 290, 1080 290" pathLength="1" stroke-dasharray="1 1" />
+      <path id="ar-w3" d="M970 500 L 1080 500" pathLength="1" stroke-dasharray="1 1" />
+      <path id="ar-w4" d="M480 680 C 760 680, 900 710, 1080 710" pathLength="1" stroke-dasharray="1 1" />
+      <path id="ar-w5" d="M1480 500 L 1540 500" pathLength="1" stroke-dasharray="1 1" />
+      <path id="ar-w6" d="M1480 710 C 1520 710, 1600 640, 1640 560" pathLength="1" stroke-dasharray="1 1" />
+    </svg>
+    <div id="ar-phone" class="ar-n clip" data-start="0" data-duration="12"><div class="t">Worker phone</div><div class="s">Hindi voice · dial photo</div></div>
+    <div id="ar-owner" class="ar-n clip" data-start="0" data-duration="12"><div class="t">Owner</div><div class="s">questions in Hindi or English</div></div>
+    <div id="ar-run" class="ar-n clip" data-start="0" data-duration="12"><div class="t">Gawah on Cloud Run</div><div class="s">FastAPI · guards · no model can save</div></div>
+    <div id="ar-live" class="ar-n g clip" data-start="0" data-duration="12"><div class="t">Gemini Live</div><div class="s">via Agent Development Kit · Hindi read-back</div></div>
+    <div id="ar-vision" class="ar-n g clip" data-start="0" data-duration="12"><div class="t">Gemini vision</div><div class="s">reads the dial without the spoken number</div></div>
+    <div id="ar-analyst" class="ar-n g clip" data-start="0" data-duration="12"><div class="t">Owner analyst</div><div class="s">read-only tools · cites figures</div></div>
+    <div id="ar-seal" class="ar-n clip" data-start="0" data-duration="12"><div class="t">Register</div><div class="s">SHA-256 seal chain</div></div>
+    <div id="ar-tok" class="chip clip" data-start="0" data-duration="12">B-25 · 210 °C</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.85, filter: "blur(6px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.35, ease: "back.out(1.5)" }, t);
+    GW.words(tl, "#ar-chapter", 0);
+    GW.words(tl, "#ar-head", 0.1);
+    pop("#ar-phone", 0.2);
+    pop("#ar-run", 0.4);
+    GW.draw(tl, "#ar-w1", 0.4, 0.4);
+    // Nodes join as the narrator names them.
+    GW.draw(tl, "#ar-w2", 0.7, 0.4);
+    pop("#ar-live", 0.85);
+    GW.draw(tl, "#ar-w3", 3.4, 0.35);
+    pop("#ar-vision", 3.55);
+    pop("#ar-owner", 4.4);
+    GW.draw(tl, "#ar-w4", 4.5, 0.5);
+    pop("#ar-analyst", 4.7);
+    tl.fromTo("#ar-cloud", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, 5.5);
+    pop("#ar-seal", 6.6);
+    GW.draw(tl, "#ar-w5", 6.6, 0.3);
+    GW.draw(tl, "#ar-w6", 6.8, 0.4);
+    // Worked example: one record travels the path to the seal.
+    tl.set("#ar-tok", { x: 250, y: 395, opacity: 0 }, 0);
+    tl.to("#ar-tok", { opacity: 1, duration: 0.2 }, 7.8);
+    tl.to("#ar-tok", { x: 700, y: 400, duration: 0.7, ease: "power2.inOut" }, 8.0);
+    tl.to("#ar-tok", { x: 1130, y: 520, duration: 0.7, ease: "power2.inOut" }, 8.9);
+    tl.to("#ar-tok", { x: 1580, y: 520, duration: 0.6, ease: "power2.inOut" }, 9.8);
+    tl.to("#ar-seal", { boxShadow: "0 0 0 10px rgba(45,106,76,.25)", duration: 0.25, yoyo: true, repeat: 1 }, 10.35);
+    GW.out(tl, ["#ar-chapter", "#ar-head", "#ar-cloud", "#ar-wires", ".ar-n", "#ar-tok"], 11.75);
+    window.__timelines["arch"] = tl;
+  </script>
+</template>

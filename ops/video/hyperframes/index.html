@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Kokila"; src: url("assets/fonts/kokila.ttf"); font-weight: 400; }
+      @font-face { font-family: "Kokila"; src: url("assets/fonts/kokilab.ttf"); font-weight: 700; }
+      @font-face { font-family: "Mangal"; src: url("assets/fonts/mangal.ttf"); font-weight: 400; }
+      @font-face { font-family: "Mangal"; src: url("assets/fonts/mangalb.ttf"); font-weight: 700; }
+      :root {
+        --paper: #f3ede1;
+        --paper2: #e8dfcb;
+        --ink: #1d1b17;
+        --muted: #655d51;
+        --rule: rgba(39, 52, 107, 0.09);
+        --red: #b5301c;
+        --green: #2d6a4c;
+        --saffron: #d58a22;
+        --navy: #27346b;
+        --serif: "EB Garamond", "Kokila", serif;
+        --sans: "Inter", "Mangal", sans-serif;
+        --mono: "JetBrains Mono", monospace;
+        --deva: "Kokila", serif;
+        --deva-sans: "Mangal", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+      #root { width: 100%; height: 100%; position: relative; font-family: var(--sans); color: var(--ink); }
+      #bg {
+        position: absolute; inset: 0;
+        background:
+          radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+          radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(80, 60, 20, 0.16) 100%),
+          repeating-linear-gradient(to bottom, transparent 0 47px, var(--rule) 47px 48px),
+          var(--paper);
+      }
+      #bg-margin { position: absolute; top: 0; bottom: 0; left: 96px; width: 2px; background: rgba(181, 48, 28, 0.22); }
+
+      /* Shared pieces used by every scene */
+      .chapter { position: absolute; left: 150px; top: 116px; font: 500 26px var(--mono); letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+      .chapter b { color: var(--red); font-weight: 700; }
+      .headline { position: absolute; left: 150px; top: 168px; width: 720px; font: 600 84px/1.02 var(--serif); letter-spacing: -0.01em; }
+      .headline .w { display: inline-block; margin-right: 0.22em; }
+      .headline em { font-style: normal; color: var(--red); }
+      .sub { position: absolute; left: 152px; width: 700px; font: 400 27px/1.35 var(--sans); color: var(--muted); }
+
+      .phone { position: absolute; width: 299px; height: 866px; border-radius: 46px; background: #15140f; box-shadow: 0 30px 60px rgba(40, 30, 10, 0.28), 0 4px 10px rgba(0, 0, 0, 0.2); }
+      .phone .screen { position: absolute; left: 13px; top: 13px; width: 273px; height: 840px; border-radius: 34px; overflow: hidden; background: #fff; }
+      .phone video { position: absolute; left: 0; top: 0; width: 273px; height: 840px; object-fit: fill; }
+      .zoom { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+
+      .desk { position: absolute; width: 1066px; height: 690px; border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 0 30px 70px rgba(40, 30, 10, 0.26), 0 3px 8px rgba(0, 0, 0, 0.15); border: 1px solid rgba(0, 0, 0, 0.12); }
+      .desk .bar { position: absolute; left: 0; top: 0; right: 0; height: 34px; background: #ece6d8; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
+      .desk .bar i { position: absolute; top: 12px; width: 11px; height: 11px; border-radius: 50%; background: #c9bfa9; }
+      .desk .bar span { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font: 500 16px var(--mono); color: var(--muted); background: #f7f3ea; padding: 2px 18px; border-radius: 6px; white-space: nowrap; }
+      .desk .screen { position: absolute; left: 8px; top: 34px; width: 1050px; height: 656px; overflow: hidden; }
+      .desk video { position: absolute; left: 0; top: 0; width: 1050px; height: 656px; object-fit: fill; }
+
+      .card { position: absolute; background: #fbf8f1; border: 1.5px solid var(--ink); border-radius: 6px; box-shadow: 6px 6px 0 rgba(29, 27, 23, 0.12); padding: 20px 26px; }
+      .card .who { font: 600 21px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+      .card .hi { font: 700 40px/1.15 var(--deva); color: var(--ink); }
+      .card .en { font: 400 23px/1.3 var(--sans); color: var(--muted); margin-top: 6px; }
+      .chip { position: absolute; display: flex; align-items: center; gap: 12px; padding: 10px 20px; border: 2px solid var(--ink); border-radius: 999px; background: #fffdf8; font: 600 30px var(--sans); white-space: nowrap; }
+      .chip .tick { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; font: 700 20px/30px var(--sans); text-align: center; }
+      .stamp { position: absolute; border: 5px solid var(--red); color: var(--red); border-radius: 10px; padding: 8px 22px; font: 700 44px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; background: rgba(243, 237, 225, 0.6); }
+      .hl { position: absolute; overflow: visible; pointer-events: none; }
+      .hl rect { fill: none; stroke: var(--saffron); stroke-width: 5; }
+      .meter { display: flex; align-items: center; gap: 4px; height: 34px; margin-top: 12px; }
+      .meter i { display: block; width: 6px; height: 34px; border-radius: 3px; background: var(--navy); transform-origin: 50% 50%; }
+      .narrow { width: 560px; font-size: 72px; }
+      .label { position: absolute; font: 600 22px var(--sans); color: #fff; background: var(--ink); padding: 6px 14px; border-radius: 4px; white-space: nowrap; }
+    </style>
+    <script>
+      // Shared, deterministic helpers. Every move is a tween on the scene's paused timeline.
+      window.GW = {
+        // Push the camera inside a device screen to a rect given in source-page pixels.
+        focus(tl, zoomSel, rect, opts, at) {
+          const k = opts.k, S = opts.scale, sw = opts.sw, sh = opts.sh;
+          const cx = (rect.x + rect.w / 2) * k, cy = (rect.y + rect.h / 2) * k;
+          let x = sw / 2 - S * cx, y = sh / 2 - S * cy;
+          x = Math.min(0, Math.max(sw - S * sw, x));
+          y = Math.min(0, Math.max(sh - S * sh, y));
+          tl.to(zoomSel, { scale: S, x, y, duration: opts.dur || 0.9, ease: opts.ease || "power2.inOut" }, at);
+        },
+        reset(tl, zoomSel, at, dur) {
+          tl.to(zoomSel, { scale: 1, x: 0, y: 0, duration: dur || 0.8, ease: "power2.inOut" }, at);
+        },
+        words(tl, sel, at, gap) {
+          tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out", stagger: gap || 0.08 }, at);
+        },
+        out(tl, sel, at) {
+          tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, at);
+        },
+        draw(tl, sel, at, dur) {
+          tl.fromTo(sel, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: dur || 0.6, ease: "power2.inOut" }, at);
+        },
+        stampIn(tl, sel, at, rot) {
+          tl.fromTo(sel, { opacity: 0, scale: 2.4, rotation: (rot || -8) - 10 }, { opacity: 1, scale: 1, rotation: rot || -8, duration: 0.32, ease: "back.out(1.6)" }, at);
+        },
+        // A voice meter: bar heights are a pure function of time, so any frame renders on its own.
+        wave(tl, bars, at, dur, seed) {
+          const o = { t: 0 }, n = bars.length;
+          const set = (t, live) => bars.forEach((b, i) => {
+            const v = live ? 0.25 + 0.75 * Math.abs(Math.sin(t * (7 + (i % 5)) + i * 1.7 + seed) * Math.sin(t * 2.3 + i * 0.6)) : 0.12;
+            b.style.transform = "scaleY(" + v.toFixed(3) + ")";
+          });
+          set(0, false);
+          tl.to(o, { t: dur, duration: dur, ease: "none", onUpdate: () => set(o.t, true) }, at);
+          tl.to(o, { t: dur + 0.01, duration: 0.01, onUpdate: () => set(0, false) }, at + dur);
+        },
+        count(tl, el, from, to, at, dur, fmt) {
+          const o = { v: from };
+          tl.to(o, { v: to, duration: dur, ease: "power2.out", onUpdate: () => { el.textContent = fmt ? fmt(o.v) : Math.round(o.v); } }, at);
+        }
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="112" data-width="1920" data-height="1080">
+      <div id="bg"><div id="bg-margin"></div></div>
+
+      <div id="intro" data-composition-id="intro" data-composition-src="compositions/intro.html" data-start="0" data-duration="8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="live" data-composition-id="live" data-composition-src="compositions/live.html" data-start="8" data-duration="17" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="confirm" data-composition-id="confirm" data-composition-src="compositions/confirm.html" data-start="25" data-duration="9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="witness" data-composition-id="witness" data-composition-src="compositions/witness.html" data-start="34" data-duration="13" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="review" data-composition-id="review" data-composition-src="compositions/review.html" data-start="47" data-duration="12" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="ask" data-composition-id="ask" data-composition-src="compositions/ask.html" data-start="59" data-duration="14" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="tamper" data-composition-id="tamper" data-composition-src="compositions/tamper.html" data-start="73" data-duration="11" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="noise" data-composition-id="noise" data-composition-src="compositions/noise.html" data-start="84" data-duration="9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="arch" data-composition-id="arch" data-composition-src="compositions/arch.html" data-start="93" data-duration="12" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="tagline" data-composition-id="tagline" data-composition-src="compositions/tagline.html" data-start="105" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="112" data-track-index="2" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+
+      <audio id="mix" class="clip" src="assets/mix.wav" data-start="0" data-duration="112" data-track-index="3" data-volume="1"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
