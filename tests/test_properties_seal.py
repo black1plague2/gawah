@@ -33,7 +33,7 @@ EDITS = {
     "downtime": {"station_id": "other", "machine": "Oven 1", "minutes": 99, "reason_code": "breakdown",
                  "transcript": "forged", "source": "live", "created_at": "2019-01-01T00:00:00Z",
                  "prev_hash": "b" * 64, "seal_hash": "c" * 64},
-    "reviews": {"decision": "reject", "temperature_c": None, "note": "forged", "reviewer": "Eve",
+    "reviews": {"decision": "accept_dial", "temperature_c": 1, "note": "forged", "reviewer": "Eve",
                 "created_at": "2019-01-01T00:00:00Z", "prev_hash": "b" * 64, "seal_hash": "c" * 64},
 }
 KIND = {"rows": "row", "downtime": "downtime", "reviews": "review"}
