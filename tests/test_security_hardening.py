@@ -161,3 +161,37 @@ def test_recent_unclaimed_photo_is_not_evicted_by_the_byte_cap(monkeypatch, fres
     second = witness_store.save("oven-line", _png(2), "png", RESULT)
     photos = {p.stem for p in (fresh / "photos").glob("*.png")}
     assert {first["witness_id"], second["witness_id"]} <= photos  # both are pending saves under 30 min old
+
+
+def test_csp_header_contains_the_hash_of_every_inline_block():
+    import base64, hashlib, re
+    from server import main
+    header = main.CSP_REPORT_ONLY
+    pages = list(config.WEB_DIR.rglob("*.html"))
+    assert pages
+    seen = 0
+    for page in pages:
+        html = page.read_text(encoding="utf-8")
+        for tag in ("script", "style"):
+            for attrs, body in re.findall(rf"<{tag}\b([^>]*)>(.*?)</{tag}>", html, re.S | re.I):
+                if (tag == "script" and "src=" in attrs) or not body.strip():
+                    continue
+                digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
+                assert f"'sha256-{digest}'" in header, f"{page.name} inline <{tag}> is missing from the CSP"
+                seen += 1
+    assert seen >= 3
+
+
+def test_live_save_records_typed_or_voice_source():
+    from server.agents import tools
+    assert tools._source({"input_source": "typed"}) == "typed"
+    assert tools._source({"input_source": "live"}) == "live"
+    assert tools._source({}) == "live"
+
+
+def test_seed_source_is_still_refused_over_http():
+    from fastapi.testclient import TestClient
+    from server.main import app
+    body = {"station_id": "oven-line", "batch_no": 1, "machine": "Oven 1", "temperature_c": 180, "rejects": 1,
+            "transcript": "x", "source": "seed"}
+    assert TestClient(app).post("/api/rows", json=body).status_code == 422

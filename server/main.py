@@ -1,4 +1,5 @@
 import mimetypes
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi.middleware.gzip import GZipMiddleware
@@ -36,15 +37,33 @@ def invalid_request(request: Request, exc: RequestValidationError):
     where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
     return JSONResponse(status_code=422, content={"error": "invalid_request", "message": f"{where}: {first.get('msg', 'invalid')}"})
 
-# Report-Only first: check the console on /, /operator, /dashboard, /audit, /demo before enforcing. The hashes cover
-# the inline snippets in operator.html, dashboard.html and demo.html; recompute them if those are edited.
-CSP_REPORT_ONLY = ("default-src 'self'; "
-                   "script-src 'self' 'sha256-eZWAD1RUAZx6eaSfHJUd3yn9813RZvr20ikazHAuPYk=' "
-                   "'sha256-zDhCM4KsGp53LXWDDrtsFk1T9Q8kWyfhHZP6wXdkc8s=' 'sha256-lFOtZus0Pe973WMFGfuQ9ge0btERuyht/UOWgCB5xiQ='; "
-                   "style-src 'self' 'sha256-/S49LGaOMN8fCjINVFAdgz4Z4472tZcrvM9m55nSc9Q='; "
-                   "img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self'; "
-                   "frame-src 'self'; frame-ancestors 'self'; worker-src 'self' blob:; object-src 'none'; "
-                   "base-uri 'none'; form-action 'self'")
+# Report-Only first: check the console on /, /operator, /dashboard, /audit, /demo before enforcing. The hashes are
+# computed at startup from the inline <script> and <style> blocks of every page under web/, so they cannot drift.
+def inline_block_hashes(web_dir) -> tuple[list[str], list[str]]:
+    import base64, hashlib, re
+    scripts, styles = set(), set()
+    for page in Path(web_dir).rglob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        for tag, found in (("script", scripts), ("style", styles)):
+            for attrs, body in re.findall(rf"<{tag}\b([^>]*)>(.*?)</{tag}>", html, re.S | re.I):
+                if tag == "script" and re.search(r"\bsrc\s*=", attrs):
+                    continue
+                if body.strip():
+                    found.add("'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'")
+    return sorted(scripts), sorted(styles)
+
+
+def build_csp_report_only(web_dir) -> str:
+    scripts, styles = inline_block_hashes(web_dir)
+    return ("default-src 'self'; "
+            f"script-src 'self' {' '.join(scripts)}; "
+            f"style-src 'self' {' '.join(styles)}; "
+            "img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self'; "
+            "frame-src 'self'; frame-ancestors 'self'; worker-src 'self' blob:; object-src 'none'; "
+            "base-uri 'none'; form-action 'self'")
+
+
+CSP_REPORT_ONLY = build_csp_report_only(config.WEB_DIR)
 SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff",
                     "X-Frame-Options": "SAMEORIGIN",  # /demo embeds /operator and /dashboard in same-origin iframes.
                     "Referrer-Policy": "no-referrer",
