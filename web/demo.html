@@ -9,33 +9,36 @@
   <link rel="stylesheet" href="/shared/components.css">
   <style>
     /* Each embedded screen gets its own compact view; the demo itself is the only scrolling page. */
-    .demo { padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-3); }
-    .demo-head { display: flex; align-items: baseline; gap: var(--s-4); flex-wrap: wrap; }
+    .demo { width: 100%; max-width: 1480px; margin: 0 auto; padding: var(--s-5) var(--s-4) var(--s-8); display: grid; gap: var(--s-7); }
+    .demo-head { display: grid; gap: var(--s-3); padding-bottom: var(--s-5); border-bottom: var(--line) solid var(--rule); }
+    .demo-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-6); flex-wrap: wrap; }
     .demo-head .banner a { color: inherit; text-decoration: none; }
+    .demo-nav { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); }
+    .demo-nav a { color: var(--ink-2); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+    .demo-lede { font-size: var(--t-lg); color: var(--ink-2); max-width: 62ch; }
     .frames { display: none; }
     .links { display: grid; gap: var(--s-4); justify-items: start; }
     .links .btn { text-decoration: none; }
-    .pane { display: grid; gap: var(--s-2); min-width: 0; }
-    .pane h2 { font-size: var(--t-body); }
-    .pane h2 small { font-size: var(--t-sm); color: var(--ink-2); }
-    .demo-nav { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-1); }
-    .demo-nav a { color: var(--ink-2); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }
-    .frame-box { width: 100%; height: min(780px, calc(100vh - 100px)); }
-    .frame-box iframe { display: block; width: 100%; height: 100%; border: 0; outline: var(--line) solid var(--ink); background: var(--paper); }
+    .pane { display: grid; gap: var(--s-3); min-width: 0; }
+    .pane h2 { font-size: var(--t-lg); display: flex; align-items: baseline; gap: var(--s-3); }
+    .pane h2 small { font-size: var(--t-body); font-weight: 400; color: var(--ink-2); }
+    .frame-box { width: 100%; height: min(820px, calc(100vh - 120px)); }
+    .frame-box iframe { display: block; width: 100%; height: 100%; border: 0; outline: var(--line) solid var(--ink); background: var(--paper); box-shadow: var(--sheet); }
 
     /* Judge fast path: three steps, each unlocked by the one before. */
-    .fast { display: grid; gap: var(--s-3); }
-    .fast h2 { font-size: var(--t-lg); }
-    .fast-steps { display: grid; gap: var(--s-3); list-style: none; padding: 0; margin: 0; }
-    .fast-step { display: grid; gap: var(--s-2); align-content: start; background: var(--surface); border-top: var(--line-heavy) solid var(--ink); padding: var(--s-3) var(--s-4); }
+    .fast { display: grid; gap: var(--s-5); }
+    .fast h2 { font-size: var(--t-xl); }
+    .fast-steps { display: grid; gap: var(--s-5); list-style: none; padding: 0; margin: 0; }
+    .fast-step { display: grid; gap: var(--s-3); align-content: start; background: var(--surface); border-top: var(--line-heavy) solid var(--ink); padding: var(--s-5); }
     .fast-step[data-done="true"] { border-top-color: var(--seal); }
-    .fast-step .btn { text-decoration: none; justify-self: start; }
-    .fast-step .say { margin: 0; min-height: 3em; }
+    .fast-step .btn { text-decoration: none; justify-self: start; line-height: 1.15; padding-block: var(--s-2); text-align: center; }
+    .fast-step .say { margin: 0; min-height: 3.1em; max-width: 40ch; color: var(--ink-2); }
     .fast-step .btn[disabled] { background: var(--well); color: var(--ink-3); border-color: var(--rule-strong); }
-    .fast-num { font-family: var(--font-num); font-weight: 700; color: var(--ink-2); }
-    @media (min-width: 900px) { .fast-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .fast-num { font-family: var(--font-num); font-size: var(--t-sm); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
     @media (min-width: 900px) {
-      .frames { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+      .demo { padding: var(--s-6) var(--s-7) var(--s-8); }
+      .fast-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .frames { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: var(--s-7); align-items: start; }
       .links { display: none; }
     }
   </style>
@@ -44,9 +47,11 @@
   <a class="skip-link" href="#main">Skip to main content</a>
   <main class="demo" id="main">
     <header class="demo-head">
-      <h1 class="banner"><a href="/">Gawah</a></h1>
-      <nav class="demo-nav" aria-label="Pages"><a href="/">Home</a><a href="/tour">Guided tour</a><a href="/dashboard">Full dashboard · Ask Gawah</a><a href="/audit">Sealed register</a><a href="/shared/measurements.txt">What is measured</a></nav>
-      <p class="note">Speak or try a sample on the phone; the record appears on the dashboard.</p>
+      <div class="demo-top">
+        <h1 class="banner"><a href="/">Gawah</a></h1>
+        <nav class="demo-nav" aria-label="Pages"><a href="/">Home</a><a href="/tour">Guided tour</a><a href="/dashboard">Dashboard</a><a href="/audit">Sealed register</a><a href="/shared/measurements.txt">What is measured</a></nav>
+      </div>
+      <p class="demo-lede">Speak or try a sample on the phone. The record appears on the owner's dashboard.</p>
     </header>
 
     <section class="fast" id="fast" aria-labelledby="fast-title">
