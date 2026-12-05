@@ -178,12 +178,12 @@ def test_check_in_flight_shows_message_blocks_haan_then_frees_it_after_the_limit
     run_js(CAMERA + WITNESS + r"""
 const pending=witness.upload(jpeg());
 assert.equal(requests[0].options.body.get('spoken_c'),null);
-assert.match(msg().textContent,/^Gemini is reading the dial… usually 15–30 s\. You can keep talking\. \(0 s\)$/);
+assert.match(msg().textContent,/^Gemini is reading the dial… usually 15–45 s\. You can keep talking\. \(0 s\)$/);
 assert.equal(msg().dataset.tone,'wait');
 assert.equal(witness.blocking(),true);
 await advance(30);
 assert.equal(witness.blocking(),false);
-assert.equal(msg().textContent,'Dial check is slow; you can save without it');
+assert.equal(msg().textContent,'Still reading… Gemini is slow right now.');
 respond({ok:true,json:async()=>({witness_id:'p1',reading:190,legible:true,unit:'C',status:'unreadable'})});
 await pending;
 assert.equal(witness.blocking(),false);
@@ -365,7 +365,7 @@ def test_progress_line_counts_seconds_and_is_announced_once_by_the_status_box():
 const live=[];const box=msg();box.setAttribute=(k,v)=>live.push([k,v]);
 const pending=witness.upload(jpeg());
 assert.equal(box.dataset.tone,'wait');
-assert.match(box.textContent,/Gemini is reading the dial… usually 15–30 s\. You can keep talking\. \(0 s\)/);
+assert.match(box.textContent,/Gemini is reading the dial… usually 15–45 s\. You can keep talking\. \(0 s\)/);
 assert.deepEqual(live,[['aria-live','off']]);
 await advance(2100);
 assert.match(box.textContent,/\(2 s\)/);

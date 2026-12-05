@@ -546,4 +546,7 @@ assert.equal(get('live-reply').hidden,true);
 callbacks.onMessage({type:'tool',name:'save_record',result:{id:6,machine:'Oven 1',minutes:20,reason_code:'breakdown'}});
 assert.equal(get('saved').hidden,false);
 assert.equal(get('yesno').hidden,true);
+assert.equal(get('saved-text').textContent,'Downtime saved · Oven 1, 20 min, breakdown');
+assert.equal(get('last-saved').hidden,false);
+assert.ok(/^Last saved: downtime · [0-9]{2}:[0-9]{2}$/.test(get('last-saved').textContent));
 """)

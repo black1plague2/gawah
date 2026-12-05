@@ -1,5 +1,5 @@
 // HTTP photo engine. L4 preserves dial-photo, dial-file and witness-message hooks.
-export function createWitness({ getContext, run, announce = () => {}, onUploaded = () => {}, onChange = () => {}, slowAfter = 60000, timeoutMs = 60000 }) {
+export function createWitness({ getContext, run, announce = () => {}, onUploaded = () => {}, onChange = () => {}, slowAfter = 45000, timeoutMs = 95000 }) {
   const button = document.getElementById("dial-photo");
   const input = document.getElementById("dial-file");
   const message = document.getElementById("witness-message");
@@ -7,7 +7,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
   let result = null;
   let generation = 0;
   let pending = false, slow = false, slowTimer, tickTimer, elapsed = 0, abortTimer;
-  const waitText = () => `Gemini is reading the dial… usually 15–30 s. You can keep talking. (${elapsed} s)`;
+  const waitText = () => `Gemini is reading the dial… usually 15–45 s. You can keep talking. (${elapsed} s)`;
   const TIMEOUT_TEXT = "Dial check timed out. Take the photo again.";
 
   function settle() {
@@ -26,7 +26,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
       message.hidden = false;
       message.style.color = "inherit";
       tone("wait");
-      message.textContent = slow ? "Dial check is slow; you can save without it" : waitText();
+      message.textContent = slow ? "Still reading… Gemini is slow right now." : waitText();
       return;
     }
     if (!result) return;
