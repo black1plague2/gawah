@@ -14,6 +14,7 @@ Edit text, cuts and timing in beats.json; nothing here needs changing for that.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -75,19 +76,20 @@ def render_chrome(layout_name, outdir):
         rad, spread = lay["rings"][key]
         rings.append(f'<div style="position:absolute;left:{p["x"]}px;top:{p["y"]}px;width:{p["w"]}px;height:{p["h"]}px;border-radius:{rad}px;box-shadow:0 0 0 {spread}px {INK}"></div>')
     tags = "".join(f'<div style="position:absolute;left:{lay["panes"][k]["x"]}px;top:{lay["panes"][k]["y"]-52}px;font:700 28px Mukta;letter-spacing:.08em;color:#4A4F57">{v}</div>' for k, v in labels.items())
+    tmp_html = HERE / f"_chrome_{os.getpid()}.html"
     css = "@font-face{font-family:Mukta;font-weight:700;src:url(../../web/shared/fonts/mukta-700.woff2)}html,body{margin:0}"
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport=dict(width=W, height=H), device_scale_factor=SS)
         for path, html, transparent in ((bg, f"<body style='background:{PAPER};width:{W}px;height:{H}px;position:relative'>{tags}</body>", False),
                                         (fg, f"<body style='background:transparent;width:{W}px;height:{H}px;position:relative;overflow:hidden'>{''.join(rings)}</body>", True)):
-            (HERE / "_chrome.html").write_text(f"<style>{css}</style>{html}", encoding="utf-8")
-            pg.goto((HERE / "_chrome.html").as_uri())
+            tmp_html.write_text(f"<style>{css}</style>{html}", encoding="utf-8")
+            pg.goto(tmp_html.as_uri())
             pg.evaluate("document.fonts.ready")
             pg.wait_for_timeout(250)
             pg.screenshot(path=str(path), omit_background=transparent)
         b.close()
-    (HERE / "_chrome.html").unlink()
+    tmp_html.unlink()
     return bg, fg
 
 
@@ -437,11 +439,14 @@ def compose(run, variant, out, beats_path, keep=False, only=None):
     add_cards(spec, items, total, W, H, stack=H > W)
     k = 1.0 if H < W else 1.0
     ov = render_overlay(items, W, H, k, wdir, total)
-    graph = ";".join(chain) if chain else "[0:v]null[x0]"
-    final = last if chain else "x0"
-    (wdir / "join.txt").write_text(graph + f";[{final}][{len(shots)}:v]overlay=0:0:format=auto,format=yuv420p[v]", encoding="utf-8")
+    # Two steps (joining and overlaying in one graph mixed up the shots): join the shots, then lay the graphics on.
+    graph = ";".join(chain) + f";[{last}]null[v]" if chain else "[0:v]null[v]"
+    (wdir / "join.txt").write_text(graph, encoding="utf-8")
+    joined = wdir / "joined.mp4"
+    sh([FFMPEG, "-y", *inputs, "-/filter_complex", wdir / "join.txt", "-map", "[v]", "-r", FPS,
+        "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-t", f"{total:.2f}", joined])
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    sh([FFMPEG, "-y", *inputs, "-framerate", FPS, "-i", ov / "%05d.png", "-/filter_complex", wdir / "join.txt", "-map", "[v]",
+    sh([FFMPEG, "-y", "-i", joined, "-framerate", FPS, "-i", ov / "%05d.png", "-filter_complex", "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v]", "-map", "[v]",
         "-r", FPS, "-c:v", "libx264", "-crf", "19", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", f"{total:.2f}", out])
     if not keep:
         shutil.rmtree(ov, ignore_errors=True)
