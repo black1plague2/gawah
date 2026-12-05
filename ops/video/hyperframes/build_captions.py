@@ -3,7 +3,20 @@ import json, html
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 edit = json.loads((HERE.parent / "v4-narrated" / "main-A-paper.edit.json").read_text(encoding="utf-8"))
-caps = [c for c in edit["captions"] if c["role"] == "narration" and c["start"] < 104.5]
+# v5.1 timeline: the photo witness beat (34-47) is replaced by Show dial; Enterprise joins at 73; later beats move +9 s.
+caps = []
+for c in edit["captions"]:
+    if c["role"] != "narration" or c["start"] >= 104.5 or 34 <= c["start"] < 47:
+        continue
+    d = 9 if c["start"] >= 73 else 0
+    caps.append(dict(c, start=c["start"] + d, end=c["end"] + d))
+caps += [
+    dict(start=34.3, end=39.9, text="Show dial opens a live camera. Gemini watches only to help aim, and never says a number."),
+    dict(start=39.9, end=44.26, text="A still is read on its own. The dial disagrees, so it goes to review."),
+    dict(start=73.4, end=77.15, text="The same Ask Gawah agent also runs inside Gemini Enterprise."),
+    dict(start=77.15, end=81.04, text="It calls read-only tools, and its figures match the register."),
+]
+caps.sort(key=lambda c: c["start"])
 divs, js = [], []
 for i, c in enumerate(caps):
     s, e = round(c["start"], 3), round(c["end"], 3)

@@ -1,0 +1,92 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #sd-phone { left: 960px; top: 64px; }
+    #sd-live { position: absolute; left: 1320px; top: 150px; width: 470px; }
+    #sd-live .who { color: var(--red); display: flex; align-items: center; gap: 10px; }
+    #sd-live .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--red); }
+    #sd-live .en { color: var(--ink); font-size: 26px; }
+    #sd-film { display: flex; gap: 8px; margin-top: 14px; }
+    #sd-film div { width: 74px; height: 56px; border-radius: 4px; background: url(assets/dial.jpg) center / 170% no-repeat; opacity: .25; }
+    #sd-still { position: absolute; left: 1320px; top: 470px; width: 470px; border-color: var(--navy); }
+    #sd-still .who { color: var(--navy); }
+    #sd-still .en { color: var(--ink); font-size: 26px; }
+    #sd-msg { position: absolute; left: 1320px; top: 660px; width: 470px; border-color: var(--red); }
+    #sd-msg .who { color: var(--red); }
+    #sd-msg .en { color: var(--ink); font-size: 27px; font-weight: 600; }
+    #sd-cmp { position: absolute; left: 150px; top: 360px; width: 700px; height: 220px; }
+    .sd-num { position: absolute; top: 0; width: 280px; text-align: center; }
+    .sd-num .k { font: 600 20px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+    .sd-num .v { font: 700 112px/1.1 var(--serif); }
+    #sd-spoken { left: 0; } #sd-dial { left: 400px; }
+    #sd-dial .v { color: var(--red); }
+    #sd-neq { position: absolute; left: 288px; top: 40px; width: 110px; text-align: center; font: 700 110px var(--serif); color: var(--red); }
+    #sd-note { position: absolute; left: 152px; top: 590px; width: 680px; font: 400 26px/1.4 var(--sans); color: var(--muted); }
+    #sd-stamp { left: 170px; top: 700px; }
+    #sd-fast { left: 1030px; top: 30px; background: var(--saffron); }
+    #sd-real { left: 1030px; top: 30px; }
+  </style>
+  <div id="root" data-composition-id="showdial" data-width="1920" data-height="1080">
+    <div id="sd-chapter" class="chapter clip" data-start="0" data-duration="13"><b>02</b> · दिखाओ · Show the dial</div>
+    <h1 id="sd-head" class="headline clip" data-start="0" data-duration="13"><span class="w">A</span><span class="w"><em>live</em></span><span class="w">camera.</span></h1>
+
+    <div id="sd-cmp" class="clip" data-start="0" data-duration="13">
+      <div id="sd-spoken" class="sd-num"><div class="k">Worker said</div><div class="v">210°</div></div>
+      <div id="sd-neq">≠</div>
+      <div id="sd-dial" class="sd-num"><div class="k">Dial still shows</div><div class="v">180°</div></div>
+    </div>
+    <div id="sd-note" class="clip" data-start="0" data-duration="13">The still is read <b>without</b> the spoken number, so Gemini cannot just agree.</div>
+    <div id="sd-stamp" class="stamp clip" data-start="0" data-duration="13">Needs review</div>
+
+    <div id="sd-phone" class="phone">
+      <div class="screen">
+        <div id="sd-zoom" class="zoom">
+          <video id="sd-v1" class="clip" src="assets/clips/30-showdial-open.mp4" data-start="0" data-duration="5" muted playsinline></video>
+          <video id="sd-v2" class="clip" src="assets/clips/31-showdial-speak.mp4" data-start="5" data-duration="4" muted playsinline></video>
+          <video id="sd-v3" class="clip" src="assets/clips/32-showdial-result.mp4" data-start="9" data-duration="4" muted playsinline></video>
+        </div>
+      </div>
+    </div>
+    <div id="sd-real" class="label clip" data-start="0.6" data-duration="4.4">● Live service · real camera path</div>
+    <div id="sd-fast" class="label clip" data-start="5" data-duration="4">⏩ Speaking, 3× speed</div>
+
+    <div id="sd-live" class="card clip" data-start="0" data-duration="13">
+      <div class="who"><span class="dot"></span>Live view · to Gemini</div>
+      <div class="en">About one frame a second, only to help the worker aim. It never says a number.</div>
+      <div id="sd-film"><div></div><div></div><div></div><div></div><div></div></div>
+    </div>
+    <div id="sd-still" class="card clip" data-start="0" data-duration="13">
+      <div class="who">One still · Gemini vision</div>
+      <div class="en">Read on its own, then compared with what the worker said.</div>
+    </div>
+    <div id="sd-msg" class="card clip" data-start="0" data-duration="13">
+      <div class="who">On the worker's phone</div>
+      <div class="en">“Dial 180 dikha raha hai, aapne 210 bola. Supervisor dekhega.”</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const P = { k: 0.7, sw: 273, sh: 840 };
+    tl.fromTo("#sd-phone", { y: 260, opacity: 0, filter: "blur(16px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 0);
+    GW.words(tl, "#sd-chapter", 0.1);
+    GW.words(tl, "#sd-head .w", 0.2, 0.12);
+    // Camera opens: push in on the live view.
+    GW.focus(tl, "#sd-zoom", { x: 10, y: 880, w: 370, h: 310 }, Object.assign({ scale: 1.55, dur: 0.8 }, P), 0.7);
+    tl.fromTo("#sd-live", { opacity: 0, x: 40, filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0.9);
+    // Frames tick across to Gemini, about one a second.
+    [0, 1, 2, 3, 4].forEach((i) => tl.to("#sd-film div:nth-child(" + (i + 1) + ")", { opacity: 1, duration: 0.15, ease: "power2.out" }, 1.3 + i * 0.75));
+    tl.fromTo("#sd-still", { opacity: 0, x: 40, filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 3.2);
+    GW.reset(tl, "#sd-zoom", 4.6, 0.6);
+    // Result: push in on the dial message, then the comparison lands.
+    tl.fromTo("#sd-msg", { opacity: 0, x: 40, filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 9.5);
+    tl.fromTo("#sd-spoken", { opacity: 0, y: 20, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 5.6);
+    tl.fromTo("#sd-dial", { opacity: 0, y: 20, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 9.4);
+    tl.fromTo("#sd-neq", { opacity: 0, scale: 3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.8)" }, 9.75);
+    GW.words(tl, "#sd-note", 6.2);
+    GW.stampIn(tl, "#sd-stamp", 10.4, -6);
+    tl.to("#sd-cmp", { x: -8, duration: 0.06, yoyo: true, repeat: 1 }, 10.65);
+    GW.out(tl, ["#sd-chapter", "#sd-head", "#sd-cmp", "#sd-note", "#sd-stamp", "#sd-live", "#sd-still", "#sd-msg"], 12.75);
+    tl.to("#sd-phone", { x: -300, opacity: 0, filter: "blur(16px)", duration: 0.3, ease: "power3.in" }, 12.7);
+    window.__timelines["showdial"] = tl;
+  </script>
+</template>

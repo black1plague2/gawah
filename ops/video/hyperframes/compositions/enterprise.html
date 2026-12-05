@@ -1,0 +1,67 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #en-desk { left: 760px; top: 150px; }
+    #en-desk .screen { background: #1b1b1b; }
+    #en-desk .bar { background: #2a2a2a; border-bottom-color: #111; }
+    #en-desk .bar span { background: #1b1b1b; color: #c9c4ba; }
+    .en-shot { position: absolute; left: 0; top: 0; width: 1050px; height: 656px; object-fit: cover; object-position: center top; opacity: 0; }
+    #en-zoom { transform-origin: 0 0; }
+    #en-gal { position: absolute; left: 150px; top: 430px; width: 470px; padding: 10px; background: #1b1b1b; border-radius: 10px; box-shadow: 0 20px 40px rgba(40,30,10,.3); }
+    #en-gal img { display: block; width: 450px; height: 461px; object-fit: cover; object-position: center bottom; border-radius: 6px; }
+    #en-gal .cap { font: 600 19px var(--mono); color: #c9c4ba; margin: 8px 4px 0; }
+    #en-checks { position: absolute; left: 150px; top: 430px; width: 520px; }
+    #en-checks .k { font: 600 20px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; }
+    .en-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1.5px solid rgba(29,27,23,.18); font: 500 30px var(--sans); }
+    .en-row b { font: 700 34px var(--mono); margin-left: auto; }
+    .en-row .tick { width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #fff; font: 700 22px/34px var(--sans); text-align: center; }
+    #en-hl { left: 0; top: 0; }
+  </style>
+  <div id="root" data-composition-id="enterprise" data-width="1920" data-height="1080">
+    <div id="en-chapter" class="chapter clip" data-start="0" data-duration="9"><b>04</b> · Gemini Enterprise</div>
+    <h1 id="en-head" class="headline narrow clip" data-start="0" data-duration="9"><span class="w">Same</span><span class="w">agent,</span><span class="w"><em>inside</em></span><span class="w">Enterprise.</span></h1>
+
+    <div id="en-gal" class="clip" data-start="0" data-duration="9">
+      <img src="assets/ent/gallery.jpg" alt="Agent gallery: Ask gawah from your organization" />
+      <div class="cap">Agents › From your organization</div>
+    </div>
+    <div id="en-checks" class="clip" data-start="0" data-duration="9">
+      <div class="k">Checked against the register</div>
+      <div class="en-row" id="en-r1">Oven 2 rejects <b>23</b><span class="tick">✓</span></div>
+      <div class="en-row" id="en-r2">Oven 1 rejects <b>11</b><span class="tick">✓</span></div>
+      <div class="en-row" id="en-r3">Needs review <b>0</b><span class="tick">✓</span></div>
+    </div>
+
+    <div id="en-desk" class="desk clip" data-start="0" data-duration="9">
+      <div class="bar"><i style="left:14px"></i><i style="left:32px"></i><i style="left:50px"></i><span>Gemini Enterprise · Ask gawah</span></div>
+      <div class="screen">
+        <div id="en-zoom" class="zoom">
+          <img id="en-s1" class="en-shot" src="assets/ent/typed.jpg" alt="" />
+          <img id="en-s2" class="en-shot" src="assets/ent/tools.jpg" alt="" />
+          <img id="en-s3" class="en-shot" src="assets/ent/answer.jpg" alt="" />
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const D = { k: 1050 / 1236, sw: 1050, sh: 656 };
+    tl.fromTo("#en-desk", { opacity: 0, x: 200, filter: "blur(14px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0);
+    GW.words(tl, "#en-chapter", 0.1);
+    GW.words(tl, "#en-head .w", 0.2, 0.12);
+    // The agent sits in the organization's gallery.
+    tl.fromTo("#en-gal", { opacity: 0, y: 60, rotation: -6 }, { opacity: 1, y: 0, rotation: -2, duration: 0.5, ease: "expo.out" }, 0.4);
+    tl.to("#en-gal", { opacity: 0, y: 40, filter: "blur(8px)", duration: 0.3, ease: "power2.in" }, 3.4);
+    // Question typed, read-only tools run, answer with figures.
+    tl.to("#en-s1", { opacity: 1, duration: 0.2 }, 0.3);
+    tl.to("#en-s2", { opacity: 1, duration: 0.2 }, 2.4);
+    tl.to("#en-s3", { opacity: 1, duration: 0.25 }, 4.3);
+    tl.fromTo("#en-zoom", { scale: 1 }, { scale: 1.06, duration: 8.5, ease: "none" }, 0.3);
+    // Each figure ticks against the live register.
+    tl.fromTo("#en-checks", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.7);
+    tl.fromTo(".en-row", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out", stagger: 0.35 }, 4.9);
+    tl.fromTo(".en-row .tick", { scale: 0 }, { scale: 1, duration: 0.25, ease: "back.out(2.4)", stagger: 0.35 }, 5.2);
+    GW.out(tl, ["#en-chapter", "#en-head", "#en-checks", "#en-desk"], 8.75);
+    window.__timelines["enterprise"] = tl;
+  </script>
+</template>
