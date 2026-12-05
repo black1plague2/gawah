@@ -22,6 +22,18 @@
     .demo-nav a { color: var(--ink-2); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }
     .frame-box { width: 100%; height: min(780px, calc(100vh - 100px)); }
     .frame-box iframe { display: block; width: 100%; height: 100%; border: 0; outline: var(--line) solid var(--ink); background: var(--paper); }
+
+    /* Judge fast path: three steps, each unlocked by the one before. */
+    .fast { display: grid; gap: var(--s-3); }
+    .fast h2 { font-size: var(--t-lg); }
+    .fast-steps { display: grid; gap: var(--s-3); list-style: none; padding: 0; margin: 0; }
+    .fast-step { display: grid; gap: var(--s-2); align-content: start; background: var(--surface); border-top: var(--line-heavy) solid var(--ink); padding: var(--s-3) var(--s-4); }
+    .fast-step[data-done="true"] { border-top-color: var(--seal); }
+    .fast-step .btn { text-decoration: none; justify-self: start; }
+    .fast-step .say { margin: 0; min-height: 3em; }
+    .fast-step .btn[disabled] { background: var(--well); color: var(--ink-3); border-color: var(--rule-strong); }
+    .fast-num { font-family: var(--font-num); font-weight: 700; color: var(--ink-2); }
+    @media (min-width: 900px) { .fast-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (min-width: 900px) {
       .frames { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: var(--s-4); align-items: start; }
       .links { display: none; }
@@ -36,6 +48,27 @@
       <nav class="demo-nav" aria-label="Pages"><a href="/">Home</a><a href="/tour">Guided tour</a><a href="/dashboard">Full dashboard · Ask Gawah</a><a href="/audit">Sealed register</a><a href="/shared/measurements.txt">What is measured</a></nav>
       <p class="note">Speak or try a sample on the phone; the record appears on the dashboard.</p>
     </header>
+
+    <section class="fast" id="fast" aria-labelledby="fast-title">
+      <h2 id="fast-title">No mic or no Hindi? Try the 3-step fast path</h2>
+      <ol class="fast-steps">
+        <li class="fast-step" id="fast-1" data-done="false">
+          <span class="fast-num">Step 1 of 3</span>
+          <button type="button" class="btn btn--primary" id="fast-b1">Fill a sample shift</button>
+          <p class="note say" id="fast-s1" role="status" aria-live="polite">Adds a believable day to an empty log: 11 batches and 5 stoppages, typed in.</p>
+        </li>
+        <li class="fast-step" id="fast-2" data-done="false">
+          <span class="fast-num">Step 2 of 3</span>
+          <button type="button" class="btn btn--primary" id="fast-b2" disabled>Log one record by sample</button>
+          <p class="note say" id="fast-s2" role="status" aria-live="polite">Plays a Hindi sample sentence on the operator's phone, as if spoken.</p>
+        </li>
+        <li class="fast-step" id="fast-3" data-done="false">
+          <span class="fast-num">Step 3 of 3</span>
+          <button type="button" class="btn btn--primary" id="fast-b3" disabled>Ask Gawah a question</button>
+          <p class="note say" id="fast-s3" role="status" aria-live="polite">Puts "Why were rejects higher today?" in the Ask Gawah box on the dashboard.</p>
+        </li>
+      </ol>
+    </section>
 
     <div class="frames">
       <section class="pane">
@@ -64,6 +97,80 @@
     };
     load();
     wide.addEventListener("change", load);
+
+    // ---- Judge fast path ----
+    const QUESTION = "Why were rejects higher today?";
+    const $ = (id) => document.getElementById(id);
+    const say = (n, text) => { $(`fast-s${n}`).textContent = text; };
+    const finish = (n) => { $(`fast-${n}`).dataset.done = "true"; };
+    // On a narrow screen steps 2 and 3 open the other page, so remember how far the visitor got.
+    const reached = () => Number(sessionStorage.getItem("gawah-fast") || 0);
+    const reach = (n) => { try { sessionStorage.setItem("gawah-fast", String(Math.max(n, reached()))); } catch {} };
+    const frame = (title) => document.querySelector(`iframe[title="${title}"]`);
+    const show = (el) => el.scrollIntoView({ block: "start" });
+    const latestId = async () => {
+      try { return (await (await fetch("/api/rows?limit=1")).json()).rows[0]?.id ?? 0; } catch { return 0; }
+    };
+
+    try { if (reached() >= 1) { finish(1); say(1, "Sample shift is in the log."); $("fast-b2").disabled = false; }
+      if (reached() >= 2) { $("fast-b3").disabled = false; say(2, "Sample sent to the operator's phone."); } } catch {}
+    $("fast-b1").addEventListener("click", async () => {
+      $("fast-b1").disabled = true;
+      say(1, "Adding the sample shift…");
+      let data = {};
+      try {
+        const response = await fetch("/api/demo/seed", { method: "POST" });
+        data = await response.json().catch(() => ({}));
+        if (!response.ok && response.status !== 409) throw new Error(data.message || "Could not add the sample shift.");
+      } catch (err) {
+        say(1, `${err.message || "Could not reach the server."} Try again in a minute.`);
+        $("fast-b1").disabled = false;
+        return;
+      }
+      finish(1); reach(1);
+      say(1, `${data.message} Each record is sealed into the tamper-evident register, with temperature and rejects checked against the limits.`);
+      frame("Owner's dashboard")?.contentWindow?.location.reload();
+      $("fast-b2").disabled = false;
+    });
+
+    $("fast-b2").addEventListener("click", async () => {
+      $("fast-b2").disabled = true; reach(2);
+      const before = await latestId();
+      const op = frame("Operator's phone");
+      if (wide.matches && op) {
+        if (op.src) op.contentWindow.postMessage({ gawah: "play-sample", id: "s1" }, location.origin);
+        else op.src = "/operator?embed=1&sample=1";
+        show(op.closest(".pane"));
+      } else {
+        location.href = "/operator?sample=1";
+        return;
+      }
+      say(2, "Playing the sample… Gawah picks out batch, machine, temperature and rejects from the Hindi sentence and reads them back. Tap Haan (yes) to save.");
+      $("fast-b3").disabled = false;
+      for (let i = 0; i < 90; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        if (await latestId() > before) {
+          finish(2);
+          say(2, "Saved and sealed. The dashboard counts it now. Gemini turned the spoken Hindi into four checked fields; nothing was saved until you said yes.");
+          return;
+        }
+      }
+    });
+
+    $("fast-b3").addEventListener("click", () => {
+      $("fast-b3").disabled = true; reach(3);
+      const url = `/dashboard?embed=1&ask=${encodeURIComponent(QUESTION)}`;
+      const dash = frame("Owner's dashboard");
+      if (wide.matches && dash) {
+        dash.src = url;
+        show(dash.closest(".pane"));
+      } else {
+        location.href = `/dashboard?ask=${encodeURIComponent(QUESTION)}#analyst`;
+        return;
+      }
+      finish(3);
+      say(3, "The question is filled in. Press Ask Gawah in the dashboard. Gemini reads only today's saved records and answers with the figures it used.");
+    });
 
   </script>
 </body>

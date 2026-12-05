@@ -35,6 +35,17 @@ for (const example of document.querySelectorAll("[data-analyst-example]")) {
   });
 }
 
+// /dashboard?ask=... (the /demo fast path) prefills the box and brings it into view; the visitor presses Ask.
+const prefilled = new URLSearchParams(location.search).get("ask");
+if (prefilled) {
+  document.body.classList.add("has-ask");
+  question.value = prefilled.slice(0, 300);
+  status.textContent = "Press Ask Gawah to send this question.";
+  const show = () => $("analyst").scrollIntoView({ block: "start" });
+  show();
+  addEventListener("load", () => setTimeout(show, 300));
+}
+
 window.addEventListener("popstate", () => {
   requestId++;
   controller?.abort();

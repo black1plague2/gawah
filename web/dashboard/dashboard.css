@@ -150,6 +150,7 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
 
 /* Ask Gawah is for the owner page; the demo embed stays compact. */
 .embed .analyst { display: none; }
+.embed.has-ask .analyst { display: block; }
 
 /* Emphasis by meaning: a tile turns tinted only when it has something to act on, so colour itself is the alarm. */
 .card.savings { background: var(--seal-tint); border-top: var(--line-heavy) solid var(--seal); }

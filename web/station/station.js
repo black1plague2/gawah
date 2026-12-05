@@ -48,6 +48,7 @@ const st = {
 };
 const boxes = {}; // field -> { wrap, box, labelText, heard, value, note, swash, strike }
 const sampleButtons = [];
+let knownSamples = [];
 const langButtons = [];
 
 // ---------- server ----------
@@ -212,6 +213,7 @@ function buildStations(stations, tester) {
 }
 
 function buildSamples(samples) {
+  knownSamples = samples;
   for (const s of samples) {
     const b = el("button", "btn sample");
     b.type = "button";
@@ -870,6 +872,17 @@ async function init() {
     if (event.target.closest("button")) $("language-dialog").close();
   });
   if (params.has("tester")) $("samples-dialog").showModal();
+  // The /demo fast path plays a sample for a judge with no mic: by ?sample=<n> on load or by message from the parent page.
+  const playById = (id) => {
+    const s = knownSamples.find((x) => x.id === id);
+    if (!s) return;
+    $("samples-dialog").close();
+    runSample(s);
+  };
+  window.addEventListener("message", (event) => {
+    if (event.origin === location.origin && event.data?.gawah === "play-sample") playById(String(event.data.id));
+  });
+  if (params.get("sample")) setTimeout(() => playById(/^\d+$/.test(params.get("sample")) ? `s${params.get("sample")}` : params.get("sample")), 400);
   renderLang();
   renderMic();
   wireMic();
