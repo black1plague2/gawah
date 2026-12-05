@@ -387,7 +387,15 @@ table.t { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 .sheet .t td { padding: 0 1.5mm; height: 8.4mm; border-bottom: .5pt solid var(--rule-strong); }
 .sheet .t tr[data-flag] td { background: none; }
 .sheet .t tr[data-flag="limit"] td { background: var(--danger-tint); }
+.sheet .t tr[data-flag="review"] td { background: var(--warn-tint); }
+.sheet .t tr[data-flag="reviewed"] td { background: var(--seal-tint); }
+.sheet .t tr[data-flag] td:first-child { box-shadow: inset var(--line-heavy) 0 0 var(--danger); }
+.sheet .t tr[data-flag="review"] td:first-child { box-shadow: inset var(--line-heavy) 0 0 var(--warn-mark); }
+.sheet .t tr[data-flag="reviewed"] td:first-child { box-shadow: inset var(--line-heavy) 0 0 var(--seal); }
 .sheet .t .flag { font-weight: 800; color: var(--danger-ink); white-space: nowrap; }
+.sheet .t tr[data-flag="review"] .flag { color: var(--warn-ink); }
+.sheet .t tr[data-flag="reviewed"] .flag { color: var(--seal-ink); }
+.sheet .t .flag--none { font-weight: 400; color: var(--ink-3); }
 .sheet .t .sn { color: var(--ink-3); width: 7mm; }
 .sheet .t .seal-h { font: 500 7.8pt var(--font-num); letter-spacing: .02em; color: var(--ink); }
 .sheet .t .blank td { color: var(--ink-3); }

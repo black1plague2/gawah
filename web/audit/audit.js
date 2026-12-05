@@ -28,7 +28,7 @@ function render(station, rows) {
     if (row.rejects_over_limit) flags.push("▲ REJECT LIMIT");
     if (row.review) flags.push("REVIEWED");
     else if (row.needs_review) flags.push("NEEDS REVIEW");
-    if (flags.length) tr.dataset.flag = "limit";
+    if (flags.length) tr.dataset.flag = row.temp_out_of_limit || row.rejects_over_limit ? "limit" : row.review ? "reviewed" : "review";
     cell(tr, String(index + 1).padStart(2, "0"), "sn num");
     cell(tr, time.format(new Date(row.created_at)), "n");
     cell(tr, row.machine, "n");
@@ -36,6 +36,7 @@ function render(station, rows) {
     cell(tr, String(row.temperature_c), "n");
     cell(tr, String(row.rejects), "n");
     cell(tr, flags.join(", ") || "–", "flag");
+    if (!flags.length) tr.lastElementChild.className = "flag flag--none";
     cell(tr, row.seal_hash ? row.seal_hash.slice(0, 8) : "–", "seal-h");
     body.append(tr);
   });
