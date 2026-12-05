@@ -51,6 +51,8 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
         result = witness.read_dial(image, mime, dial_hint=station.get("dial_hint", ""))
     except witness.NotConfigured:
         return _error(503, "gemini_not_configured", "Vertex AI is not configured")
+    except witness.DialTimeout:
+        return _error(504, "vision_timeout", "Dial check timed out; take the photo again")
     except Exception:
         return _error(502, "vision_failed", "Could not read the dial; try another photo")
     finally:

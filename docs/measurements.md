@@ -76,3 +76,23 @@ Live latency is elapsed time from sending activity-end to the last input-transcr
 Model references: [ADK Live model list](https://adk.dev/live/models/) lists gemini-3.8-live and its regional Vertex restriction; [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) documents audio input. Installed google-genai 3.7.0 `live.py` and `types.py` were checked for session, realtime input, transcription, WAV part and retry option shapes.
 
 Live URL verification and the full worker flow remain separate release checks. See [bench instructions](../tools/noise_bench/README.md) and the [legacy prototype measurement](research/legacy-measurements.md).
+
+## Dial check speed (5 Dec)
+
+Real Gemini (`gemini-3.8-flash`, Vertex, global), local server, `ops/tools/dial_bench.py`, original photos (d10 399 KB, d07 259 KB, d03 314 KB; 1600 px). Small samples by design.
+
+| Version | Photo | Readings | Latencies |
+|---|---|---|---|
+| Before (new client per call, no cap, default thinking) | d10 x3 | 180, 175, 180 | 24.0, 33.8, 28.8 s |
+| | d07 x2 | unreadable x2 (correct) | 13.2, 13.0 s |
+| | d03 x2 | 200, 200 | 15.5, 14.2 s |
+| Tried: thinking LOW | d10 x2 / d03 x3 | d10 unreadable once, d03 unreadable once | 8-17 s, one timeout |
+| Final (shared client, default thinking, 8192 token cap, 50 s timeout) | d10 x3 | 180, 180, unreadable | 18.7, 26.3, 29.5 s |
+| | d07 x1 | unreadable (correct) | 5.8 s |
+
+Findings:
+- Setting `thinking_level` LOW (MINIMAL is rejected by this model) did not give a clear speed-up and made the d10 demo photo unreadable, so it was removed. The model default is kept.
+- Default thinking uses about 1200 thought tokens on d10, and thought tokens count against `max_output_tokens`. With caps of 512 and 2048 the JSON was cut off or the call failed (502); 8192 is a harmless ceiling.
+- Reads of 24-34 s are normal, so the server timeout is 50 s and the browser gives up at 60 s. The shared client saves little; the time is Gemini thinking.
+- d10 is not fully stable even before the change (175 once) and returned unreadable 1 in 3 after; this is model variance, not a clear regression. The 1280 px photo variant was not tried. STILL_SIDE stays 1600; JPEG quality is 0.85.
+- The fix for the wait is the screen: a progress line with a seconds counter ("usually 15-30 s") and a clear "Dial check timed out. Take the photo again." message.
