@@ -2,7 +2,7 @@
 
 Feedback received: "Practical factory-floor register with a clever dial-photo cross-check. To advance, upgrade from Gemini Flash STT/TTS and rule-based parsing to Gemini Live native audio and ADK agent orchestration, add live noisy-floor testing, and quantify downtime/scrap savings."
 
-Square brackets are placeholders only Garv can fill (screenshots). Do not submit with any bracket left.
+Remaining square-bracket screenshot requests need Garv; captured official screenshots are linked below. Do not submit with any bracket left.
 
 ---
 
@@ -17,7 +17,7 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 **Evidence to show:**
 - Demo video beat 2: a live Hindi turn, spoken read-back, "haan", row saved.
 - https://gawah-508139759160.asia-south1.run.app on Cloud Run (asia-south1; Live runs from us-central1).
-- Latency: the spoken read-back started 2.4 s after the worker stopped talking, in one Cloud Run run (4 Dec). In the noise bench, median Live transcription latency is 0.48 s (n=12 per cell).
+- Latency: first audio started 2.3 s after the input clip ended in the 5 Dec official smoke; the sealed save passed. In the noise bench, median Live transcription latency is 0.48 s (n=12 per cell).
 - Staging gate on the real service, 4 Dec: all 8 items passed (`ops/lanes/FINAL-VERDICT.md`). They cover the Haan save, Nahi not saving, dial mismatch, late photo refused, review, Ask Gawah, page rendering, video guidance and the official service untouched.
 - Judge fast path on `/demo` (no mic or Hindi needed): fill a sample shift, log one sample record and tap हाँ ✓, then ask Gawah a question. Sample rows are sealed like any record.
 
@@ -33,7 +33,7 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 
 **Evidence to show:**
 - Guard test: try to save without "haan", show the guard refusing: tests `test_model_cannot_confirm_or_save`, `test_save_needs_confirmation_even_for_trusted_caller` and `test_correction_containing_haan_does_not_save`.
-- About 1,490 automated tests, all offline with Gemini and ADK mocked. They include property-based tests of the save guard and the seal, and a CI workflow runs them.
+- 1,499 passed automated tests (18 Postgres integration checks skipped), all offline with Gemini and ADK mocked. They include property-based tests of the save guard and the seal, and a CI workflow runs them.
 - Architecture diagram in the submission text.
 
 ---
@@ -68,7 +68,7 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 
 **Evidence to show:**
 - Demo video beat 4: downtime logged by voice. The savings card and charts are shown on `/dashboard`, outside the video cut.
-- [SCREENSHOT: savings card with the two example input sets]
+- [Official bakery savings card: Rs 27,560, with A–D and sensitivity range](shots/dashboard-savings-1440.png). [SCREENSHOT: moulding savings card with Rs 88,053 defaults]
 - Sensitivity at 0.5x and 2x: bakery Rs 13,780 to Rs 55,120 (base Rs 27,560); moulding Rs 44,027 to Rs 1,76,107 (base Rs 88,053). Working is in SUBMISSION_TEXT.md.
 
 ---
@@ -97,7 +97,7 @@ Square brackets are placeholders only Garv can fill (screenshots). Do not submit
 
 **Tamper evidence:** Every saved record and downtime entry is chained by hash (ADR-0004), including the photo digest. `GET /api/seal/verify` returns where the chain breaks. The check also catches two swapped records. Demo video beat 5 (filmed on a local server, because the Cloud Run database lives inside the container). Limit: it detects edits, it does not prove a value was true, and rewriting the entire chain would need an outside anchor.
 
-**Evidence to show:** Demo beats 3 and 5, [SCREENSHOT: review queue], [SCREENSHOT: chain broken chip]. Supervisor decisions are sealed in the same chain (checked on Cloud Run: review saved, seal verify ok).
+**Evidence to show:** [Official register, 23 observations verified](shots/register-chain-1440.png), demo beats 3 and 5, [Official review queue: spoken 210 °C, dial 180 °C](shots/dashboard-review-1440.png), [SCREENSHOT: chain broken chip]. Supervisor decisions are sealed in the same chain (checked on Cloud Run: review saved, seal verify ok).
 
 ---
 
@@ -111,7 +111,7 @@ Hack2skill weights: Use case and business impact 20%, Gemini Enterprise capabili
 
 **Gemini Enterprise capability (25%).** What exists: Gemini Live native audio through an ADK agent on Vertex AI, Gemini vision for the dial, and an Owner Analyst ADK agent ("Ask Gawah") with read-only tools. Status, stated plainly: Gawah does not yet run on Gemini Enterprise. The Owner Analyst is designed to be deployed to Vertex AI Agent Engine and registered in Gemini Enterprise. That has not been done. We do not claim it is registered.
 
-**Product quality and execution (25%).** What exists: a live service on Cloud Run (release 2, revision gawah-00005-fxs), about 1,490 automated tests, a post-deploy check (`ops/tools/smoke.py`) that passed on that service including a real Live save with first audio at 2.3 s, and the noise and dial benches in sections 3 and 5. Release 2.2 added rate limits, a session cap, a write cap and security headers. Release 2.3 adds request size limits, per-IP limits on writes, vision, Ask Gawah and Live sockets, photo store caps, HSTS and Permissions-Policy headers, and a CI workflow. Not proven: other speakers, a real factory floor.
+**Product quality and execution (25%).** What exists: a live service on Cloud Run (release 2.3 content, CRLF-only byte differences; revision gawah-00007-rhr reported in the handoff), 1,499 passed automated tests (18 Postgres integration checks skipped), a post-deploy check (`ops/tools/smoke.py`) that passed on the official service on 5 Dec: real Live save with first audio at 2.3 s, dial upload 35.80 s, analyst 12.73 s, and the noise and dial benches in sections 3 and 5. Release 2.2 added rate limits, a session cap, a write cap and security headers. Release 2.3 adds request size limits, per-IP limits on writes, vision, Ask Gawah and Live sockets, photo store caps, HSTS and Permissions-Policy headers, and a CI workflow. Not proven: other speakers, a real factory floor.
 
 **Innovation and presentation (20%).** What exists: the dial photo is read without the spoken number and compared afterwards, the model cannot save without a "haan", and every record is hash-chained. Presentation: the demo video, the `/tour` guided tour and the deck outline.
 

@@ -1,6 +1,6 @@
 # Gawah demo video script (target about 100 seconds)
 
-Hack2skill asks for 1-2 minutes. The cut is about 100 s. Garv speaks Hindi (voice-over or on camera).
+Hack2skill asks for 1-2 minutes. The script targets about 100 s. See [VIDEO_PICK.md](VIDEO_PICK.md): classic is the main visual cut (109.36 s), story the backup (92.92 s). All six v3-final cuts have no audio stream; add and check narration before uploading. Garv speaks Hindi (voice-over or on camera).
 
 Plan: B1 problem 8 s + B2 voice save 22 s + B3 dial mismatch 18 s + B4 downtime 12 s + B4b review and Ask Gawah 20 s + B5 tamper 10 s + B7 architecture and close 10 s = 100 s.
 
@@ -138,7 +138,7 @@ The dial check takes 9-55 s. **Do not film it as one continuous take.** Either p
 1. In **Needs review**, open the beat 3 row. Choose **Use dial ... °C**, type the reviewer name "Supervisor", and save.
    - The chip says "Reviewed", the needs-review tile drops, and the chain chip stays green.
    - Say: "The supervisor's decision is sealed too. The original record never changes."
-2. In **Ask Gawah**, type *"Why were rejects higher today than yesterday?"*. The answer comes back in about 3-14 s. Cut on the answer.
+2. In **Ask Gawah**, type *"Why were rejects higher today than yesterday?"*. The 5 Dec official smoke answer took 12.73 s; earlier runs took about 3-14 s. Cut on the answer.
    - Say: "Every number comes from the records, not from the model."
 
 ---
@@ -154,7 +154,7 @@ The dial check takes 9-55 s. **Do not film it as one continuous take.** Either p
 python -c "import sqlite3; c=sqlite3.connect(r'<DATA_DIR>\bolo.db'); c.execute('UPDATE rows SET temperature_c=175 WHERE id=(SELECT max(id) FROM rows)'); c.commit()"
 ```
 
-3. Back on the dashboard, wait up to 2 s. The chip turns red by itself: "Chain broken at row <id>". There is no Verify button. (The `/audit` page shows "Chain verified · N observations · no breaks" and needs a reload.)
+3. Back on the dashboard, allow the next chain poll (about 10 s on the release 2 service); reload if needed. The chip turns red by itself: "Chain broken at row <id>". There is no Verify button. (The `/audit` page shows "Chain verified · N observations · no breaks" and needs a reload.)
 
 **Say (Hindi):**
 > Ab main database mein ek number badalta hoon. Seal apne aap toot gayi, aur pata chal gaya kaun si row badli.

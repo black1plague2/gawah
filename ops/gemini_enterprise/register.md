@@ -1,77 +1,155 @@
 # Register the Owner Analyst in Gemini Enterprise
 
-Garv does every step here. Claude has not deployed or registered anything.
-Docs: https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent
+## Garv's runbook - preparation only, 5 Dec 2026
 
-## 0. Prerequisites
+These are instructions for Garv to run deliberately. WRAPUP has not enabled APIs,
+created a trial, changed IAM/billing, deployed or registered an agent. Times are
+planning estimates, not measured deployment times. Stop if an edition, quota,
+region or permission gate cannot be satisfied; describe Enterprise as prepared,
+not implemented, in the submission until the final chat check succeeds.
 
-| Item | Detail |
-|---|---|
-| Project | `project-87422f42-5bfb-4827-875` (number `508139759160`), billing already on |
-| APIs to enable | `discoveryengine.googleapis.com` (missing today). Already on: `aiplatform`, `cloudbuild`, `artifactregistry`, `storage`, `iam`, `logging`, `cloudtrace`. |
-| Your role | Registering needs Gemini Enterprise Admin (`roles/discoveryengine.agentspaceAdmin`). Deploying needs permission to create Agent Runtime instances and run Cloud Build; project Owner covers both. The ADK docs do not list a narrower deploy role, so this is unverified. |
-| Gemini Enterprise app | Must already exist (step 2). This is the paid/licensed part. |
-| Region rule | Agent Runtime location must match the app: app `global` allows any supported region; `us` needs `us-*`; `eu` needs `europe-*`. This kit deploys to `asia-south1`, so create the app with location **global**. |
-| Staging bucket | Not needed. ADK 2.16 `adk deploy agent_engine` builds a container with Cloud Build; `--staging_bucket` is deprecated. |
+1. **Check edition, price, quota and region first - 10-20 min; $0 to inspect.**
+   Open the [edition comparison](https://docs.cloud.google.com/gemini/enterprise/docs/editions)
+   and [registration guide](https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent).
+   Use Standard or Plus with at least one license distributed to this project and
+   available daily agent creation quota. **Business edition cannot register this
+   full-code ADK agent.** If offered an eligible Standard/Plus trial, review its
+   actual terms, expiry, renewal and cost before accepting. Pay-as-you-go is also
+   listed for full-code agents; check its credits/checkout and quota separately.
+   Confirm Runtime supports `asia-south1` in its own current location selector/docs.
+   If not, choose a supported region offered there and pass it as `--region` below.
+   Choose a **global** Enterprise app so it can use any supported Runtime region.
+   Completion: edition, price, quota and Runtime region are known before spending.
 
-## 1. Enable APIs and install the SDK (commands you run)
+2. **Prepare isolated local tools and access - 10-20 min; no package-install fee.**
+   Open PowerShell in the wrapup checkout and paste:
 
-```
-gcloud services enable discoveryengine.googleapis.com --project project-87422f42-5bfb-4827-875
-gcloud auth application-default login
-"C:\Users\GARV BANSAL\Documents\bolo-gemini\.venv\Scripts\python.exe" -m pip install "google-cloud-agentplatform>=2.2"
-```
-(Installing into the existing venv may move shared packages; a throwaway venv with `google-adk` plus that package is safer.)
+   ```powershell
+   Set-Location 'C:\Users\GARV BANSAL\Documents\gawah-wt\wrapup'
+   $gawahEnterpriseEnv = Join-Path $env:TEMP 'gawah-enterprise-venv'
+   & 'C:\Users\GARV BANSAL\Documents\bolo-gemini\.venv\Scripts\python.exe' -m venv $gawahEnterpriseEnv
+   $gawahEnterprisePython = Join-Path $gawahEnterpriseEnv 'Scripts\python.exe'
+   & $gawahEnterprisePython -m pip install 'google-adk==2.16.0' 'google-genai==3.7.0' 'google-cloud-agentplatform>=2.2,<3'
+   & $gawahEnterprisePython -m pip check
+   & $gawahEnterprisePython -m google.adk.cli deploy agent_engine --help
+   gcloud auth application-default login
+   $env:GOOGLE_GENAI_USE_VERTEXAI = 'TRUE'
+   $env:GOOGLE_CLOUD_PROJECT = 'project-87422f42-5bfb-4827-875'
+   $env:GOOGLE_CLOUD_LOCATION = 'global'
+   $env:PYTHONIOENCODING = 'utf-8'
+   ```
 
-## 2. Create the Gemini Enterprise app
+   ADC login is interactive; keep credentials in gcloud's normal credential store.
+   Never inspect credential files or local `.env*` files. Use ADC throughout.
+   Completion: dependencies resolve and CLI help shows the deploy flags. This
+   isolated environment keeps the application's shared venv unchanged.
 
-Console: Gemini Enterprise page > Create app > location **global** > pick an edition. Business has a trial
-(see README for the cost warning). Note the **App ID**.
+3. **Enable the required API and create/license the app - 15-30 min.**
+   API enablement has no direct fee; use of enabled services and any accepted
+   license/trial/credits can be billable. Garv performs this step after step 1:
 
-## 3. Deploy the agent
+   ```powershell
+   gcloud services enable discoveryengine.googleapis.com --project project-87422f42-5bfb-4827-875
+   ```
 
-```
-python ops/gemini_enterprise/deploy.py                 # dry run
-python ops/gemini_enterprise/deploy.py --yes-deploy    # real deploy, writes deployed.json
-```
-Expect roughly 5 to 15 minutes. The output ends with the resource name
-`projects/PROJECT/locations/asia-south1/reasoningEngines/ID`. The agent's runtime identity needs no extra roles:
-its only network call is a public HTTPS GET, and its model call uses the runtime's Vertex AI access.
-If the model call fails with a permission error, grant `roles/aiplatform.user` to
-`service-508139759160@gcp-sa-aiplatform-re.iam.gserviceaccount.com`.
+   In Google Cloud console select project `project-87422f42-5bfb-4827-875`
+   (number `508139759160`), open Gemini Enterprise and create an app in **global**.
+   Record its App ID. Distribute/assign the eligible license and check available
+   `discoveryengine.googleapis.com/agents_tier_enterprise_regional` quota.
+   Registration requires Gemini Enterprise Admin; deployment also needs Runtime
+   creation and build permissions. Have the project administrator verify the
+   narrow permissions rather than granting Project Owner by default. Previously
+   recorded API state is not a current check: also confirm Vertex AI, Cloud Build
+   and Artifact Registry prerequisites in this project.
+   Completion: app exists, correct project/location and quota, required access.
 
-Check it: console > Vertex AI > Agent Engine > the instance > Playground, ask "How many rejects did Oven 2 have today?"
+4. **Dry run, then deploy once - under 1 min dry; allow 10-30 min real build.**
+   Dry run costs $0 and creates no cloud resources:
 
-## 4. Register (console)
+   ```powershell
+   & $gawahEnterprisePython ops/gemini_enterprise/deploy.py
+   ```
 
-1. Google Cloud console > **Gemini Enterprise** > click your app.
-2. **Agents** > **Add agent** > **Add** under *Custom agent via Agent Runtime*.
-3. Skip Authorizations (not needed: no user-delegated access) > **Next**.
-4. Agent name: `Gawah Owner Analyst`. Description: read-only owner analytics for Gawah rejects, temperature, downtime, reviews and seal. Resource path: the `reasoning_engine` value from `deployed.json`.
-5. **Create**, then share the agent with yourself and the judges (Gemini Enterprise docs, "Share an agent").
+   Inspect its project, region and agent path. Real deployment creates billable
+   Runtime/build/image resources; execute only after the gates above:
 
-## 4b. Register (REST alternative)
+   ```powershell
+   & $gawahEnterprisePython ops/gemini_enterprise/deploy.py --yes-deploy --region asia-south1
+   Get-Content -LiteralPath ops/gemini_enterprise/deployed.json
+   ```
 
-```
-curl -X POST \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  -H "Content-Type: application/json" \
-  -H "X-Goog-User-Project: project-87422f42-5bfb-4827-875" \
-  "https://global-discoveryengine.googleapis.com/v1alpha/projects/project-87422f42-5bfb-4827-875/locations/global/collections/default_collection/engines/APP_ID/assistants/default_assistant/agents" \
-  -d '{"displayName":"Gawah Owner Analyst",
-       "description":"Read-only owner analytics for Gawah: rejects, temperature flags, downtime, reviews and the tamper-evident seal.",
-       "adkAgentDefinition":{"provisionedReasoningEngine":{"reasoningEngine":"RESOURCE_NAME_FROM_deployed.json"}}}'
-```
-Each registration uses 1 unit of the daily `agents_tier_enterprise_regional` quota (429 when exceeded).
+   Replace `asia-south1` if step 1 selected another supported region. Each wrapper
+   invocation creates a new instance: don't retry blindly after a timeout. In
+   Runtime console check whether an instance was already created, and use the
+   resource name `projects/.../locations/.../reasoningEngines/...` from
+   `deployed.json` for registration. `deployed.json` is output metadata, not a key.
+   If the wrapper exits without that file, inspect console and deployment output.
+   A model permission error requires checking the **actual runtime identity**;
+   don't assume the service agent named in an older note is the calling identity.
+   Runtime list rates are $0.085/vCPU-hour + $0.009/GiB-hour of active resources;
+   model tokens, images, build and storage are additional. For illustration only,
+   1 vCPU plus 3 GiB for one active hour is $0.112 before those extras, not a
+   promise about this deployment's allocation or free-tier eligibility.
 
-## 5. Remove afterwards (stops all charges except the licence)
+5. **Register and verify the human-facing chat - 15-25 min.**
+   Registration consumes one daily creation quota unit; chat incurs model/Runtime
+   usage and may use licensed/usage quotas. Console: Gemini Enterprise > your app
+   > Agents > Add agent > Custom agent via Agent Runtime. Skip user-delegated
+   authorizations: this agent reads a public API and uses its runtime identity for
+   Vertex. Paste:
 
-```
-# unregister from Gemini Enterprise
-curl -X DELETE -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  "https://global-discoveryengine.googleapis.com/v1alpha/projects/project-87422f42-5bfb-4827-875/locations/global/collections/default_collection/engines/APP_ID/assistants/default_assistant/agents/AGENT_ID"
-```
-Then delete the Agent Runtime instance (console > Vertex AI > Agent Engine > delete, or REST
-`DELETE https://asia-south1-aiplatform.googleapis.com/v1/RESOURCE_NAME?force=true`), delete the Gemini Enterprise
-app, and cancel the subscription (Billing > Manage plan > Cancel plan). Cancelling during a trial keeps access to the
-trial end and charges nothing (Google support page "Cancel your subscription plan - Gemini Enterprise").
+   ```text
+   Agent name: Gawah Owner Analyst
+   Description: Read-only owner analytics for Gawah rejects, temperature flags, downtime, reviews and the tamper-evident seal. Cites saved figures and cannot change records.
+   Resource path: paste the reasoning_engine value from deployed.json
+   ```
+
+   Create, share with Garv and the intended judges using the app's supported
+   identity/sharing configuration. Seed the official demo immediately before the
+   check (see the submission checklist); ask "How many rejects did Oven 2 have
+   today?" and the same question in Hindi. Compare answers with the dashboard and
+   check figure citations and date periods. Ask it to change a record and verify
+   refusal. Save real evidence of the registered agent and chat before claiming
+   Enterprise integration in the submission. `429` means quota is insufficient;
+   repeated registration attempts do not fix it.
+
+6. **Schedule cleanup now, perform it after judging - 10-20 min.**
+   Cleanup calls have no separate quoted fee, but accrued usage and contractual
+   subscription charges remain. Remove this registration in the app's Agents
+   page, delete the associated Runtime instance, and remove unused build images
+   and artifacts. Delete the demo app if no longer needed. Separately cancel the
+   actual subscription or disable renewal under its applicable terms, and verify
+   the effective date in Billing. Deleting the app/Runtime does not cancel seats.
+   Set a reminder before any trial/renewal deadline; don't assume free access,
+   automatic cancellation, an immediate refund, or that all costs disappear.
+
+## Verification evidence and limitations
+
+Verified offline against shared `.venv/Lib/site-packages/google/adk/`, ADK
+`2.16.0`, on 5 Dec 2026:
+
+- `cli/__main__.py`: module entry point invokes the Click CLI.
+- `cli/cli_tools_click.py:2960-3340`: `agent_engine` command, project/region,
+  display/description flags and positional agent folder.
+- `cli/cli_deploy.py:63-74, 1677-1760, 1836-1841`: SDK 2.x requirements and
+  deprecated unused staging bucket.
+- `cli/cli_deploy.py:2055-2096, 2269-2290`: `agentplatform.Client`,
+  `Client.runtimes.create/update`, and `Deployed to Agent Platform: RESOURCE`;
+  this matches the wrapper's exact resource extractor.
+- `deploy.py` dry run exited 0. `importlib.util.find_spec('agentplatform')` returned
+  absent, so a Runtime SDK call/deployment was not exercised or certified.
+
+Official references checked:
+
+- [Register ADK agents](https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent):
+  prerequisites, console flow, quota and app/Runtime region compatibility.
+- [Edition comparison](https://docs.cloud.google.com/gemini/enterprise/docs/editions):
+  Business excludes full-code agents and Google Cloud console access.
+- [Platform pricing](https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing):
+  active compute/RAM list rates and idle-turn billing treatment.
+- [Subscription and licensing FAQ](https://docs.cloud.google.com/gemini/enterprise/docs/licenses-faqs):
+  licensing is separate from project configuration; trial/quota conditions vary.
+
+Actual subscription eligibility/price, license distribution, IAM, Runtime regional
+availability and a real registered chat remain Garv's checks. This preparation is
+not evidence of Enterprise task completion or a guaranteed judging score.

@@ -1,6 +1,6 @@
 # Gawah: submission text
 
-Paste-ready for release 2 (`gawah-release-2`), updated for release 2.3. Only two brackets are left, and only Garv can fill them: [VIDEO URL] and [REPO URL]. Do not submit with a bracket left.
+Paste-ready for release 2.3 (`gawah-release-2.3`), verified on the official service on 5 Dec 2026. Only two brackets are left, and only Garv can fill them: [VIDEO URL] and [REPO URL]. Do not submit with a bracket left.
 
 ## Project title
 Gawah: a voice logbook that witnesses itself
@@ -20,17 +20,17 @@ Tagline: **Bolo. Dikhao. Gawah hai.** (Say it. Show it. It's witnessed.)
 Small Indian factories still run on paper registers that nobody trusts. Numbers get smudged, copied late or changed. Gawah ("witness") replaces the register with a voice conversation. A worker holds a button and says, in Hindi or Hinglish, "Batch 14, oven 2, 180 degrees, 3 rejects." Gemini Live reads it back, and the worker says "haan" to save. A photo of the dial is checked by Gemini Flash vision against the spoken number. If they disagree, or the dial is unreadable, a Hindi warning shows on screen and the row goes to a supervisor review queue. Every saved row is chained by hash, so a later edit breaks the seal and shows which row changed. Downtime is logged by voice. The owner dashboard shows reject and downtime charts and a savings estimate, and owners can ask plain questions ("why were rejects higher today?") that are answered only from the records.
 
 ## 300-word description
-In most small factories in India, production is recorded on paper. Operators write temperature, batch and rejects at the end of a shift, supervisors compile it by hand, and owners cannot tell which numbers to believe. Existing factory software is English-first and priced for large plants.
+In small Indian factories, production is recorded on paper. Operators write temperature, batch and rejects late, supervisors compile them by hand, and owners cannot tell which numbers to believe.
 
-Gawah turns the register into a conversation. The worker holds a talk button and speaks a batch record in Hindi or Hinglish. A Gemini Live native-audio session, run through an ADK agent, understands the turn and calls tools. The proposed values go through a rule parser that checks them against the station's limits, and Gemini speaks that exact read-back. The record is saved only after the worker says "haan"; a callback in the ADK agent refuses to save without it.
+Gawah turns the register into a conversation. A worker holds a talk button and speaks Hindi or Hinglish. Gemini Live native audio, through an ADK agent, handles the turn and calls tools. Proposed values pass through a rule parser that checks station limits and supplies the exact read-back. The record is saved only after the worker confirms with "haan"; server-held state prevents the model from confirming or saving on its own.
 
-The worker can attach a photo of the dial. Gemini Flash vision reads it with structured output, and Gawah compares it with the spoken value. A mismatch or an unreadable dial is shown on screen in Hindi and the record goes to a supervisor "Needs review" queue: the human hand-off. Downtime is also logged by voice ("Machine 3 band, mould change, 25 minute" on the Moulding Line) with a reason code.
+A separate Gemini Flash vision call reads a dial photo without the spoken value. Gawah compares the two afterwards. A mismatch or unreadable dial shows a Hindi warning and sends the record to a supervisor review queue: the human hand-off. The supervisor's decision is sealed without changing the original record. Workers can also log downtime by voice with a reason code.
 
-Every saved record and downtime entry is linked into a hash chain. If anyone edits a row behind the app, verification fails and names the first broken row.
+Records, downtime and reviews share a hash chain. Verification identifies the first broken link after an edit; the seal does not prove an observation is true.
 
-The owner dashboard shows reject and downtime Pareto charts and a savings card (scrap avoided, downtime recovered, logging time, supervisor compiling time). Every input is editable and results show at half and double. We tested speech accuracy with factory noise mixed at 20, 10, 5 and 0 dB, plus real floor recordings: on one speaker, Gemini Live got every field right on 10 of 12 clean lines and 11 of 12 beside a running mixer grinder, held about 71% at 20 and 10 dB, and failed near 0 dB, which is why every record is read back before it is saved.
+The dashboard shows rejects, downtime, editable savings estimates and a read-only Owner Analyst. Answers are checked against saved figures. On one speaker, our Live bench captured every field on 10 of 12 clean lines and 11 of 12 beside a kitchen mixer grinder. Synthetic noise results deteriorate near 0 dB; this is not a factory-floor pilot.
 
-It runs on Cloud Run using Vertex AI. Savings figures are modelled, not measured; a two-week pilot is the next step.
+Gawah runs on Cloud Run through Vertex AI with Application Default Credentials. Savings are modelled, not measured: defaults give Rs 27,560/month for a bakery and Rs 88,053/month for moulding. Gemini Enterprise registration is prepared but has not been completed. A two-week factory pilot is next.
 
 ## How Gemini is used
 - **Gemini Live native audio** (`gemini-3.8-live` on Vertex AI, us-central1): one Live session per worker for Hindi speech in and speech out, push-to-talk turns, and speech hints (custom vocabulary) configured for machine names and number words. Barge-in is not tested.
@@ -39,7 +39,7 @@ It runs on Cloud Run using Vertex AI. Savings figures are modelled, not measured
 - **Vertex AI on Cloud Run:** the FastAPI server authenticates to Vertex with Application Default Credentials. No Google keys reach the browser. Cloud Run runs with a long request timeout for the WebSocket.
 - **Shift handover (Owner Analyst):** a "Write shift handover" button on the dashboard writes five lines for the next supervisor, in English or Hindi. Every number is checked against the records. If the model's answer fails the check or is slow, a template built from the records is shown instead.
 - **Live video guidance ("Show dial"):** camera frames at 1 per second help the worker frame the gauge ("move closer", "the dial is covered"). In our probe, Live repeated the spoken number when shown a mismatched dial, so it is never allowed to state a reading. The sealed check is always the separate still photo, read without the spoken number.
-- **Ask Gawah (Owner Analyst):** an ADK agent on `gemini-3.8-flash` with read-only query tools (rejects by machine, downtime by reason, review flags, period comparison). Any answer whose figures don't match the tool results is rejected. On Cloud Run, its counts matched the records exactly, in about 3–14 s (measured 2.6, 5.3, 7.9 and 14.1 s).
+- **Ask Gawah (Owner Analyst):** an ADK agent on `gemini-3.8-flash` with read-only query tools (rejects by machine, downtime by reason, review flags, period comparison). Any answer whose figures don't match the tool results is rejected. The 5 Dec official smoke answered in 12.73 s; earlier runs took 2.6, 5.3, 7.9 and 14.1 s.
 
 ## Architecture
 
@@ -68,7 +68,7 @@ Monthly saving = **A + B + C + D**
 
 All inputs are editable in the app. Results are shown at 0.5x and 2x.
 
-### Example 1: bakery, Oven Line (about Rs 27,500 per month)
+### Example 1: bakery, Oven Line (Rs 27,560 per month)
 Defaults from the app. Inputs:
 - Output 2,000 kg/day, 26 days, Rs 60/kg, so output value is Rs 31,20,000 per month. *(assumption)*
 - Baseline loss 1.8%. *(cited: MDPI 2023, bakery production section)*
@@ -114,7 +114,7 @@ These examples show how the model works. They are not measurements from a real f
 - **Operator screen:** Devanagari-first labels with English glosses, a "No mic? Try a sample" link, a Gemini Live status badge, and a dial-check progress line.
 - **Reliability and security:** request size limits, per-IP limits on writes, vision, Ask Gawah and Live sockets, photo store caps, HSTS and Permissions-Policy headers.
 - **Seal:** the check now also catches two swapped records.
-- **Tests:** about 1,490 automated tests, including property-based tests of the save guard and the seal, and a CI workflow.
+- **Tests:** 1,499 passed automated tests (18 Postgres integration checks skipped), including property-based tests of the save guard and the seal, and a CI workflow.
 
 ## Roadmap
 1. **WhatsApp:** log and review over WhatsApp voice notes for factories that will not install anything.
