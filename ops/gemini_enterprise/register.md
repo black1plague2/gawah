@@ -1,5 +1,17 @@
 # Register the Owner Analyst in Gemini Enterprise
 
+## Done on 5 Dec 2026
+
+- Deployed by Garv with `gawah-lanes\deploy\deploy-enterprise-agent.ps1` to project `project-f0c9aa74-b63d-4c34-887` (the Enterprise trial project), region `us-central1`.
+  Resource: `projects/953612891345/locations/us-central1/reasoningEngines/2144257955762012160` (see `deployed.json`).
+- Registered as "Ask gawah" (state ENABLED) in app `gemini-enterprise-17964503_1796450337081`; chat at
+  https://vertexaisearch.cloud.google.com/home/cid/f95f7379-38b9-4fc0-91a4-0d407ad5a08e
+- Chat check, 12:15 IST: "Which records need review today?" gave 0 needing review and 4 out-of-limit records, with figure citations.
+  The official `/api/rows` at the same time had 16 rows, 0 needing review, 2 temperature and 2 rejects out of limit.
+- Cleanup before the trial ends on 4 Jan 2027: remove the agent, delete the Agent Runtime instance, and cancel the trial or turn off renewal.
+
+The runbook below is kept as the record of how it was prepared.
+
 ## Garv's runbook - preparation only, 5 Dec 2026
 
 These are instructions for Garv to run deliberately. WRAPUP has not enabled APIs,

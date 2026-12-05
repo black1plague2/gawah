@@ -30,7 +30,7 @@ Records, downtime and reviews share a hash chain. Verification identifies the fi
 
 The dashboard shows rejects, downtime, editable savings estimates and a read-only Owner Analyst. Answers are checked against saved figures. On one speaker, our Live bench captured every field on 10 of 12 clean lines and 11 of 12 beside a kitchen mixer grinder. Synthetic noise results deteriorate near 0 dB; this is not a factory-floor pilot.
 
-Gawah runs on Cloud Run through Vertex AI with Application Default Credentials. Savings are modelled, not measured: defaults give Rs 27,560/month for a bakery and Rs 88,053/month for moulding. Gemini Enterprise registration is prepared but has not been completed. A two-week factory pilot is next.
+Gawah runs on Cloud Run through Vertex AI with Application Default Credentials. Savings are modelled, not measured: defaults give Rs 27,560/month for a bakery and Rs 88,053/month for moulding. The Owner Analyst also runs on Gemini Enterprise: it is deployed to Agent Runtime and registered as "Ask Gawah" in a Gemini Enterprise app, where it answers owners from the live records through Gawah's read-only API. A two-week factory pilot is next.
 
 ## How Gemini is used
 - **Gemini Live native audio** (`gemini-3.8-live` on Vertex AI, us-central1): one Live session per worker for Hindi speech in and speech out, push-to-talk turns, and speech hints (custom vocabulary) configured for machine names and number words. Barge-in is not tested.
@@ -107,7 +107,7 @@ These examples show how the model works. They are not measurements from a real f
 - Hindi and Hinglish are tested. Marathi, Gujarati and Tamil exist but are beta and not claimed.
 - The sealed dial check uses a still photo. Live video only guides the camera, because Live echoes the spoken number when shown a dial.
 - Ask Gawah answers only from fixed query tools; it does not search free text or predict.
-- Not yet registered on Gemini Enterprise.
+- The Gemini Enterprise agent runs on a free trial app, reads only the official service's public read-only API, and cannot change records.
 
 ## Release 2.3
 - **Judge fast path on `/demo`:** three steps (sample shift, one sample record, one Ask Gawah question) for judges without a mic or Hindi. Sample rows are sealed like any record.
@@ -122,4 +122,4 @@ These examples show how the model works. They are not measurements from a real f
 3. **Drift predictor:** warn when a machine's temperature readings drift before they go out of limit.
 4. **Worker to owner relay:** a worker's spoken note ("die is cracked") reaches the owner with the record attached.
 5. **SOP coach:** the agent walks a new operator through the steps for a station by voice.
-6. **Gemini Enterprise registration:** host the Owner Analyst on Agent Runtime and register it, which is what Enterprise requires.
+6. **Gemini Enterprise for owners:** share Ask Gawah with supervisors and owners in their own Enterprise app, and add a seal-check tool.

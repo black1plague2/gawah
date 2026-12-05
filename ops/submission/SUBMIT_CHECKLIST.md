@@ -14,8 +14,8 @@ These values come from [SUBMISSION_TEXT.md](SUBMISSION_TEXT.md). The [public eve
 | Live prototype URL | https://gawah-508139759160.asia-south1.run.app/demo |
 | Demo video URL | [VIDEO URL] |
 | Source repository URL | [REPO URL] — known repository is https://github.com/black1plague2/gawah; Garv must confirm public/judge access before using it |
-| Technologies / Google services | Gemini Live (`gemini-3.8-live`), Google ADK `Runner.run_live`, Gemini Flash vision and Owner Analyst (`gemini-3.8-flash`), Vertex AI with ADC, Cloud Run, FastAPI, SQLite/Postgres, HTML/CSS/JavaScript |
-| Gemini Enterprise status | Prepared only. Owner Analyst deployment to Agent Runtime and registration in Gemini Enterprise have not been completed. |
+| Technologies / Google services | Gemini Live (`gemini-3.8-live`), Google ADK `Runner.run_live`, Gemini Flash vision and Owner Analyst (`gemini-3.8-flash`), Vertex AI with ADC, Cloud Run, Gemini Enterprise with Agent Runtime, FastAPI, SQLite/Postgres, HTML/CSS/JavaScript |
+| Gemini Enterprise status | Implemented. The Owner Analyst is deployed to Agent Runtime (us-central1) and registered as "Ask Gawah" in a Gemini Enterprise app (free trial). Checked on 5 Dec 2026: its answers (0 records need review, 4 out-of-limit records today) matched the official service. |
 | Track, if asked | PS 02 — Voice-Driven Agentic Workflow Automation; PS 04 — Open Innovation: Real-World Voice AI with Google Gemini is also a fit. Keep the team's already selected track unless the form permits changing it. |
 | Team/contact/account details | [GARV: confirm registered team name, members and required contact details in the form] |
 | Social/build-journey links | [SOCIAL POST URLS] — publish from `C:\Users\GARV BANSAL\Documents\gawah-lanes\submission\SOCIAL_DRAFTS.md` and add the live links |
@@ -48,7 +48,7 @@ Descriptions and longer response values follow below. The short description is 1
 - `JUDGES_ANSWERS.md`: `[SCREENSHOT: chain broken chip]`. Capture only with a disposable local database; never tamper with official data. The intact register screenshot is ready.
 - `DECK_OUTLINE.md`: `[SCREENSHOT: architecture diagram from SUBMISSION_TEXT.md, exported as an image]`. The source Mermaid diagram is ready to export if a deck is required.
 - This checklist: `[GARV: confirm registered team name, members and required contact details in the form]`, `[SOCIAL POST URLS]`; the signed-in form and submission receipt are not available in public docs.
-- Owner quote/pilot and Gemini Enterprise registration remain unproven. Do not turn the savings model or prepared integration into a measured/deployed claim.
+- Owner quote/pilot remain unproven. Do not turn the savings model into a measured claim.
 
 Markdown checkboxes, Markdown link labels and Mermaid node brackets are syntax, not unresolved form placeholders. README has no remaining content placeholder. Captured images and the noise chart/table replaced the screenshot requests that could be closed directly.
 
@@ -77,7 +77,7 @@ Records, downtime and reviews share a hash chain. Verification identifies the fi
 
 The dashboard shows rejects, downtime, editable savings estimates and a read-only Owner Analyst. Answers are checked against saved figures. On one speaker, our Live bench captured every field on 10 of 12 clean lines and 11 of 12 beside a kitchen mixer grinder. Synthetic noise results deteriorate near 0 dB; this is not a factory-floor pilot.
 
-Gawah runs on Cloud Run through Vertex AI with Application Default Credentials. Savings are modelled, not measured: defaults give Rs 27,560/month for a bakery and Rs 88,053/month for moulding. Gemini Enterprise registration is prepared but has not been completed. A two-week factory pilot is next.
+Gawah runs on Cloud Run through Vertex AI with Application Default Credentials. Savings are modelled, not measured: defaults give Rs 27,560/month for a bakery and Rs 88,053/month for moulding. The Owner Analyst also runs on Gemini Enterprise: it is deployed to Agent Runtime and registered as "Ask Gawah" in a Gemini Enterprise app, where it answers owners from the live records through Gawah's read-only API. A two-week factory pilot is next.
 
 ## Paste value: How Gemini is used
 
@@ -141,7 +141,7 @@ These examples show how the model works. They are not measurements from a real f
 - Hindi and Hinglish are tested. Marathi, Gujarati and Tamil exist but are beta and not claimed.
 - The sealed dial check uses a still photo. Live video only guides the camera, because Live echoes the spoken number when shown a dial.
 - Ask Gawah answers only from fixed query tools; it does not search free text or predict.
-- Not yet registered on Gemini Enterprise.
+- The Gemini Enterprise agent runs on a free trial app, reads only the official service's public read-only API, and cannot change records.
 
 ## Paste value: Roadmap
 
@@ -150,4 +150,4 @@ These examples show how the model works. They are not measurements from a real f
 3. **Drift predictor:** warn when a machine's temperature readings drift before they go out of limit.
 4. **Worker to owner relay:** a worker's spoken note ("die is cracked") reaches the owner with the record attached.
 5. **SOP coach:** the agent walks a new operator through the steps for a station by voice.
-6. **Gemini Enterprise registration:** host the Owner Analyst on Agent Runtime and register it, which is what Enterprise requires.
+6. **Gemini Enterprise for owners:** share Ask Gawah with supervisors and owners in their own Enterprise app, and add a seal-check tool.

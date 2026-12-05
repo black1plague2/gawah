@@ -65,6 +65,7 @@ The screen is Devanagari-first, with the Roman or English word under each label.
 | Dial witness | `gemini-3.8-flash` vision with structured JSON output | Reads the dial (reading, unit, legible) **without** the spoken number, so it can't be swayed by it. The server compares the two values and seals the photo's SHA-256 with the row. |
 | Dial guidance | Live video frames (1 per second, 768 px) | Helps the worker point the camera. Guidance only. |
 | Ask Gawah | `gemini-3.8-flash` through an ADK agent with read-only query tools | Answers owner questions; the answer is rejected unless its figures match the tool results. |
+| Ask Gawah in Gemini Enterprise | The same Owner Analyst ADK agent deployed to **Agent Runtime** and registered in a **Gemini Enterprise** app | Owners chat with it inside Gemini Enterprise; it reads Gawah's public read-only API and cites figures. Checked on 5 Dec 2026 against the official service. |
 
 No API keys are used anywhere. The server reaches Vertex AI with Application Default Credentials; on Cloud Run, that is the service account.
 
