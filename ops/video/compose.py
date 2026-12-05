@@ -205,7 +205,7 @@ def build_shot(rec, spec, shot, idx, sync, chrome, work):
     moves = []
     cam_spec = shot.get("camera", [])
     if shot["layout"] == "tri" and not shot.get("camera_manual"):
-        cam_spec = auto_active(shot, lay, W, H)[1]
+        cam_spec = auto_active(shot, lay, W, H, lambda v: v if isinstance(v, (int, float)) else (rec.t(v) - a) / speed)[1]
     for m in cam_spec:
         to = m["to"]
         if "focus" in to:
@@ -382,13 +382,13 @@ def derive(spec_all, name):
     return {**out, "shots": v.get("shots", shots)}
 
 
-def auto_active(shot, lay, W, H):
+def auto_active(shot, lay, W, H, rel=lambda v: v):
     """Triptych: moves the camera slightly onto the active pane (a list of {at, pane})."""
     act = shot.get("active") or [{"at": 0, "pane": shot.get("act", "op")}]
     cams = []
     for a in act:
         p = lay["panes"][a["pane"]]
-        cams.append(dict(at=a["at"], dur=0.8, to=dict(focus=a["pane"], maxz=1.28, pad=1.0)))
+        cams.append(dict(at=rel(a["at"]), dur=0.8, to=dict(focus=a["pane"], maxz=1.28, pad=1.0)))
     return act, cams
 
 
