@@ -79,3 +79,57 @@ def write_refusal(request):
     if writes.allow(client_ip(request)):
         return None
     return JSONResponse(status_code=429, content={"error": "busy", "message": "Too many saves; wait a minute and try again"})
+
+
+class WsGate:
+    """Per-IP caps for /ws/live: MAX_PER_IP open sessions and PER_MINUTE connects. Loopback is exempt."""
+    MAX_PER_IP = 2
+    PER_MINUTE = 10
+    EXEMPT = WriteLimiter.EXEMPT
+
+    def __init__(self):
+        self.open = defaultdict(int)
+        self.starts = defaultdict(deque)
+
+    def acquire(self, ip: str) -> bool:
+        if ip in self.EXEMPT:
+            return True
+        now = time.monotonic()
+        with _lock:
+            starts = self.starts[ip]
+            while starts and now - starts[0] > 60:
+                starts.popleft()
+            if self.open[ip] >= self.MAX_PER_IP or len(starts) >= self.PER_MINUTE:
+                return False
+            starts.append(now)
+            self.open[ip] += 1
+            if len(self.starts) > 5000:
+                for key in [k for k, v in self.starts.items() if not self.open.get(k) and (not v or now - v[-1] > 60)]:
+                    del self.starts[key]
+                    self.open.pop(key, None)
+            return True
+
+    def release(self, ip: str) -> None:
+        if ip in self.EXEMPT:
+            return
+        with _lock:
+            if self.open.get(ip, 0) > 0:
+                self.open[ip] -= 1
+
+
+ws_gate = WsGate()
+
+
+class AnalystLimiter(WriteLimiter):
+    """Separate per-IP bucket for the model-backed analyst endpoints."""
+    PER_MINUTE = 6
+
+
+analyst = AnalystLimiter()
+
+
+def analyst_refusal(request):
+    from fastapi.responses import JSONResponse
+    if analyst.allow(client_ip(request)):
+        return None
+    return JSONResponse(status_code=429, content={"error": "busy", "message": "Too many questions; wait a minute and try again"})

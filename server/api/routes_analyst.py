@@ -1,10 +1,11 @@
 """HTTP validation only; Owner Analyst orchestration lives behind one interface."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .. import config
 from ..agents import analyst
+from . import limits
 
 router = APIRouter()
 
@@ -22,7 +23,9 @@ class AnalystQuestion(BaseModel):
 
 
 @router.post("/api/analyst")
-async def ask(body: AnalystQuestion):
+async def ask(body: AnalystQuestion, request: Request):
+    if refusal := limits.analyst_refusal(request):
+        return refusal
     station_id = body.station_id if body.station_id is not None else config.STATION["id"]
     if config.get_station(station_id) is None:
         return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})

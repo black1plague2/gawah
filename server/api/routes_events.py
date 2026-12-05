@@ -34,4 +34,6 @@ def add_event(data: EventIn, request: Request):
 def stats(date: Optional[date] = None, station_id: str = config.STATION["id"]):
     if config.get_station(station_id) is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
+    if events.out_of_bounds(date):
+        return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "date must be within 2000 to 2100"})
     return events.stats(station_id, date or events.today())

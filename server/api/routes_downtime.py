@@ -18,6 +18,8 @@ def add(data: DowntimeIn, request: Request):
         return refusal
     if db.table_full("downtime"):
         return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
+    if data.source == "seed":
+        return JSONResponse(status_code=422, content={"error": "invalid_downtime", "message": "source seed is reserved for server-side demo data"})
     station = config.get_station(data.station_id)
     if station is None or data.machine not in {m["name"] for m in station["machines"]}:
         return JSONResponse(status_code=422, content={"error": "invalid_downtime", "message": "Unknown station or machine"})
@@ -28,6 +30,8 @@ def add(data: DowntimeIn, request: Request):
 
 @router.get("/api/downtime", response_model=list[Downtime])
 def list_records(date: date | None = None, station_id: str = config.STATION["id"]):
+    if events.out_of_bounds(date):
+        return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "date must be within 2000 to 2100"})
     if config.get_station(station_id) is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
     return downtime.list_downtime(station_id, date or events.today())
@@ -35,6 +39,8 @@ def list_records(date: date | None = None, station_id: str = config.STATION["id"
 
 @router.get("/api/pareto")
 def pareto(date: date | None = None, station_id: str = config.STATION["id"]):
+    if events.out_of_bounds(date):
+        return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "date must be within 2000 to 2100"})
     if config.get_station(station_id) is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
     return events.pareto(station_id, date or events.today())

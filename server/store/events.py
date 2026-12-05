@@ -15,6 +15,11 @@ def today() -> date:
     return db.now().astimezone(IST).date()
 
 
+def out_of_bounds(*days) -> bool:
+    """True if any given date is outside years 2000-2100 (wider ranges overflowed datetime and gave a 500)."""
+    return any(d is not None and not 2000 <= d.year <= 2100 for d in days)
+
+
 def day_bounds(first: date, last: date) -> tuple[str, str]:
     """UTC ISO strings [start, end) covering the Asia/Kolkata days first to last. Stored times share one fixed
     format (YYYY-MM-DDTHH:MM:SSZ), so they compare correctly as strings."""
