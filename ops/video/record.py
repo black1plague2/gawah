@@ -21,6 +21,7 @@ import wave
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from audio import write_live_audio
 
 PHONE = dict(w=390, h=1200, scale=1)
 DESK = dict(w=1280, h=800, scale=1)
@@ -49,6 +50,7 @@ MIC_JS = """
     const dest = ctx.createMediaStreamDestination(); src.connect(dest);
     src.onended = () => { window.__clipEnded = true; };
     window.__clipEnded = false;
+    window.__clipStartWall = Date.now() / 1000 + 0.6;
     src.start(ctx.currentTime + 0.6); // the page's worklet needs a moment to start listening
     return dest.stream;
   };
@@ -66,6 +68,22 @@ class Run:
         self.a = args
         self.marks, self.rects, self.created, self.texts = {}, {}, {}, {}
         self.t0 = time.monotonic()
+        self.t0_wall = time.time()
+        self.packets, self.speech = [], []
+        self.recording = False
+
+    def socket_frame(self, payload):
+        if not self.recording:
+            return
+        if isinstance(payload, bytes):
+            self.packets.append((self.T(), payload))
+        else:
+            try:
+                msg = json.loads(payload)
+            except (ValueError, TypeError):
+                return
+            if msg.get("type") in ("transcript_in", "transcript_out", "draft", "saved"):
+                self.speech.append({"at": self.T(), "message": msg})
 
     def T(self):
         return round(time.monotonic() - self.t0, 3)
@@ -139,6 +157,7 @@ def hold_clip(run, op, clip_name, seconds):
         time.sleep(0.1)
     time.sleep(0.35)
     op.mouse.up()
+    run.marks[f"{clip_name}_audio_start"] = round(op.evaluate("window.__clipStartWall") - run.t0_wall, 3)
 
 
 def speak_until_readback(run, op, clip_name, seconds, tag, out, tries=2):
@@ -179,6 +198,8 @@ def main():
     ap.add_argument("--data-dir", help="DATA_DIR of the LOCAL server, only used by --tamper")
     ap.add_argument("--headed", action="store_true")
     a = ap.parse_args()
+    if a.tamper and (not a.data_dir or not a.base.startswith(("http://127.0.0.1:", "http://localhost:"))):
+        ap.error("--tamper requires a local server and an explicit scratch --data-dir")
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     clips = {"c1": Path(a.clip1), "c2": Path(a.clip2)}
@@ -201,6 +222,7 @@ def main():
             return ctx, ctx.new_page()
 
         octx, op = make("op", PHONE, [MIC_JS])
+        op.on("websocket", lambda ws: ws.on("framereceived", run.socket_frame))
         dctx, dash = make("dash", DESK)
         rctx, reg = make("reg", DESK)
         op.goto(a.base + "/operator")
@@ -212,6 +234,8 @@ def main():
         reg.wait_for_selector("#stamp:not([hidden])", timeout=20000)
         time.sleep(1.5)
         run.t0 = time.monotonic()
+        run.t0_wall = time.time()
+        run.recording = True
         for name in run.created:  # how far into each video the shared clock starts
             run.created[name] = run.t0 - run.created[name]
         run.mark("start")
@@ -228,7 +252,7 @@ def main():
         run.mark("b2_readback")
         run.rect("op_values", "op", op, "#values")
         run.rect("op_yesno", "op", op, "#yesno")
-        time.sleep(3.0)
+        time.sleep(6.0)  # let the actual Hindi read-back finish before Haan
         click(op, "#yes")
         run.mark("b2_haan")
         op.wait_for_selector("#saved:not([hidden])", timeout=30000)
@@ -421,7 +445,10 @@ def main():
             videos[name] = str(Path(path))
         browser.close()
 
+    audio_path = out / "live.wav"
+    segments = write_live_audio(audio_path, run.packets)
     meta = dict(texts=run.texts, marks=run.marks, rects=run.rects, offsets=run.created, videos=videos,
+                audio=dict(file=str(audio_path), rate=24000, segments=segments), speech=run.speech,
                 phone=PHONE, desk=DESK, base=a.base)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1))
     print("wrote", out / "timeline.json")

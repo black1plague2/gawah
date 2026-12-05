@@ -1,5 +1,57 @@
 # Demo video recorder
 
+## Narrated exports
+
+The NARRATED pipeline reuses this recorder and its real page videos. It adds native-speed
+Hindi audio capture, Vertex ADC narration, four named motion presets and final-file QA.
+See [production decisions](PRODUCTION.md) and the [timecoded script](narration_script.md).
+The older `compose.py`/`beats.json` route below remains available for the silent v3 cuts.
+
+Install `ops/video/requirements.txt` in a separate media venv and install its Chromium
+with `python -m playwright install chromium`. Use the app's shared Python for the
+pinned Google SDK. Set the documented Vertex project/location variables in the process;
+these tools do not read local environment or credential files.
+
+1. Smoke the official service with `ops/tools/smoke.py <base> --expect-video`.
+   Count today's `/api/rows` records; run `demo_seed.py` only when there are at most ten.
+2. Run `record.py <official-base> --out <external>/recording-official --clip1 <r01.wav>
+   --clip2 <r14.wav> --dial <d10.jpg>`. It captures real Live PCM and worker timestamps
+   alongside the three page videos. The recorder saves two records and one review.
+3. For the isolated tamper proof, start a dedicated local release-2.3 server with a fresh
+   scratch `DATA_DIR`, seed it, then run `record_tamper.py http://127.0.0.1:<port>
+   --data-dir <scratch> --out <external>/recording-tamper`. This command changes one
+   local database value, waits for the real broken-chain badge and records that evidence.
+4. With ADC and the app Python, run `narration.py generate --out <external>/voiceover`.
+   It reuses matching cached segments, measures every generated WAV and refuses to clip
+   an overlong sentence. `manifest.json` records the exact voice, copy and timings.
+5. Render one complete preset with the media Python:
+
+   ```text
+   python ops/video/produce.py <external>/recording-official \
+     --tamper-run <external>/recording-tamper --style A-paper --cut main \
+     --voice-manifest <external>/voiceover/manifest.json \
+     --clip1 <r01.wav> --clip2 <r14.wav> --out <external>/main-A-paper.mp4 --inspect
+   ```
+
+   Styles: `A-paper`, `B-kinetic`, `C-cinematic`, `D-grid`. Cuts: `main` (112 s),
+   `short` (60 s), `teaser` (25 s, vertical), `backup` (112 s, captions without narration).
+   Use A for the three companion cuts. All main presets share the same audio conform.
+   A rerender needs the same source folders and voice manifest; no new Gemini calls.
+6. `qa_inspect.py <final.mp4> --cut main --out <external>/inspection` checks ffprobe
+   metadata, complete-file decoding, every-two-second frames and loudness, and extracts
+   `final-audio.wav`. Pass `--ffprobe <exe>` if it is not on PATH. Inspect the real frames.
+7. With the app Python and ADC, run `narration.py inspect <final-audio.wav> --cut main
+   --out <external>/inspection/<name>/transcription.json`. Run this for every final cut;
+   use `main` to compare the backup's caption-only narration and document its intentional
+   absence. Reconcile the diff against the script, Hindi sources and actual audio energy.
+   Machine transcription is a listening aid; it does not establish perceptual naturalness.
+8. `qa_inspect.py --contact-main <external> --out <external>/inspection` builds the
+   one-frame-per-beat/per-style sheet for the delivery README. Keep all output media,
+   transcripts and source manifests outside git.
+
+Focused offline tool checks: `python -m pytest ops/video -q`. Run the full app suite
+before handing off. Media dependencies are optional for ordinary app-only development.
+
 A scripted, repeatable way to make the Gawah demo video. One recording, many cuts.
 
 ```mermaid
