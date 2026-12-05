@@ -70,7 +70,7 @@ def verify() -> ChainVerify:
     for row in observations:
         children.setdefault(row["prev_hash"], []).append(row)
     previous, checked = GENESIS, 0
-    visited = set()
+    visited, last_id = set(), {}
     while children.get(previous):
         candidates = children[previous]
         row = candidates[0]
@@ -78,11 +78,17 @@ def verify() -> ChainVerify:
         identity = (row["kind"], row["id"])
         columns = columns_by_kind[row["kind"]]
         values = {k: row[k] for k in columns}
-        if len(candidates) != 1 or identity in visited or row["seal_hash"] != _digest(values, previous):
+        # IDs are not hashed, so swapped records keep valid links; ids must rise along the chain per table.
+        if (len(candidates) != 1 or identity in visited or row["seal_hash"] != _digest(values, previous)
+                or row["id"] <= last_id.get(row["kind"], 0)):
             return ChainVerify(ok=False, checked=checked, broken_at=row["id"], broken_kind=row["kind"])
         visited.add(identity)
+        last_id[row["kind"]] = row["id"]
         previous = row["seal_hash"]
     if len(visited) != len(observations):
-        row = next(r for r in observations if (r["kind"], r["id"]) not in visited)
+        unreached = [r for r in observations if (r["kind"], r["id"]) not in visited]
+        known = {r["seal_hash"] for r in observations if r["seal_hash"]}
+        # Name the record whose predecessor is missing (a deletion or an edited link), not merely the first leftover.
+        row = next((r for r in unreached if r["prev_hash"] not in known and r["prev_hash"] != GENESIS), unreached[0])
         return ChainVerify(ok=False, checked=checked + 1, broken_at=row["id"], broken_kind=row["kind"])
     return ChainVerify(ok=True, checked=checked)
