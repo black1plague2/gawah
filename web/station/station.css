@@ -78,7 +78,7 @@
 .task-actions .btn { flex: 1; }
 .actions { position: static; }
 .side { display: grid; align-content: start; gap: 10px; margin-top: 18px; }
-.typed-disclosure summary { display: block; cursor: pointer; text-align: center; }
+.typed-disclosure summary { display: flex; align-items: center; justify-content: center; list-style: none; cursor: pointer; text-align: center; }
 .typed-disclosure summary::-webkit-details-marker { display: none; }
 .engine, .tester-card { border: 0; padding: 0; }
 dialog { width: min(100% - 32px, 480px); max-height: calc(100% - 32px); border: 3px solid var(--ink); background: var(--paper); color: var(--ink); padding: 20px; }
@@ -158,3 +158,26 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 #witness-message[data-tone="wait"] { background: var(--warn-tint); color: var(--warn-ink); border-color: var(--warn-mark); }
 #witness-message[data-tone="ok"] { background: var(--seal-tint); color: var(--seal-ink) !important; border-color: var(--seal); }
 #witness-message[data-tone="bad"] { background: var(--danger-tint); color: var(--danger-ink) !important; border-color: var(--danger); }
+
+/* Operator polish: Devanagari-first labels, calmer empty boxes, the example as a chip, a sample link under the mic. */
+.mic-sample { justify-self: start; min-height: 44px; padding: 0 var(--s-2); background: none; border: 0; font: 700 var(--t-body) var(--font-ui); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mic-wrap { display: grid; gap: 2px; }
+.mic-text .note { font-size: var(--t-sm); }
+.label-text { display: grid; line-height: 1.15; }
+.label-main { font: 700 var(--t-body) var(--font-voice); }
+.label-gloss { font: 400 var(--t-xs) var(--font-ui); color: var(--ink-2); }
+.value-box[data-state="empty"] .value { min-height: 0; height: 0; overflow: hidden; }
+.field:has(.value-box[data-state="empty"]) { padding: 4px 0; }
+.example-chip { display: inline-block; font: 400 var(--t-body)/1.4 var(--font-voice); color: var(--ink-2); background: var(--well); border: 1px dashed var(--rule-strong); border-radius: var(--r-1); padding: 4px 10px; }
+.example-tag { font: 700 var(--t-xs) var(--font-ui); text-transform: uppercase; letter-spacing: .04em; margin-inline-end: 4px; }
+.yesno .btn { display: flex; align-items: center; justify-content: center; }
+.yn { display: grid; justify-items: center; line-height: 1.1; }
+.yn-main { font: 700 var(--t-lg) var(--font-voice); }
+.yn-gloss { font: 400 var(--t-xs) var(--font-ui); }
+.top > div:first-child { min-width: 0; }
+#live-badge { margin-top: 4px; min-height: 28px; font-size: var(--t-xs); font-weight: 700; }
+#live-badge[hidden] { display: none; }
+@keyframes seal-flash { from { background: var(--seal-tint); } to { background: transparent; } }
+.values-wrap.saved-flash { outline: 3px solid var(--seal); outline-offset: 4px; border-radius: var(--r-2); animation: seal-flash 1.5s ease-out; }
+.mic-text .title { font-size: 1.5rem; line-height: 1.25; }
+.mic-text .note { line-height: 1.3; }
