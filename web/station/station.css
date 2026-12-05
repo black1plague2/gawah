@@ -181,3 +181,22 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .values-wrap.saved-flash { outline: 3px solid var(--seal); outline-offset: 4px; border-radius: var(--r-2); animation: seal-flash 1.5s ease-out; }
 .mic-text .title { font-size: 1.5rem; line-height: 1.25; }
 .mic-text .note { line-height: 1.3; }
+
+/* Confirm by colour as well as word: green Haan saves, brick Nahi discards. Equal widths, one height.
+   More room between the read-back, the buttons, the values and the tools, in the page and in the demo frame. */
+.yesno { grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-block: var(--s-1); }
+.yesno .btn { min-height: 72px; border-radius: var(--r-2); box-shadow: none; }
+.yesno .btn [lang="hi"], .yn-main { font-size: 1.75rem; line-height: 1.1; }
+#yes { background: var(--seal); border-color: var(--seal); color: #fff; }
+#yes:hover { background: var(--seal-ink); border-color: var(--seal-ink); }
+#no { background: var(--danger); border-color: var(--danger); color: #fff; }
+#no:hover { background: var(--danger-ink); border-color: var(--danger-ink); }
+#yes:focus-visible, #no:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#yes[disabled], #no[disabled] { background: var(--well); border-color: var(--rule-strong); color: var(--ink-3); }
+.flow { gap: 16px; }
+.values { gap: var(--s-3) var(--s-4); }
+.task-actions { gap: var(--s-3); margin-top: var(--s-1); }
+.side { gap: var(--s-3); }
+.embed .flow { gap: 12px; }
+.embed .side { margin-top: 16px; gap: 10px; }
+.embed .field { padding: 6px 0; }
