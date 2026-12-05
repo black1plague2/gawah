@@ -12,6 +12,7 @@ import { createCamera } from "/station/camera.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
+const LABELS_HI = { batch_no: "बैच", machine: "मशीन", temperature_c: "तापमान", rejects: "रिजेक्ट" }; // Devanagari first, English gloss under
 const ICONS = { batch_no: "batch", machine: "machine", temperature_c: "temperature", rejects: "rejects" };
 const LANG_KEY = "bolo.lang"; // localStorage: the language last chosen on this device
 const SHORT_PRESS_MS = 500;
@@ -37,6 +38,8 @@ const announceState = (text) => { $("sr-state").textContent = text; };
 const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms));
 
 let station, prompts, languages, lang; // lang: the selected entry of config.languages; prompts: its prompts
+let userPicked = false, liveConfigured = false;
+let ready = false, liveSeen = false, liveFailed = false;
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
 let witness, camera, dialVideo = false;
 let reconnectPhoto = false;
@@ -90,7 +93,7 @@ function buildBoxes() {
     const box = el("div", "value-box");
     box.id = `box-${f}`;
     const label = el("span", "label");
-    const labelText = el("span", null, LABELS[f]);
+    const labelText = el("span", "label-text");
     label.append(icon(ICONS[f]), labelText);
     const heard = el("span", "heard write");
     heard.hidden = true;
@@ -100,7 +103,8 @@ function buildBoxes() {
     const note = el("p", "field-note");
     wrap.append(box, note);
     $("values").append(wrap);
-    boxes[f] = { wrap, box, labelText, heard, value, note, swash: null, strike: null };
+    boxes[f] = { wrap, box, labelText, heard, value, note, swash: null, strike: null, field: f };
+    setLabel(boxes[f], display(f, null));
   }
 }
 
@@ -117,6 +121,8 @@ function buildEngine(config) {
     engineSelect.append(option);
   }
   engineSelect.addEventListener("change", () => {
+    userPicked = true;
+    liveFailed = false;
     const photo = engineSelect.value === "live" && reconnectPhoto ? witness?.fields().witness_id : null;
     setEngine(engineSelect.value);
     toIdle({ keepWitness: Boolean(photo) });
@@ -126,6 +132,7 @@ function buildEngine(config) {
   label.append(engineSelect);
   e.append(label);
   sketchBox(e, { fill: "marker-1", shadow: false });
+  liveConfigured = Boolean(config.engines?.live?.configured);
   dialVideo = Boolean(config.engines?.live?.video);
   setEngine(config.engines?.live?.configured ? "live" : "browser");
 }
@@ -136,10 +143,14 @@ function setEngine(value) {
   speech.stopSpeaking();
   liveInput = liveOutput = "";
   engine = engineSelect.value = value;
+  liveSeen = false;
+  liveFailed = value !== "live" && liveFailed && !userPicked;
   live = value === "live" ? createLive({
     station: station.id, language: lang.code,
     onAudio() { stopClip(); speech.stopSpeaking(); },
     onMessage(message) {
+      liveSeen = true;
+      renderStatus();
       if (message.type === "transcript_in") {
         liveInput += message.text;
         writeWords(liveInput);
@@ -167,6 +178,7 @@ function setEngine(value) {
       }
     },
     onFallback(message) {
+      liveFailed = true;
       reconnectPhoto = Boolean(witness?.fields().witness_id);
       setEngine("browser");
       toIdle({ keepWitness: reconnectPhoto }); // A server draft cannot become an unguarded HTTP save.
@@ -253,6 +265,7 @@ function renderControls() {
   const micState = st.listening ? "listening" : st.busy ? "thinking" : "idle";
   if ($("mic").dataset.state !== micState && micState !== "idle") announceState(micState === "listening" ? "Listening" : "Thinking");
   $("mic").dataset.state = micState;
+  renderStatus();
   witness?.refresh();
   camera?.refresh();
 }
@@ -260,10 +273,49 @@ function renderControls() {
 function renderMic(ok = engine === "live" ? canCapture() : speech.canListen()) {
   st.micOk = ok;
   $("mic").disabled = !st.micOk;
-  $("mic-label").textContent = st.micOk ? lang.labels.mic : lang.labels.mic_unavailable;
-  $("mic-note").textContent = st.micOk ? "hold and speak" : "Use a sample or type below";
+  const hi = lang.code === "hi"; // Devanagari first; the pack's Roman wording stays as the gloss
+  const title = $("mic-label");
+  title.textContent = st.micOk ? (hi ? "बोलने के लिए दबाएँ" : lang.labels.mic) : (hi ? "माइक नहीं चल रहा" : lang.labels.mic_unavailable);
+  title.lang = hi ? "hi" : textLang();
+  renderStatus();
   sketchCircle($("mic-disc"), { fill: st.micOk ? "yellow" : "marker-1" });
+}
 
+// One line under the mic title saying why the mic is as it is, and the engine badge in the header.
+// live.js connects when the worker first speaks or types, so "connecting" is shown while that first call is in flight.
+function renderStatus() {
+  const hi = lang.code === "hi";
+  const connecting = engine === "live" && !liveSeen && !liveFailed && (st.busy || st.listening || !ready);
+  let note;
+  if (!st.micOk) note = engine === "live" && !canCapture() ? "Mic needs a secure page. Use a sample or type below" : "Use a sample or type below";
+  else if (connecting) note = "Connecting to Gemini Live…";
+  else note = hi ? `${lang.labels.mic} · hold and speak` : "hold and speak";
+  $("mic-note").textContent = note;
+  const badge = $("live-badge");
+  if (!ready) return;
+  const configured = liveConfigured;
+  badge.hidden = !configured;
+  if (!configured) return;
+  const state = liveFailed ? "offline" : engine !== "live" ? "offline" : connecting ? "connecting" : "connected";
+  badge.dataset.state = state;
+  badge.className = `chip ${state === "connected" ? "chip--seal" : state === "connecting" ? "chip--warn" : "chip--danger"}`;
+  badge.textContent = `Gemini Live · ${state === "connected" ? "on" : state === "connecting" ? "connecting…" : "offline"}`;
+}
+
+// Haan / Nahi buttons: Devanagari word with a mark first, the pack's Roman word as a small gloss under it.
+function setYesNo(node, roman, mark, devanagari) {
+  const hi = lang.code === "hi";
+  const main = el("span", "yn-main", `${hi ? devanagari : roman} `);
+  main.lang = hi ? "hi" : textLang();
+  const tick = el("span", "yn-mark", mark);
+  tick.setAttribute("aria-hidden", "true");
+  main.append(tick);
+  node.replaceChildren(main);
+  if (hi) {
+    const gloss = el("small", "yn-gloss", roman);
+    gloss.lang = "en";
+    node.append(gloss);
+  }
 }
 
 // Everything on the screen that is written in the selected language.
@@ -274,8 +326,8 @@ function renderLang() {
     b.classList.toggle("on", on);
     sketchBox(b, { fill: on ? "yellow" : "paper", shadow: false });
   }
-  $("yes-label").textContent = lang.labels.yes;
-  $("no-label").textContent = lang.labels.no;
+  setYesNo($("yes-label"), lang.labels.yes, "✓", "हाँ");
+  setYesNo($("no-label"), lang.labels.no, "✗", "नहीं");
   $("saved-text").textContent = prompts.saved.roman;
   $("saved-text").lang = textLang();
   $("voice-note").textContent = `${lang.name_en} voice not available on this device`;
@@ -303,9 +355,19 @@ function display(f, v) {
   if (v == null) return { value: "", label: LABELS[f] };
   if (f === "machine") {
     const m = station.machines.find((x) => x.name === v);
-    if (m) return { value: String(m.number), label: v.replace(/\s*\d+$/, "") };
+    if (m) return { value: String(m.number), label: v.replace(/\s*\d+$/, ""), own: true };
   }
   return { value: String(v), label: LABELS[f] };
+}
+
+// The slot label: Devanagari first with the English as a small line under it. A machine's own name stays alone.
+function setLabel(b, d) {
+  if (d.own || lang?.code === "en") return b.labelText.replaceChildren(d.label);
+  const main = el("span", "label-main", LABELS_HI[b.field]);
+  main.lang = "hi";
+  const gloss = el("small", "label-gloss", d.label);
+  gloss.lang = "en";
+  b.labelText.replaceChildren(main, gloss);
 }
 
 function paintBoxes(fields, problems = []) {
@@ -318,7 +380,7 @@ function paintBoxes(fields, problems = []) {
     const d = display(f, v);
     b.box.dataset.state = v == null ? "empty" : "drafted";
     b.value.textContent = d.value;
-    b.labelText.textContent = d.label;
+    setLabel(b, d);
     b.heard.hidden = true;
     b.note.hidden = false;
     b.note.replaceChildren();
@@ -400,7 +462,11 @@ function showError(err) {
 // ---------- transcript ----------
 function showExample() {
   // A station with its own example (a Hindi sentence) shows it in every language: the pack's example names the oven.
-  $("transcript").replaceChildren(el("span", "note", `Example: ${station.example ?? lang.labels.example}`));
+  const chip = el("span", "example-chip");
+  const tag = el("span", "example-tag", "Example: ");
+  tag.lang = "en";
+  chip.append(tag, el("span", "example-text", station.example ?? lang.labels.example));
+  $("transcript").replaceChildren(chip);
 }
 
 // A new utterance from any source: leave the saved screen at once, stop the read-back voice, and
@@ -489,6 +555,7 @@ function toIdle({ keepTranscript = false, keepWitness = false, dropped = null } 
   setPrompt("");
   clearMessages();
   $("saved").hidden = true;
+  $("values").parentElement?.classList.remove("saved-flash");
   if (!keepTranscript) showExample();
   setMode("idle");
   if (keepWitness) $("witness-message").hidden = true;
@@ -539,7 +606,7 @@ function showConfirm(res, before) {
   }
   const d = display("machine", res.suggest?.value ?? null);
   b.value.textContent = d.value;
-  b.labelText.textContent = d.label;
+  setLabel(b, d);
   sketchBox(b.box, { fill: "paper" });
   setPrompt(displaySay(res.say));
   say(res.say);
@@ -577,6 +644,7 @@ function showSaved(batchNo) {
   st.loop = sketchLoop($("values"));
   sketchTick($("tick"));
   $("saved").hidden = false;
+  flashSaved();
   const stamp = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   $("last-saved").textContent = batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
   $("last-saved").hidden = false;
@@ -589,6 +657,18 @@ function showSaved(batchNo) {
   ]).then(() => {
     if (gen === st.gen) st.savedTimer = setTimeout(() => toIdle(), SAVED_MS);
   });
+}
+
+// A short seal-green cue on the saved values, plus a buzz where the phone has one. The outline stays while
+// the saved screen shows, so reduced-motion users (no animation) still get it.
+function flashSaved() {
+  const wrap = $("values").parentElement;
+  if (wrap) {
+    wrap.classList.remove("saved-flash");
+    void wrap.offsetWidth;
+    wrap.classList.add("saved-flash");
+  }
+  if (typeof navigator !== "undefined") navigator.vibrate?.(60);
 }
 
 function discard() {
@@ -860,7 +940,7 @@ async function init() {
   sketchBox($("no"));
   $("tester").open = true;
   if (params.has("embed")) document.body.classList.add("embed");
-  for (const [buttonId, dialogId] of [["language-open", "language-dialog"], ["settings-open", "settings-dialog"], ["samples-open", "samples-dialog"]]) {
+  for (const [buttonId, dialogId] of [["language-open", "language-dialog"], ["settings-open", "settings-dialog"], ["samples-open", "samples-dialog"], ["mic-sample", "samples-dialog"]]) {
     const button = $(buttonId), dialog = $(dialogId);
     button.addEventListener("click", () => { if (dialogId === "samples-dialog") $("samples-why").hidden = true; dialog.showModal(); });
     dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
@@ -873,6 +953,8 @@ async function init() {
   renderLang();
   renderMic();
   wireMic();
+  ready = true;
+  renderStatus();
   $("yes").addEventListener("click", () => busy(() => answerWith("yes")));
   $("no").addEventListener("click", () => busy(() => answerWith("no")));
   $("typed-form").addEventListener("submit", sendTyped);

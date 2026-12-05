@@ -15,7 +15,7 @@
   <header class="band site-nav"><div class="desk-nav desk"><a class="brand" href="/" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a><nav aria-label="Pages"><a href="/operator" aria-current="page">Operator</a><a href="/dashboard" target="_top">Dashboard</a><a href="/audit" target="_top">Register</a></nav></div></header>
   <main class="station" id="main">
     <header class="top">
-      <div><h1 class="banner" id="station-name">Oven Line</h1><p class="note" id="operator"></p></div>
+      <div><h1 class="banner" id="station-name">Oven Line</h1><p class="note" id="operator"></p><span class="chip" id="live-badge" role="status" aria-live="polite" hidden></span></div>
       <div class="top-controls">
         <button type="button" class="btn" id="language-open" aria-haspopup="dialog">Language</button>
         <button type="button" class="btn" id="settings-open" aria-haspopup="dialog">Settings</button>
@@ -40,10 +40,11 @@
             <span class="mic-disc" id="mic-disc"></span>
           </span>
           <span class="mic-text">
-            <span class="title" id="mic-label">Daba ke bolo</span>
-            <span class="note" id="mic-note">hold and speak</span>
+            <span class="title" id="mic-label" lang="hi">बोलने के लिए दबाएँ</span>
+            <span class="note" id="mic-note" lang="en">Connecting to Gemini Live…</span>
           </span>
         </button>
+        <button type="button" class="mic-sample" id="mic-sample">No mic? Try a sample</button>
       </div>
 
       <div class="heard">
@@ -59,8 +60,8 @@
       </div>
 
       <div class="yesno" id="yesno" hidden>
-        <button type="button" class="btn" id="yes"><span id="yes-label">Haan</span></button>
-        <button type="button" class="btn" id="no"><span id="no-label">Nahi</span></button>
+        <button type="button" class="btn" id="yes"><span class="yn" id="yes-label">Haan</span></button>
+        <button type="button" class="btn" id="no"><span class="yn" id="no-label">Nahi</span></button>
       </div>
       <div class="values-wrap"><div class="values" id="values"></div></div>
       <div class="task-actions"><button type="button" class="btn" id="downtime">Machine band</button>
@@ -89,7 +90,7 @@
       <button type="button" class="btn" id="samples-open" aria-haspopup="dialog">Try a sample</button>
       <details class="typed-disclosure"><summary class="btn">Type instead</summary>
         <form class="typed" id="typed-form">
-          <label for="typed">Type instead</label>
+          <label class="sr-only" for="typed">Type instead</label>
           <div class="typed-row"><span class="input-wrap" id="typed-wrap"><input id="typed" type="text" maxlength="1000" autocomplete="off" spellcheck="false"></span><button type="submit" class="btn" id="send">Send</button></div>
         </form>
       </details>
