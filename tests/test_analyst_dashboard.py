@@ -121,3 +121,48 @@ assert.equal(get('analyst-status').textContent, 'Could not read the answer. Try 
 assert.equal(get('analyst-result').hidden, true);
 assert.equal(get('analyst-submit').disabled, false);
 """)
+
+
+HANDOVER = """
+import assert from 'node:assert/strict';
+class Element {
+  constructor() { this.textContent = ''; this.hidden = false; this.disabled = false; this.children = []; this.handlers = {}; this.dataset = {}; this.attrs = {}; }
+  addEventListener(name, fn) { this.handlers[name] = fn; }
+  setAttribute(name, value) { this.attrs[name] = value; }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+}
+const elements = new Map();
+const get = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+const buttons = [new Element(), new Element()];
+buttons[0].dataset.handoverLang = 'en'; buttons[1].dataset.handoverLang = 'hi';
+globalThis.document = {getElementById: get, querySelectorAll: () => buttons, createElement: () => new Element()};
+globalThis.location = {href: 'https://gawah.test/dashboard?station=moulding-line'};
+globalThis.window = {addEventListener() {}};
+let written = null;
+Object.defineProperty(globalThis, 'navigator', {value: {clipboard: {writeText: async text => { written = text; }}}, configurable: true});
+const requests = [];
+globalThis.fetch = (url, options) => { requests.push({url, options}); return Promise.resolve({ok: true, json: async () => ({
+  lines: ['Records logged: 3.', 'Out-of-limit records: 1.', 'Needs review: 1.', 'No downtime.', 'Check the dial.'], source: 'template'})}); };
+await import('./web/dashboard/handover.js');
+"""
+
+
+def test_handover_button_posts_language_and_station_then_shows_and_copies_lines():
+    run_js(HANDOVER + """
+buttons[1].handlers.click();
+assert.equal(buttons[1].attrs['aria-pressed'], 'true');
+assert.equal(buttons[0].attrs['aria-pressed'], 'false');
+const done = get('handover-write').handlers.click();
+assert.equal(get('handover-write').disabled, true);
+await done;
+assert.equal(requests[0].url, '/api/analyst/handover');
+assert.deepEqual(JSON.parse(requests[0].options.body), {lang: 'hi', station_id: 'moulding-line'});
+assert.equal(get('handover-lines').children.length, 5);
+assert.equal(get('handover-lines').children[0].textContent, 'Records logged: 3.');
+assert.equal(get('handover-result').hidden, false);
+assert.equal(get('handover-write').disabled, false);
+await get('handover-copy').handlers.click();
+assert.equal(written, ['Records logged: 3.', 'Out-of-limit records: 1.', 'Needs review: 1.', 'No downtime.', 'Check the dial.'].join(String.fromCharCode(10)));
+assert.equal(get('handover-status').textContent, 'Copied.');
+""")

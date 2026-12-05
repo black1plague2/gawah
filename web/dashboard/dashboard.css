@@ -150,6 +150,7 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
 
 /* Ask Gawah is for the owner page; the demo embed stays compact. */
 .embed .analyst { display: none; }
+.embed.has-ask .analyst { display: block; }
 
 /* Emphasis by meaning: a tile turns tinted only when it has something to act on, so colour itself is the alarm. */
 .card.savings { background: var(--seal-tint); border-top: var(--line-heavy) solid var(--seal); }
@@ -162,3 +163,66 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
 #review-section.has-items .rq { background: var(--surface); }
 .card.analyst { background: var(--voice-tint); border-top: var(--line-heavy) solid var(--voice); }
 .card.analyst h2 { color: var(--voice-deep); }
+
+/* Printed record card: small muted labels, strong values, state in a tinted box. */
+.rec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); padding-bottom: var(--s-3); border-bottom: var(--line) solid var(--ink); }
+.rec-title { font: 400 var(--t-xl)/1.2 var(--font-voice); }
+.rec-time { font: 500 var(--t-sm) var(--font-num); }
+.rec-list { display: grid; gap: var(--s-3); margin: 0; }
+.rec-field { display: grid; gap: var(--s-1); min-width: 0; margin: 0; }
+.rec-label { font: 700 var(--t-xs)/1.2 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.rec-field dd { margin: 0; min-width: 0; }
+.rec-values { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.rec-val { padding: var(--s-3); background: var(--surface); border: var(--line-hair) solid var(--rule-strong); border-radius: var(--r-2); }
+.rec-val dd { font: 600 var(--t-2xl)/1.1 var(--font-num); font-variant-numeric: tabular-nums slashed-zero; }
+.rec-val.is-limit { background: var(--danger-tint); border-color: var(--danger); border-left: var(--line-heavy) solid var(--danger); }
+.rec-val.is-limit dd { color: var(--danger-ink); }
+.rec-well { padding: var(--s-3); background: var(--well); border-radius: var(--r-2); }
+.rec-heard { margin: 0; font: 400 var(--t-lg)/1.5 var(--font-voice); color: var(--voice-deep); }
+.rec-heard.muted { font: 400 var(--t-body)/1.4 var(--font-ui); color: var(--ink-3); }
+.rec-field:has(.rec-heard:not(.muted)) { background: var(--voice-tint); border-left: var(--line-heavy) solid var(--voice); }
+.rec-dial { padding: var(--s-3); border-radius: var(--r-2); border: var(--line-hair) solid var(--rule); background: var(--paper); }
+.rec-dial dd { font: 700 var(--t-body) var(--font-ui); }
+.rec-dial.dial--ok { background: var(--seal-tint); border-color: var(--seal); color: var(--seal-ink); }
+.rec-dial.dial--bad { background: var(--danger-tint); border-color: var(--danger); color: var(--danger-ink); }
+.rec-dial.dial--warn { background: var(--warn-tint); border-color: var(--warn-mark); color: var(--warn-ink); }
+.rec-dial.dial--none dd { color: var(--ink-3); font-weight: 500; }
+.rec-flags dd > span { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.rec-source .chip { min-height: 28px; font-size: var(--t-xs); color: var(--ink-2); border-color: var(--rule-strong); }
+.rec-seal { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.rec-hash { flex: 1 1 14rem; font: 500 var(--t-xs)/1.6 var(--font-num); color: var(--ink); overflow-wrap: normal; word-spacing: .4em; }
+.rec-copy { min-height: 36px; padding: 0 var(--s-3); font-size: var(--t-sm); box-shadow: none; }
+@media (max-width: 400px) { .rec-val dd { font-size: var(--t-xl); } }
+
+/* Table rows and review items follow the same rule: state sits in a tint and a left bar, never in plain black. */
+#log .t tr.row--review td:first-child { box-shadow: inset var(--line-heavy) 0 0 var(--warn-mark); }
+#log .t tr.row--review td { background: var(--warn-tint); }
+#log .t tr.row--limit td:first-child { box-shadow: inset var(--line-heavy) 0 0 var(--danger); }
+@media (max-width: 900px) {
+  #log .t--stack tr.row--review { background: var(--warn-tint); border-left: var(--line-heavy) solid var(--warn-mark); padding-left: var(--s-2); }
+  #log .t--stack tr.row--limit { border-left: var(--line-heavy) solid var(--danger); padding-left: var(--s-2); }
+  #log .t tr.row--review td, #log .t tr.row--limit td, #log .t tr.row--review td:first-child, #log .t tr.row--limit td:first-child { box-shadow: none; background: none; }
+}
+.rq-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.rq .why { margin-top: var(--s-1); padding: var(--s-1) var(--s-2); background: var(--warn-tint); border-left: var(--line-heavy) solid var(--warn-mark); }
+#review-section.has-items .rq .why { background: var(--warn-tint); }
+/* Section headings: a heavier rule and a small-caps eyebrow, so they read apart from body text. */
+.today-section h2 .meta, #review-section h2 .meta, #log h2 .meta { font-size: var(--t-xs); letter-spacing: .1em; text-transform: uppercase; }
+#review-section > h2, #log > h2 { padding-bottom: var(--s-2); border-bottom: var(--line-heavy) solid var(--ink); }
+.today-section > h2 { padding-bottom: var(--s-2); border-bottom: var(--line-heavy) solid var(--ink); }
+.charts h3, .rq b.num { font-weight: 700; }
+.kpi > span { font: 700 var(--t-xs)/1.2 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+@media (max-width: 600px) { #log .t--stack td:nth-child(8) .chip { white-space: normal; min-height: 24px; line-height: 1.15; } #log .t--stack tr.row--review, #log .t--stack tr.row--limit { column-gap: var(--s-1); } }
+.chip-short { display: none; }
+@media (max-width: 600px) {
+  .chip-long { display: none; }
+  .chip-short { display: inline; }
+  #log .t--stack td.dial-empty { display: none; }
+}
+.handover { margin-top: var(--s-4); padding-top: var(--s-3); border-top: var(--line) solid var(--rule-strong); }
+.handover h3 { margin: 0 0 var(--s-2); }
+.handover-lang { display: inline-flex; gap: var(--s-2); }
+.handover [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-fill); }
+.handover-lines { margin: var(--s-3) 0 var(--s-2); padding-inline-start: var(--s-5); background: var(--surface); border: var(--line) solid var(--rule-strong); padding-block: var(--s-3); padding-inline-end: var(--s-3); }
+.handover-lines li { margin-block: var(--s-1); overflow-wrap: anywhere; }
+@media (max-width: 480px) { .handover .band-row > * { flex: 1 1 100%; } .handover-lang .btn { flex: 1; } }

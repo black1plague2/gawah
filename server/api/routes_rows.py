@@ -37,6 +37,8 @@ def add_row(data: RowIn, request: Request):
         return refusal
     if db.rows_full():
         return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
+    if data.source == "seed":
+        return _invalid("source seed is reserved for server-side demo data")
     station = config.get_station(data.station_id)
     if station is None:
         return _invalid(f"unknown station: {data.station_id}")
@@ -80,6 +82,8 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request):
 @router.get("/api/reviews", response_model=ReviewsResponse)
 def list_reviews(from_date: date | None = Query(None, alias="from"),
                  to_date: date | None = Query(None, alias="to")):
+    if events.out_of_bounds(from_date, to_date):
+        return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "Dates are out of range"})
     last = to_date or events.today()
     first = from_date or last
     if last < first:

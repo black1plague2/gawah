@@ -1,10 +1,13 @@
 """HTTP validation only; Owner Analyst orchestration lives behind one interface."""
-from fastapi import APIRouter
+from typing import Literal
+
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .. import config
 from ..agents import analyst
+from . import limits
 
 router = APIRouter()
 
@@ -22,7 +25,9 @@ class AnalystQuestion(BaseModel):
 
 
 @router.post("/api/analyst")
-async def ask(body: AnalystQuestion):
+async def ask(body: AnalystQuestion, request: Request):
+    if refusal := limits.analyst_refusal(request):
+        return refusal
     station_id = body.station_id if body.station_id is not None else config.STATION["id"]
     if config.get_station(station_id) is None:
         return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
@@ -30,3 +35,22 @@ async def ask(body: AnalystQuestion):
         return await analyst.answer(body.question, station_id)
     except analyst.Unavailable as exc:
         return JSONResponse(status_code=503, content={"error": "analyst_unavailable", "message": str(exc)})
+
+
+class HandoverRequest(BaseModel):
+    station_id: str | None = Field(default=None, max_length=100)
+    lang: Literal["en", "hi"] = "en"
+
+
+@router.post("/api/analyst/handover")
+async def handover(body: HandoverRequest, request: Request):
+    """Five-line shift handover; always answers, from the template when the model cannot be trusted."""
+    if refusal := limits.analyst_refusal(request):
+        return refusal
+    station_id = body.station_id if body.station_id is not None else config.STATION["id"]
+    if config.get_station(station_id) is None:
+        return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
+    try:
+        return await analyst.handover(station_id, body.lang)
+    except Exception:
+        return JSONResponse(status_code=503, content={"error": "unavailable", "message": "The records could not be read just now. Try again in a moment."})

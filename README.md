@@ -11,6 +11,13 @@ Gawah is a Hindi voice production logbook for small factory lines.
 
 **Try it:** start at `/demo` (side-by-side view) or `/tour` (guided tour of the dashboard).
 
+**No mic or no Hindi?** Use the 3-step fast path on `/demo`:
+1. **Fill a sample shift** adds a sample day to an empty log (`POST /api/demo/seed`).
+2. **Log one record by sample** plays a Hindi sample on the operator's phone. Tap **हाँ ✓** to save it.
+3. **Ask Gawah a question** puts "Why were rejects higher today?" in the Ask Gawah box.
+
+Sample rows are sealed like any other record.
+
 ![Operator and dashboard side by side](docs/img/ui/demo-1440.png)
 
 ## The problem
@@ -24,11 +31,14 @@ Factory software is English-first and priced for large plants. Gawah lets the wo
 
 ## What the worker does (`/operator`)
 
-1. Hold the mic and say: *"Batch chaudah, oven do, ek sau assi degree, teen reject."*
+The screen is Devanagari-first, with the Roman or English word under each label. A small badge shows whether Gemini Live is on, connecting or offline. If there is no mic, the **No mic? Try a sample** link sits under the mic button.
+
+1. Hold **बोलने के लिए दबाएँ** and say: *"Batch chaudah, oven do, ek sau assi degree, teen reject."*
 2. Gemini Live reads it back in Hindi: *"बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?"*
-3. Tap **Haan** or say "haan" to save, or "nahi" to change it.
+3. Tap **हाँ ✓** (Haan) or say "haan" to save, or **नहीं ✗** (Nahi) or "nahi" to change it.
    - Only a Haan tap or a plain yes/no answer can confirm. The model cannot save on its own.
 4. Optionally take a **Dial photo**. Gemini vision reads the gauge without being told the spoken number.
+   - While the dial is read, the screen shows "Gemini is reading the dial… usually 15–30 s", with a seconds counter.
    - If the two differ by more than 5 °C, or the dial is unreadable, the record is saved marked **Needs review**.
 5. **Show dial** (optional camera view): Live sees the gauge and only helps frame it ("move closer", "the dial is covered").
    - It never says a number. The decisive check is always the separate still photo.
@@ -42,6 +52,9 @@ Factory software is English-first and priced for large plants. Gawah lets the wo
 - **Ask Gawah:** plain-language questions such as "Which records need review today?" or "Why were rejects higher today than yesterday?".
   - The answer is built from fixed database queries, so every number comes from the records, not from the model.
 - **Register** (`/audit`): a printable sealed register. **Chain intact** verifies every row, downtime entry and review. If a row is edited behind the app, verification names the first broken entry.
+- **Record detail** is a printed card. Register and dashboard rows are tinted by state: out of limit, needs review, or reviewed.
+- **Shift handover:** the **Write shift handover** button on the dashboard writes five lines: records, out-of-limit batches, records needing review, the top downtime reason, and one suggested check. It writes in English or Hindi.
+  - Every number is checked against the records. If the model's answer fails that check or is slow, a template built directly from the records is shown instead. The button always gives an answer.
 - **Savings card:** scrap avoided, downtime recovered, logging time and compiling time, all from inputs the owner can edit.
 
 ## How Gemini is used
@@ -82,9 +95,25 @@ Owner dashboard · Register · Ask Gawah · Seal verify
 - **End-to-end on Cloud Run:** the spoken read-back started 2.4 s after the worker stopped talking, in one Cloud Run run.
   - The dial check takes 9–55 s, so start it while speaking.
   - Ask Gawah answers in about 3–14 s.
-- **Tests:** 1301 passing (18 skipped), offline, with Gemini and ADK mocked.
+- **Tests:** about 1,490 automated tests, offline, with Gemini and ADK mocked. They include property-based tests of the save guard and the seal. A GitHub Actions workflow (`.github/workflows/test.yml`) runs pytest with coverage.
 
 Not yet proven: other speakers and accents, a real factory floor, and the savings figures, which are modelled, not measured. A two-week pilot is the next step.
+
+## Release 2.3
+
+What changed for users:
+- Judges have a fast path on `/demo` that needs no mic and no Hindi (see the top of this page).
+- The operator screen is Devanagari-first, with Roman or English glosses, a "No mic? Try a sample" link, a Gemini Live status badge and a dial-check progress line.
+- Shift handover on the dashboard (see the owner section above).
+- Record detail is a printed card. Register and dashboard rows are tinted by state.
+
+What changed for reliability and security:
+- Request size limits.
+- Per-IP limits on writes, vision, Ask Gawah and Live sockets.
+- Caps on the photo store.
+- HSTS and Permissions-Policy headers.
+- The seal check now also catches two swapped records.
+- About 1,490 automated tests, including property-based tests of the save guard and the seal, and a CI workflow.
 
 ## Release 2.2
 

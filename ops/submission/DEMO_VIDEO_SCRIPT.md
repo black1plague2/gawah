@@ -6,12 +6,26 @@ Plan: B1 problem 8 s + B2 voice save 22 s + B3 dial mismatch 18 s + B4 downtime 
 
 Not in the cut (optional extras): **Show dial** (about 10 s) and beat 6, the noise chart. If you add them, the video passes 2 minutes, so cut something else.
 
+## Recommended cut (~90 s, side by side)
+
+Use the split view on `/demo`: operator phone on the left, dashboard on the right. Hindi lines are shown with an English caption. The beats below summarise the full plan further down.
+
+| Time | Screen | Hindi (spoken or on screen) | English caption |
+|---|---|---|---|
+| 0:00–0:07 | Paper register problem, full screen | "Factory mein register bharte hain, par us par koi bharosa nahi karta." | Paper register. Nobody trusts it. |
+| 0:07–0:27 | Operator on `/demo`, Oven Line. Hold **बोलने के लिए दबाएँ**, read-back, tap **हाँ ✓**, then point at the sealed row on the dashboard | "Batch chaudah, oven do, ek sau assi degree, teen reject." Read-back: "बैच 14, ओवन 2, 180 डिग्री, 3 रिजेक्ट। सही है?" Tap: "Haan." | Batch 14, oven 2, 180 degrees, 3 rejects. Read back, then yes. Saved only after haan. Sealed row on the dashboard. |
+| 0:27–0:45 | Dial photo `d10.jpg` attached, spoken 210. Cut the dial wait; show the result only | "Batch pachchis, oven do, do sau das degree, do reject." Screen warning: "Dial ... dikha raha hai, aapne 210 bola" | Spoken 210. Dial shows 180. Sent to Needs review. |
+| 0:45–1:00 | Dashboard, Needs review. Supervisor chooses the dial reading and saves | None (on-screen only) | Supervisor accepts the dial reading. The decision is sealed. |
+| 1:00–1:12 | Register on `/audit`, then the tamper test on a local server (see Beat 5) | "Ab main database mein ek number badalta hoon." | Chain intact. One row edited behind the app. Chain broken at row ___. |
+| 1:12–1:22 | Ask Gawah, or the **Write shift handover** button. Cut on the answer | Question: "Why were rejects higher today than yesterday?" | Every number comes from the records, not from the model. Or: five lines, every number checked against the records. |
+| 1:22–1:30 | Roles line, then the closing frame | "Peeche Gemini Live hai, ADK ke saath, Cloud Run par, Vertex AI se. Dial Gemini Flash vision padhta hai. Bolo. Dikhao. Gawah hai." | Gemini Live with ADK on Cloud Run, through Vertex AI. Gemini Flash reads the dial. Say it. Show it. It's witnessed. |
+
 ## Before recording
 
 - [ ] Open the live URL `https://gawah-508139759160.asia-south1.run.app/demo` about 2 minutes early. The first request after idle is a cold start.
 - [ ] Run `python ops/tools/demo_seed.py https://gawah-508139759160.asia-south1.run.app` first. The Cloud Run data resets when the service scales to zero, and this rebuilds a believable day (oven batches 1-8, moulding 31-33). For a Needs-review item add `--dial-mismatch <d10.jpg> --spoken 210`. Re-create a downtime entry (beat 4) before you film the dashboard.
 - [ ] If Live fails, the app switches to browser speech and auto-opens the Samples dialog. That take is not the real path. Retake.
-- [ ] Haan is disabled for up to 60 s while a dial check runs. Upload the photo before you speak, so the check runs while you talk.
+- [ ] **हाँ ✓** (Haan) is disabled for up to 60 s while a dial check runs. Upload the photo before you speak, so the check runs while you talk.
 - [ ] Check the language in Settings (Hindi).
 - [ ] Dial photo `gawah-lanes\voice\dials\d10.jpg`: a clear dial, true reading 180 °C. Pair it with recording r14 (spoken 210). In the 5 Dec bench (22 real Gemini calls, local) this gave a mismatch 3/3, Gemini read 180 each time, median about 18 s. Do not use d03: it read 200 against a true 190, and came back unreadable once. d07 (thumb over the dial) is unreadable, which is correct.
 - [ ] Ask Gawah handles one question at a time. A second question while one is running gets "busy".
@@ -50,10 +64,10 @@ Read-back for the oven line: **"बैच 14, ओवन 2, 180 डिग्र�
 
 **Screen:** `/demo`, Oven Line. Operator phone on the left, dashboard on the right. Caption: "Gemini Live, native audio. Hold to talk."
 **Click:**
-1. Hold the mic button on the phone.
+1. Hold **बोलने के लिए दबाएँ** (Daba ke bolo) on the phone.
 2. Speak the line below, release.
 3. Wait for the spoken read-back.
-4. Tap **Haan** (or hold the mic and say "haan").
+4. Tap **हाँ ✓** (Haan), or hold **बोलने के लिए दबाएँ** and say "haan".
 5. The saved row appears on the dashboard. Point the cursor at it.
 
 **Say (Hindi), turn 1:**
@@ -83,7 +97,7 @@ The dial check takes 9-55 s. **Do not film it as one continuous take.** Either p
 **Click:**
 1. Tap **Dial photo** and pick `d10.jpg` first.
 2. Hold the mic and say: "Batch pachchis, oven do, do sau das degree, do reject" (spoken 210). For a match instead, use `d10.jpg` with the beat 2 line (r01, spoken 180); that matched 3/3, median about 19 s.
-3. When the dial check is done, tap **Haan**.
+3. When the dial check is done, tap **हाँ ✓** (Haan).
 4. The row saves marked **Needs review**. The warning is shown on screen in Hindi: "Dial ... dikha raha hai, aapne 210 bola". It is not spoken in Live mode.
 5. On the dashboard, open the row in Needs review. Show the spoken value, the dial reading and the photo side by side.
 
@@ -104,7 +118,7 @@ The dial check takes 9-55 s. **Do not film it as one continuous take.** Either p
 
 **Screen:** Phone only, on the Moulding Line: `/operator?station=moulding-line`. Caption: "Downtime by voice."
 **Click:**
-1. Hold the mic, say the line below, release.
+1. Hold **बोलने के लिए दबाएँ** (Daba ke bolo), say the line below, release.
 2. Say or tap "haan" if asked.
 3. Show the saved downtime entry.
 

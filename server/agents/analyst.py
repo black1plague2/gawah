@@ -25,6 +25,11 @@ log = logging.getLogger("gawah.analyst")
 APP_NAME = "gawah_analyst"
 TIMEOUT_SECONDS = 40  # Live tail latency of the "why" question reached 20 s; one retry must fit.
 LOCK_WAIT_SECONDS = 20  # A second asker queues this long before getting "busy".
+HANDOVER_TIMEOUT_SECONDS = 30  # Past this the handover button falls back to the template, never to an error.
+HANDOVER_LOCK_WAIT_SECONDS = 8
+# A 5-sentence answer is about 300 tokens (a Hindi one about 600, thinking at LOW is a few hundred more).
+# 2048 leaves about 2x headroom for the retry-able worst case; the old 4096 was never reached.
+MAX_OUTPUT_TOKENS = 2048
 _lock = Lock()
 
 
@@ -41,15 +46,15 @@ def _ready():
     return config.live_configured() and (enterprise is None or enterprise.lower() in {"true", "1"})
 
 
-def build_runner(functions):
+def build_runner(functions, prompt="analyst.md"):
     """ADK owns its Vertex client; the explicit region leaves Live configuration alone."""
     agent = LlmAgent(
         name=APP_NAME,
         model=Gemini(model="gemini-3.8-flash", client_kwargs={"vertexai": True, "location": "global"}),
-        instruction=Path(__file__).with_name("prompts").joinpath("analyst.md").read_text(encoding="utf-8"),
+        instruction=Path(__file__).with_name("prompts").joinpath(prompt).read_text(encoding="utf-8"),
         tools=[FunctionTool(function) for function in functions],
         generate_content_config=types.GenerateContentConfig(
-            temperature=0, max_output_tokens=4096,
+            temperature=0, max_output_tokens=MAX_OUTPUT_TOKENS,
             thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)),
     )
     return Runner(app_name=APP_NAME, agent=agent, session_service=InMemorySessionService())
@@ -89,10 +94,10 @@ class _Evidence:
             self.tools_used.append(name)
         return {**result, "figures": figures}
 
-    def snapshot_message(self, question):
+    def snapshot_message(self, question, snapshot):
         """Question plus the pre-read facts, as compact lines; date ranges are listed once as P1, P2..."""
         legend, lines = {}, []
-        for _, result in analyst_tools.snapshot(self.station_id):
+        for _, result in snapshot:
             for figure in self.register(result["figures"]):
                 ref = " vs ".join(legend.setdefault(part, f"P{len(legend) + 1}") for part in figure["period"].split(" vs "))
                 lines.append(f'{figure["id"]} {figure["label"]} = {figure["value"]} @{ref}')
@@ -194,37 +199,42 @@ async def _turn(runner, session_id, text):
     return final
 
 
-async def _run(question, station_id):
-    evidence = _Evidence(station_id)
-    async with build_runner(evidence.functions()) as runner:
+async def _converse(evidence, first_message, check, prompt="analyst.md"):
+    """One model turn, one evidence check, and one retry that tells the model why it was rejected."""
+    async with build_runner(evidence.functions(), prompt) as runner:
         session_id = uuid4().hex
         await runner.session_service.create_session(app_name=APP_NAME, user_id="owner", session_id=session_id)
-        final = await _turn(runner, session_id, evidence.snapshot_message(question))
+        final = await _turn(runner, session_id, first_message())
         try:
-            return evidence.response(final)
+            return check(final)
         except Rejected as first:
             log.warning("analyst answer rejected (attempt 1): %s", first)
             retry = (f"Your answer was rejected: {first}. Answer the same question again as the JSON object. "
                      "Use only figure values and exact date-range strings from tool results; call tools again if needed.")
         final = await _turn(runner, session_id, retry)
         try:
-            return evidence.response(final)
+            return check(final)
         except Rejected as second:
             log.warning("analyst answer rejected (attempt 2): %s", second)
             raise
 
 
-async def answer(question: str, station_id: str) -> dict:
-    if not _ready():
-        raise Unavailable("Owner Analyst is not configured.")
+async def _run(question, station_id):
+    evidence = _Evidence(station_id)
+    snapshot = await asyncio.to_thread(lambda: list(analyst_tools.snapshot(station_id)))
+    return await _converse(evidence, lambda: evidence.snapshot_message(question, snapshot), evidence.response)
+
+
+async def _guarded(make_run, timeout, lock_wait):
+    """Run one analyst job at a time per process, within one overall time budget."""
     started = time.monotonic()
     while not _lock.acquire(blocking=False):
-        if time.monotonic() - started >= LOCK_WAIT_SECONDS:
+        if time.monotonic() - started >= lock_wait:
             raise Unavailable("Owner Analyst is busy. Please try again.")
         await asyncio.sleep(0.05)
-    # Waiting counts against the overall budget so the caller never waits longer than TIMEOUT_SECONDS.
-    remaining = max(TIMEOUT_SECONDS - (time.monotonic() - started), 0.01)
-    task = asyncio.create_task(_run_locked(question, station_id))
+    # Waiting counts against the overall budget so the caller never waits longer than the timeout.
+    remaining = max(timeout - (time.monotonic() - started), 0.01)
+    task = asyncio.create_task(_run_locked(make_run))
     try:
         done, _ = await asyncio.wait({task}, timeout=remaining)
         if not done:
@@ -238,18 +248,109 @@ async def answer(question: str, station_id: str) -> dict:
         raise
 
 
+async def answer(question: str, station_id: str) -> dict:
+    if not _ready():
+        raise Unavailable("Owner Analyst is not configured.")
+    return await _guarded(lambda: _run(question, station_id), TIMEOUT_SECONDS, LOCK_WAIT_SECONDS)
+
+
 def _consume(task):
     # A timeout returns immediately; cleanup retains the process lock until done.
     if not task.cancelled():
         task.exception()
 
 
-async def _run_locked(question, station_id):
+async def _run_locked(make_run):
     try:
-        return await _run(question, station_id)
+        return await make_run()
     except Exception as exc:
         if not isinstance(exc, Rejected):
             log.warning("analyst failed: %s", type(exc).__name__)
         raise Unavailable("Owner Analyst is unavailable. Please try again.") from None
     finally:
         _lock.release()
+
+
+# ---------- Shift handover ----------
+LANGUAGES = {"en": "English", "hi": "Hindi"}
+_HI_REASONS = {"mould_change": "मोल्ड बदलना", "breakdown": "ब्रेकडाउन", "no_material": "माल उपलब्ध नहीं",
+               "power_cut": "बिजली कटौती", "cleaning": "सफाई", "no_operator": "ऑपरेटर उपलब्ध नहीं",
+               "quality_hold": "क्वालिटी होल्ड", "other": "अन्य"}
+
+
+def _batch_list(batches, more):
+    text = ", ".join(f"{batch} ({machine})" for batch, machine in batches)
+    return text + (f" +{more}" if more else "")
+
+
+def handover_template(facts, lang="en"):
+    """Five plain lines built only from the tool results; the fallback that makes the button never fail."""
+    n, out, rev = facts["records"], facts["out_of_limit"], facts["needs_review"]
+    period = facts["period"]
+    reason = facts["top_reason"]
+    out_list = _batch_list(facts["out_batches"], facts["out_more"])
+    rev_list = _batch_list(facts["review_batches"], facts["review_more"])
+    first_machine = facts["out_batches"][0][1] if facts["out_batches"] else None
+    if lang == "hi":
+        reason_hi = _HI_REASONS.get(reason, str(reason).replace("_", " ")) if reason else None
+        check = (f"सुझाई गई जाँच: अगले बैच से पहले {first_machine} का तापमान डायल जाँचें।" if first_machine else
+                 "सुझाई गई जाँच: जाँच बाकी रिकॉर्ड पहले देखकर निपटाएँ।" if rev else
+                 f"सुझाई गई जाँच: {reason_hi} की वजह टीम से पूछें।" if reason else
+                 "सुझाई गई जाँच: लाइन पर घूमकर अगले बैच का डायल रीडिंग मिलाएँ।")
+        return [f"दर्ज रिकॉर्ड: {period} में {n}।",
+                f"सीमा से बाहर रिकॉर्ड: {out}" + (f", बैच {out_list}।" if out else "।"),
+                f"जाँच बाकी रिकॉर्ड: {rev}" + (f", बैच {rev_list}।" if rev else "।"),
+                (f"सबसे ज़्यादा डाउनटाइम: {reason_hi}, {facts['top_minutes']} मिनट।" if reason else
+                 "आज कोई डाउनटाइम दर्ज नहीं हुआ।"),
+                check]
+    reason_en = str(reason).replace("_", " ") if reason else None
+    check = (f"Suggested check: confirm the temperature dial on {first_machine} before the next batch." if first_machine else
+             "Suggested check: clear the records waiting for review first." if rev else
+             f"Suggested check: ask the crew what caused the {reason_en} stoppage." if reason else
+             "Suggested check: walk the line and match the next batch's dial reading.")
+    return [f"Records logged: {n} in {period}.",
+            f"Out-of-limit records: {out}" + (f", batches {out_list}." if out else "."),
+            f"Needs review: {rev}" + (f", batches {rev_list}." if rev else "."),
+            (f"Top downtime reason: {reason_en}, {facts['top_minutes']} minutes." if reason else
+             "No downtime was logged today."),
+            check]
+
+
+def _handover_message(evidence, facts, lang):
+    figures = evidence.register(facts["figures"])
+    lines = "\n".join(f'{f["id"]} {f["label"]} = {f["value"]}' for f in figures)
+    return (f"Write the shift handover in {LANGUAGES[lang]}.\n\nPeriod (write it exactly, once, in line 1) = {facts['period']}\n"
+            f"Figures (each line is figure_id label = value; all are valid in figure_ids):\n{lines}")
+
+
+def _handover_check(evidence):
+    def check(text):
+        result = evidence.response(text)
+        lines = [line.strip() for line in result["answer"].splitlines() if line.strip()]
+        if len(lines) != 5:
+            raise Rejected("the handover must be exactly 5 lines, one sentence per line")
+        return {**result, "lines": lines}
+    return check
+
+
+async def handover(station_id: str, lang: str = "en") -> dict:
+    """Five-line handover for the next supervisor. The model writes it under the same evidence check as
+    Ask Gawah; any failure (not configured, busy, timeout, rejected figures) returns the template instead."""
+    lang = lang if lang in LANGUAGES else "en"
+    try:
+        facts = await asyncio.to_thread(analyst_tools.handover_facts, station_id)
+    except Exception as exc:
+        raise Unavailable("The records could not be read just now") from exc
+    template = {"lines": handover_template(facts, lang), "figures": facts["figures"], "source": "template", "lang": lang}
+    if not _ready():
+        return template
+    evidence = _Evidence(station_id)
+
+    async def run():
+        return await _converse(evidence, lambda: _handover_message(evidence, facts, lang),
+                               _handover_check(evidence), "analyst_handover.md")
+    try:
+        result = await _guarded(run, HANDOVER_TIMEOUT_SECONDS, HANDOVER_LOCK_WAIT_SECONDS)
+    except Exception:
+        return template
+    return {"lines": result["lines"], "figures": result["figures"], "source": "model", "lang": lang}

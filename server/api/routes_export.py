@@ -27,13 +27,15 @@ FORMULA_START = ("=", "+", "-", "@", "\t", "\r")  # a spreadsheet would run a ce
 
 def _range(from_date: Optional[date], to_date: Optional[date]):
     """Neither given: today. Only from: from to today. Only to: that one day."""
+    if events.out_of_bounds(from_date, to_date):
+        return None
     last = to_date or events.today()
     first = from_date or last
     return None if last < first else (first, last)
 
 
 def _bad_range():
-    return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "to is before from"})
+    return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "to is before from, or a date is outside 2000 to 2100"})
 
 
 def csv_cell(column: str, value) -> str:

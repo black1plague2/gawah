@@ -202,3 +202,13 @@ def test_vision_slot_is_released_after_the_call(monkeypatch):
     monkeypatch.setattr(witness, "read_dial", MagicMock(side_effect=RuntimeError("boom")))
     assert upload().status_code == 502 and upload().status_code == 502
     assert gate.running == 0
+
+
+def test_gemini_timeout_returns_clear_504(monkeypatch):
+    def slow(*_, **__):
+        raise witness.DialTimeout()
+    monkeypatch.setattr(witness, "read_dial", slow)
+    response = upload()
+    assert response.status_code == 504
+    assert response.json()["error"] == "vision_timeout"
+    assert "take the photo again" in response.json()["message"]

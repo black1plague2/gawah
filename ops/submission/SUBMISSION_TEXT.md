@@ -1,6 +1,6 @@
 # Gawah: submission text
 
-Paste-ready for release 2 (`gawah-release-2`). Only two brackets are left, and only Garv can fill them: [VIDEO URL] and [REPO URL]. Do not submit with a bracket left.
+Paste-ready for release 2 (`gawah-release-2`), updated for release 2.3. Only two brackets are left, and only Garv can fill them: [VIDEO URL] and [REPO URL]. Do not submit with a bracket left.
 
 ## Project title
 Gawah: a voice logbook that witnesses itself
@@ -12,6 +12,7 @@ Tagline: **Bolo. Dikhao. Gawah hai.** (Say it. Show it. It's witnessed.)
 
 ## Links
 - Live prototype: https://gawah-508139759160.asia-south1.run.app/demo
+- Judge fast path (no mic or Hindi needed): the 3 steps at the top of `/demo`
 - Demo video: [VIDEO URL]
 - Code: [REPO URL]
 
@@ -36,6 +37,7 @@ It runs on Cloud Run using Vertex AI. Savings figures are modelled, not measured
 - **ADK `run_live` agent with tools and a server-held save guard:** six tools: `propose_record`, `confirm`, `save_record` and `log_downtime`, plus two read-only helpers, `check_dial` and `shift_status`. `save_record` is refused unless the worker confirmed that exact draft with a Haan tap or a plain yes/no answer. The model cannot confirm on its own.
 - **Gemini Flash vision with structured output** (`gemini-3.8-flash`): reads the dial photo and returns reading, unit, scale, legible flag and reason as JSON, which is compared with the spoken value.
 - **Vertex AI on Cloud Run:** the FastAPI server authenticates to Vertex with Application Default Credentials. No Google keys reach the browser. Cloud Run runs with a long request timeout for the WebSocket.
+- **Shift handover (Owner Analyst):** a "Write shift handover" button on the dashboard writes five lines for the next supervisor, in English or Hindi. Every number is checked against the records. If the model's answer fails the check or is slow, a template built from the records is shown instead.
 - **Live video guidance ("Show dial"):** camera frames at 1 per second help the worker frame the gauge ("move closer", "the dial is covered"). In our probe, Live repeated the spoken number when shown a mismatched dial, so it is never allowed to state a reading. The sealed check is always the separate still photo, read without the spoken number.
 - **Ask Gawah (Owner Analyst):** an ADK agent on `gemini-3.8-flash` with read-only query tools (rejects by machine, downtime by reason, review flags, period comparison). Any answer whose figures don't match the tool results is rejected. On Cloud Run, its counts matched the records exactly, in about 3–14 s (measured 2.6, 5.3, 7.9 and 14.1 s).
 
@@ -107,11 +109,17 @@ These examples show how the model works. They are not measurements from a real f
 - Ask Gawah answers only from fixed query tools; it does not search free text or predict.
 - Not yet registered on Gemini Enterprise.
 
+## Release 2.3
+- **Judge fast path on `/demo`:** three steps (sample shift, one sample record, one Ask Gawah question) for judges without a mic or Hindi. Sample rows are sealed like any record.
+- **Operator screen:** Devanagari-first labels with English glosses, a "No mic? Try a sample" link, a Gemini Live status badge, and a dial-check progress line.
+- **Reliability and security:** request size limits, per-IP limits on writes, vision, Ask Gawah and Live sockets, photo store caps, HSTS and Permissions-Policy headers.
+- **Seal:** the check now also catches two swapped records.
+- **Tests:** about 1,490 automated tests, including property-based tests of the save guard and the seal, and a CI workflow.
+
 ## Roadmap
 1. **WhatsApp:** log and review over WhatsApp voice notes for factories that will not install anything.
 2. **Offline Gemma:** an on-device model so logging works when the floor has no signal.
-3. **Shift handover:** a spoken summary of the last shift's flags and downtime for the next supervisor.
-4. **Drift predictor:** warn when a machine's temperature readings drift before they go out of limit.
-5. **Worker to owner relay:** a worker's spoken note ("die is cracked") reaches the owner with the record attached.
-6. **SOP coach:** the agent walks a new operator through the steps for a station by voice.
-7. **Gemini Enterprise registration:** host the Owner Analyst on Agent Runtime and register it, which is what Enterprise requires.
+3. **Drift predictor:** warn when a machine's temperature readings drift before they go out of limit.
+4. **Worker to owner relay:** a worker's spoken note ("die is cracked") reaches the owner with the record attached.
+5. **SOP coach:** the agent walks a new operator through the steps for a station by voice.
+6. **Gemini Enterprise registration:** host the Owner Analyst on Agent Runtime and register it, which is what Enterprise requires.

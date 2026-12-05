@@ -17,3 +17,7 @@
 
 .register-header { display: block; max-width: none; margin: 0 0 14px; }
 @media screen and (max-width: 840px) { .register-header { margin-inline: 0; } }
+
+/* Section heading reads apart from body text: heavy ink rule above, small-caps feel. */
+#review-register > h2 { margin-top: var(--s-5); padding-top: var(--s-2); border-top: var(--line-heavy) solid var(--ink); font: 800 var(--t-sm) var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+@media print { #review-register > h2 { font-size: 9pt; } }

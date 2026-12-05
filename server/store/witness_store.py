@@ -9,7 +9,11 @@ from .. import config
 from ..domain.contracts import WitnessResult
 
 UNCLAIMED_TTL_SECONDS = 30 * 60
-MAX_UNCLAIMED = 200  # The demo's data dir is memory-backed, so unclaimed photos must not pile up.
+MAX_UNCLAIMED = 50  # The demo's data dir is memory-backed, so unclaimed photos must not pile up.
+# Cap on all photo bytes (unclaimed + claimed). Over it, the oldest photo FILES are deleted: unclaimed first, then
+# claimed. Trade-off: an evicted claimed photo's /photos link 404s, but the register row keeps photo_sha256 and the
+# seal hash covers it; nothing in verification reads the file. Newest claimed photos are kept.
+MAX_TOTAL_BYTES = 150 * 1024 * 1024
 
 
 def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
@@ -35,6 +39,9 @@ def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
     return {"witness_id": witness_id, **record}
 
 
+PENDING_GRACE_SECONDS = 30 * 60
+
+
 def _cleanup(records, photos) -> None:
     """Drop unclaimed photos past the TTL or beyond the newest MAX_UNCLAIMED.
 
@@ -54,8 +61,37 @@ def _cleanup(records, photos) -> None:
                 for photo in photos.glob(f"{path.stem}.*"):
                     photo.unlink(missing_ok=True)
                 path.unlink(missing_ok=True)
+        _enforce_total_bytes(records, photos)
     except OSError:
         pass
+
+
+def _enforce_total_bytes(records, photos) -> None:
+    files = []
+    for photo in photos.glob("*"):
+        try:
+            info = photo.stat()
+        except OSError:
+            continue
+        claimed = (records / f"{photo.stem}.used").exists()
+        files.append((claimed, info.st_mtime, info.st_size, photo))
+    total = sum(item[2] for item in files)
+    if total <= MAX_TOTAL_BYTES:
+        return
+    files.sort(key=lambda item: (item[0], item[1]))  # unclaimed before claimed, oldest first
+    newest = max(files, key=lambda item: item[1])[3]  # the photo just saved, whatever its claim state
+    now = time.time()
+    for claimed, mtime, size, photo in files:
+        if total <= MAX_TOTAL_BYTES:
+            break
+        if photo == newest:
+            continue
+        if not claimed and now - mtime < PENDING_GRACE_SECONDS:
+            continue  # a save may still be about to claim it
+        photo.unlink(missing_ok=True)
+        if not claimed:
+            (records / f"{photo.stem}.json").unlink(missing_ok=True)
+        total -= size
 
 
 def resolve(witness_id: str, station_id: str, spoken_c) -> dict:

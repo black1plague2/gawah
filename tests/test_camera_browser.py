@@ -96,7 +96,7 @@ await advance(1499);assert.equal(uploads.length,0);
 await advance(1);
 assert.equal(uploads.length,1);
 assert.equal(uploads[0].file.type,'image/jpeg');
-assert.deepEqual(captures.find(c=>c[0]===1600),[1600,900,'image/jpeg',1]);
+assert.deepEqual(captures.find(c=>c[0]===1600),[1600,900,'image/jpeg',0.85]);
 assert.equal(uploads[0].options.isCurrent(),true);
 await advance(5000);assert.equal(uploads.length,1);
 camera.recordEnded();
@@ -178,7 +178,8 @@ def test_check_in_flight_shows_message_blocks_haan_then_frees_it_after_the_limit
     run_js(CAMERA + WITNESS + r"""
 const pending=witness.upload(jpeg());
 assert.equal(requests[0].options.body.get('spoken_c'),null);
-assert.equal(msg().textContent,'Checking dial…');
+assert.match(msg().textContent,/^Gemini is reading the dial… usually 15–30 s\. You can keep talking\. \(0 s\)$/);
+assert.equal(msg().dataset.tone,'wait');
 assert.equal(witness.blocking(),true);
 await advance(30);
 assert.equal(witness.blocking(),false);
@@ -356,4 +357,30 @@ def test_auto_close_explains_itself():
     run_js(CAMERA + r"""
 await get('show-dial').click();await advance(90000);
 assert.match(get('camera-message').textContent,/after 90 seconds/);
+""")
+
+
+def test_progress_line_counts_seconds_and_is_announced_once_by_the_status_box():
+    run_js(CAMERA + WITNESS.replace("slowAfter:30", "slowAfter:60000") + r"""
+const live=[];const box=msg();box.setAttribute=(k,v)=>live.push([k,v]);
+const pending=witness.upload(jpeg());
+assert.equal(box.dataset.tone,'wait');
+assert.match(box.textContent,/Gemini is reading the dial… usually 15–30 s\. You can keep talking\. \(0 s\)/);
+assert.deepEqual(live,[['aria-live','off']]);
+await advance(2100);
+assert.match(box.textContent,/\(2 s\)/);
+assert.deepEqual(live,[['aria-live','off']]);
+respond({ok:true,json:async()=>({witness_id:'p1',reading:180,legible:true,unit:'C',status:'match'})});
+await pending;
+assert.deepEqual(live.at(-1),['aria-live','polite']);
+""")
+
+
+def test_timeout_shows_take_the_photo_again():
+    run_js(CAMERA + WITNESS.replace("slowAfter:30", "slowAfter:60000") + r"""
+const pending=witness.upload(jpeg()).catch(e=>e);
+respond({ok:false,status:504,json:async()=>({error:'vision_timeout',message:'x'})});
+await pending;
+assert.equal(msg().textContent,'Dial check timed out. Take the photo again.');
+assert.equal(witness.blocking(),false);
 """)

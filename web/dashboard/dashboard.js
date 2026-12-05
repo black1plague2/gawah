@@ -26,10 +26,51 @@ function showPhoto(row, trigger) {
   detail.append(node("p", `Dial ${row.witness_reading ?? "\u2014"} \u00b0C; worker said ${row.temperature_c} \u00b0C`));
   openDialog("photo-dialog", trigger);
 }
+const hhmm = iso => new Date(iso).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+const groups8 = h => h.match(/.{1,8}/g).join(" ");
+const dialStates = {match: ["Dial matches", "dial--ok"], mismatch: ["Dial differs", "dial--bad"], unreadable: ["Dial unreadable", "dial--warn"]};
+function recordStatus(row) {
+  if (row.review) return ["Reviewed", "chip chip--seal"];
+  if (row.needs_review) return ["Needs review", "chip chip--warn"];
+  if (row.temp_out_of_limit || row.rejects_over_limit) return ["▲ Out of limit", "chip chip--danger"];
+  return row.seal_hash ? ["Sealed", "chip chip--seal"] : ["Unsealed", "chip"];
+}
+function recordField(label, value, cls) {
+  const box = node("div", null, `rec-field ${cls || ""}`.trim());
+  const dt = node("dt", label, "rec-label"), dd = node("dd"); dd.append(value instanceof Node ? value : document.createTextNode(String(value)));
+  box.append(dt, dd); return box;
+}
 function showRecord(row, trigger) {
   const detail = $("record-detail"); detail.replaceChildren();
   const img = photo(row); if (img) detail.append(img);
-  for (const text of [`Batch ${row.batch_no} \u00b7 ${row.machine}`, `Heard: ${row.transcript || "No transcript"}`, `Source: ${row.source}`, `Temperature: ${row.temperature_c} \u00b0C`, `Rejects: ${row.rejects}`, `Dial: ${row.witness_status || "none"}`, `Flags: ${[row.temp_out_of_limit && "Temperature out of limit", row.rejects_over_limit && "Rejects above limit", row.needs_review && "Needs review"].filter(Boolean).join(", ") || "None"}`, `Seal: ${row.seal_hash || "Unsealed"}`]) detail.append(node("p", text));
+  const [statusText, statusClass] = recordStatus(row);
+  const head = node("div", null, "rec-head");
+  const title = node("div"); title.append(node("p", `Batch ${row.batch_no} · ${row.machine}`, "rec-title"), node("p", row.created_at ? `${hhmm(row.created_at)} · ${row.station_name || ""}`.replace(/ · $/, "") : "", "rec-time muted"));
+  head.append(title, node("span", statusText, statusClass)); detail.append(head);
+  const list = node("dl", null, "rec-list");
+  const values = node("div", null, "rec-values");
+  const tempBad = !!row.temp_out_of_limit, rejBad = !!row.rejects_over_limit;
+  values.append(
+    recordField("Temperature", `${tempBad ? "▲ " : ""}${row.temperature_c} °C`, `rec-val num${tempBad ? " is-limit" : ""}`),
+    recordField("Rejects", `${rejBad ? "▲ " : ""}${row.rejects}`, `rec-val num${rejBad ? " is-limit" : ""}`));
+  list.append(values);
+  const heard = node("blockquote", row.transcript || "No transcript (typed or seeded)", row.transcript ? "rec-heard" : "rec-heard muted");
+  if (row.transcript) heard.lang = /[ऀ-ॿ]/.test(row.transcript) ? "hi" : "en";
+  list.append(recordField("Heard", heard, "rec-well"));
+  const [dialText, dialClass] = dialStates[row.witness_status] || ["No dial photo", "dial--none"];
+  list.append(recordField("Dial", row.witness_reading != null ? `${dialText} · reading ${row.witness_reading} °C` : dialText, `rec-dial ${dialClass}`));
+  const flags = [row.temp_out_of_limit && "Temperature out of limit", row.rejects_over_limit && "Rejects above limit", row.needs_review && "Needs review"].filter(Boolean);
+  if (flags.length) { const f = node("span"); for (const t of flags) f.append(node("span", `▲ ${t}`, "chip chip--danger")); list.append(recordField("Flags", f, "rec-flags")); }
+  list.append(recordField("Source", node("span", row.source, "chip"), "rec-source"));
+  const seal = node("div", null, "rec-seal");
+  if (row.seal_hash) {
+    const code = node("code", groups8(row.seal_hash), "rec-hash"); code.title = row.seal_hash;
+    const copy = node("button", "Copy", "btn btn--quiet rec-copy"); copy.type = "button"; copy.setAttribute("aria-label", "Copy seal hash");
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(row.seal_hash); copy.textContent = "Copied"; } catch { copy.textContent = "Select and copy"; } setTimeout(() => { copy.textContent = "Copy"; }, 2000); });
+    seal.append(code, copy);
+  } else seal.append(node("span", "Unsealed", "muted"));
+  list.append(recordField("Seal", seal, "rec-well"));
+  detail.append(list);
   if (row.audio_url && row.audio_url.startsWith("/") && !row.audio_url.startsWith("//")) { const audio = node("audio"); audio.controls = true; audio.preload = "none"; audio.src = row.audio_url; detail.append(audio); }
   openDialog("record-dialog", trigger);
 }
@@ -42,10 +83,11 @@ function reviewItem(row) {
   const img = photo(row);
   if (img) { const button = node("button", null, "photo-button"); button.type = "button"; button.setAttribute("aria-label", `View photo for batch ${row.batch_no}`); button.append(img); button.addEventListener("click", () => showPhoto(row, button)); item.append(button); } else item.classList.add("no-photo");
   const info = node("div");
-  info.append(node("b", `Batch ${row.batch_no} · ${row.machine}`, "num"), node("p", row.witness_status === "mismatch" ? `Dial ${row.witness_reading ?? "—"} °C; worker said ${row.temperature_c} °C` : "Dial unreadable", "why"));
+  const rqHead = node("div", null, "rq-head"); rqHead.append(node("b", `Batch ${row.batch_no} · ${row.machine}`, "num"), node("span", row.review ? "Reviewed" : "Needs review", row.review ? "chip chip--seal" : "chip chip--warn"));
+  info.append(rqHead, node("p", row.witness_status === "mismatch" ? `▲ Dial ${row.witness_reading ?? "—"} °C; worker said ${row.temperature_c} °C` : "Dial unreadable", "why"));
   item.append(info);
   if (row.review) {
-    info.append(node("span", "Cleared", "chip chip--seal"), node("p", `${reviewDecision(row.review)} · ${row.review.reviewer}`), node("p", `Review seal ${shortHash(row.review.seal_hash)}`, "hash"));
+    info.append(node("p", `${reviewDecision(row.review)} · ${row.review.reviewer}`), node("p", `Review seal ${shortHash(row.review.seal_hash)}`, "hash"));
   } else {
     const form = node("form", null, "inputs");
     const label = node("label", "Reviewer name");
@@ -89,13 +131,13 @@ function renderRows(rows) {
   const body = $("log-body"); body.replaceChildren();
   const visible = rows.slice(0, embedded ? 5 : showAll ? rows.length : 10);
   for (const row of visible) {
-    const tr = node("tr");
+    const tr = node("tr", null, row.review ? "" : row.needs_review ? "row--review" : row.temp_out_of_limit || row.rejects_over_limit ? "row--limit" : "");
     const add = (label, content, cls) => { const td = node("td", null, cls); td.dataset.l = label; td.append(content instanceof Node ? content : document.createTextNode(String(content))); tr.append(td); };
     add("Time", new Date(row.created_at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"}), "tm");
     add("Station", row.station_name); add("Machine", row.machine, "n");
     const button = node("button", String(row.batch_no), "record-button"); button.type = "button"; button.setAttribute("aria-label", `View record for batch ${row.batch_no}`); button.addEventListener("click", () => showRecord(row, button));
-    add("Batch", button); add("Temp", `${row.temp_out_of_limit ? "\u25b2 " : ""}${row.temperature_c} \u00b0C`, `n temp${row.temp_out_of_limit ? " is-limit" : ""}`); add("Rejects", row.rejects, "n"); add("Dial", photo(row) || "\u2014");
-    const status = node("div"); if (row.temp_out_of_limit) status.append(node("span", "▲ Temp out of limit", "chip chip--danger")); if (row.rejects_over_limit) status.append(node("span", "▲ Rejects high", "chip chip--danger")); if (row.review) status.append(node("span", "Reviewed", "chip chip--seal")); else if (row.needs_review) status.append(node("span", "Needs review", "chip chip--warn")); if (!status.childNodes.length) status.append(node("span", row.seal_hash ? "Sealed" : "Unsealed", row.seal_hash ? "chip chip--seal" : "chip")); add("Status", status); add("Seal", shortHash(row.seal_hash), "hash"); body.append(tr);
+    add("Batch", button); add("Temp", `${row.temp_out_of_limit ? "\u25b2 " : ""}${row.temperature_c} \u00b0C`, `n temp${row.temp_out_of_limit ? " is-limit" : ""}`); add("Rejects", row.rejects, "n"); add("Dial", photo(row) || "\u2014", photo(row) ? "" : "dial-empty");
+    const status = node("div"); if (row.temp_out_of_limit) { const c = node("span", null, "chip chip--danger"); c.append(node("span", "▲ Temp out of limit", "chip-long"), node("span", "▲ Temp high", "chip-short")); c.title = "Temperature out of limit"; status.append(c); } if (row.rejects_over_limit) status.append(node("span", "▲ Rejects high", "chip chip--danger")); if (row.review) status.append(node("span", "Reviewed", "chip chip--seal")); else if (row.needs_review) status.append(node("span", "Needs review", "chip chip--warn")); if (!status.childNodes.length) status.append(node("span", row.seal_hash ? "Sealed" : "Unsealed", row.seal_hash ? "chip chip--seal" : "chip")); add("Status", status); add("Seal", shortHash(row.seal_hash), "hash"); body.append(tr);
   }
   $("log-state").textContent = rows.length ? `Showing ${visible.length} of ${rows.length} latest records` : "No batches logged yet";
   $("show-all").hidden = embedded || rows.length <= 10; $("show-all").textContent = showAll ? "Show latest 10 records" : "Show latest 200 records";

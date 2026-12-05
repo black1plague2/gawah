@@ -25,6 +25,14 @@ def test_demo_points_at_operator():
     assert r.status_code == 200 and "/operator?tester=1" in r.text
 
 
+def test_demo_has_the_judge_fast_path():
+    text = client.get("/demo").text
+    assert "No mic or no Hindi? Try the 3-step fast path" in text
+    for label in ("Fill a sample shift", "Log one record by sample", "Ask Gawah a question"):
+        assert label in text
+    assert "/api/demo/seed" in text
+
+
 def test_home_is_gawah_placeholder():
     r = client.get("/")
     assert r.status_code == 200

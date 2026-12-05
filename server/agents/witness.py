@@ -1,7 +1,9 @@
 """Independent dial observations; comparison never trusts model-authored status."""
 import math
 import os
+import threading
 
+import httpx
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
@@ -29,6 +31,38 @@ class NotConfigured(Exception):
     """Vertex ADC is unavailable."""
 
 
+class DialTimeout(Exception):
+    """Gemini did not answer within REQUEST_TIMEOUT_S."""
+
+
+REQUEST_TIMEOUT_S = 50
+MAX_OUTPUT_TOKENS = 8192  # JSON is ~60 tokens; the rest is headroom for default thinking, which counts against this cap
+_client = None
+_client_lock = threading.Lock()
+
+
+def _get_client():
+    """One shared Vertex client (ADC); building one per photo cost seconds of setup."""
+    global _client
+    with _client_lock:
+        if _client is None:
+            _client = genai.Client(http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_S * 1000))
+        return _client
+
+
+def _is_timeout(error):
+    """True for any timeout in the error chain (httpx, asyncio, google-auth, HTTP 408/504)."""
+    seen = 0
+    while error is not None and seen < 6:
+        if (isinstance(error, (httpx.TimeoutException, TimeoutError))
+                or "timeout" in type(error).__name__.lower()
+                or getattr(error, "code", None) in (408, 504)):
+            return True
+        error = error.__cause__ or error.__context__
+        seen += 1
+    return False
+
+
 def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "") -> WitnessResult:
     """One non-live structured generation, validated independently with Pydantic."""
     if not config.live_configured():
@@ -37,16 +71,21 @@ def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "") -> WitnessResu
     enterprise = os.environ.get("GOOGLE_GENAI_USE_ENTERPRISE")
     if enterprise is not None and enterprise.lower() not in {"true", "1"}:
         raise NotConfigured()
-    with genai.Client() as client:
-        response = client.models.generate_content(
+    try:
+        response = _get_client().models.generate_content(
             model=os.environ.get("GAWAH_VISION_MODEL", "gemini-3.8-flash"),
             contents=[f"{PROMPT}\nStation dial description: {dial_hint}" if dial_hint else PROMPT,
                       types.Part.from_bytes(data=image_bytes, mime_type=mime)],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json", response_schema=DialReading,
+                max_output_tokens=MAX_OUTPUT_TOKENS,
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             ),
         )
+    except Exception as error:
+        if _is_timeout(error):
+            raise DialTimeout() from error
+        raise
     result = DialReading.model_validate_json(response.text)
     readable = result.reading is not None and result.legible and result.unit in {"C", "°C"}
     return WitnessResult(**result.model_dump(), status="none" if readable else "unreadable")

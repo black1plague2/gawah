@@ -20,6 +20,8 @@ def estimate(request: Request, response: Response, station_id: str = config.STAT
     station = config.get_station(station_id)
     if station is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
+    if events.out_of_bounds(from_date, to_date):
+        return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "dates must be within 2000 to 2100"})
     last = to_date or events.today()
     first = from_date or last
     if last < first:

@@ -20,21 +20,13 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the shared sample-day data lives in server/domain
+
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# station, batch, machine, temperature, rejects
-# Batches 1-8: the seed rows are 9-13 and the spoken demo lines and samples use 14-17.
-OVEN_NORMAL = [(1, "Oven 2", 180, 3), (2, "Oven 1", 175, 0), (3, "Oven 2", 183, 1),
-               (4, "Oven 1", 178, 2), (5, "Oven 2", 186, 4), (6, "Oven 1", 172, 1)]
-OVEN_TEMP_HIGH = (7, "Oven 1", 197, 2)     # above the 190 limit
-OVEN_REJECTS_HIGH = (8, "Oven 2", 181, 8)  # above the limit of 5
-MOULDING = [(31, "Machine 1", 215, 3), (32, "Machine 2", 224, 5), (33, "Machine 3", 208, 2)]
-DIAL_BATCH = 22
+from server.domain.demo_day import DOWNTIME, MOULDING, OVEN_NORMAL, OVEN_REJECTS_HIGH, OVEN_TEMP_HIGH  # noqa: E402
 
-# station, machine, minutes, reason_code
-DOWNTIME = [("oven-line", "Oven 1", 25, "mould_change"), ("oven-line", "Oven 2", 40, "breakdown"),
-            ("oven-line", "Oven 1", 15, "cleaning"),
-            ("moulding-line", "Machine 2", 30, "no_material"), ("moulding-line", "Machine 3", 20, "power_cut")]
+DIAL_BATCH = 22
 
 
 class Http:

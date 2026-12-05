@@ -1,16 +1,21 @@
 // HTTP photo engine. L4 preserves dial-photo, dial-file and witness-message hooks.
-export function createWitness({ getContext, run, announce = () => {}, onUploaded = () => {}, onChange = () => {}, slowAfter = 60000 }) {
+export function createWitness({ getContext, run, announce = () => {}, onUploaded = () => {}, onChange = () => {}, slowAfter = 60000, timeoutMs = 60000 }) {
   const button = document.getElementById("dial-photo");
   const input = document.getElementById("dial-file");
   const message = document.getElementById("witness-message");
   const tone = value => { if (message?.dataset) message.dataset.tone = value; }; // the CSS colours the result box
   let result = null;
   let generation = 0;
-  let pending = false, slow = false, slowTimer;
+  let pending = false, slow = false, slowTimer, tickTimer, elapsed = 0, abortTimer;
+  const waitText = () => `Gemini is reading the dial… usually 15–30 s. You can keep talking. (${elapsed} s)`;
+  const TIMEOUT_TEXT = "Dial check timed out. Take the photo again.";
 
   function settle() {
     pending = slow = false;
     clearTimeout(slowTimer);
+    clearInterval(tickTimer);
+    clearTimeout(abortTimer);
+    message.setAttribute?.("aria-live", "polite");
     onChange();
   }
 
@@ -21,7 +26,7 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
       message.hidden = false;
       message.style.color = "inherit";
       tone("wait");
-      message.textContent = slow ? "Dial check is slow; you can save without it" : "Checking dial…";
+      message.textContent = slow ? "Dial check is slow; you can save without it" : waitText();
       return;
     }
     if (!result) return;
@@ -56,15 +61,25 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     message.hidden = false;
     message.style.color = "inherit";
     tone("wait");
-    message.textContent = "Checking dial…";
+    elapsed = 0;
+    message.textContent = waitText();
+    // The box is role=status aria-live=polite: the line above is announced once, then ticks stay silent.
+    message.setAttribute?.("aria-live", "off");
+    clearInterval(tickTimer);
+    tickTimer = setInterval(() => { elapsed += 1; if (current === generation && pending && !slow) message.textContent = waitText(); }, 1000);
+    tickTimer?.unref?.();
     onChange();
     const context = getContext();
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    clearTimeout(abortTimer);
+    abortTimer = setTimeout(() => controller?.abort(), timeoutMs);
+    abortTimer?.unref?.();
     const body = new FormData();
     body.append("file", file);
     body.append("station_id", context.station_id);
     if (context.spoken_c != null) body.append("spoken_c", context.spoken_c);
     try {
-      const response = await fetch("/api/witness", { method: "POST", body });
+      const response = await fetch("/api/witness", { method: "POST", body, ...(controller ? { signal: controller.signal } : {}) });
       const data = await response.json();
       if (!response.ok) throw Object.assign(new Error(data.message || "Photo upload failed"), { status: response.status });
       if (current !== generation) return;
@@ -79,8 +94,10 @@ export function createWitness({ getContext, run, announce = () => {}, onUploaded
     } catch (error) {
       if (current === generation) settle();
       if (current === generation && isCurrent()) {
-        message.textContent = "Dial photo nahi padh sake. Dobara photo lein.";
+        const timedOut = error?.name === "AbortError" || error?.status === 504;
+        message.textContent = timedOut ? TIMEOUT_TEXT : "Dial photo nahi padh sake. Dobara photo lein.";
         message.style.color = "var(--danger)";
+        tone("bad");
       }
       throw error;
     }
