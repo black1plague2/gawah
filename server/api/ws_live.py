@@ -19,6 +19,7 @@ from ..agents import live_agent, tools
 from ..domain import live_protocol as protocol
 from ..domain import parser
 from ..store import witness_store
+from . import limits
 
 router = APIRouter()
 IDLE_TIMEOUT = 120
@@ -277,7 +278,8 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
         await socket.close(code=1008)
         return
     await socket.accept()
-    if _active >= MAX_SESSIONS:
+    ip = limits.client_ip(socket)
+    if _active >= MAX_SESSIONS or not limits.ws_gate.acquire(ip):
         # The client treats any non-witness/frame error as "fall back to browser speech".
         await socket.send_json(protocol.Error(error="busy", message=
             "Gemini Live is busy. Use browser speech or typed input.").model_dump())
@@ -333,6 +335,7 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
                 "Gemini Live disconnected. Use browser speech or typed input.").model_dump())
     finally:
         _active -= 1
+        limits.ws_gate.release(ip)
         queue.close()
         for task in tasks:
             task.cancel()

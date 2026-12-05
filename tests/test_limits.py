@@ -29,7 +29,7 @@ def test_transcript_is_capped_at_1000_characters(n, status):
 
 
 def test_transcript_over_the_cap_uses_the_error_shape():
-    r = post_row(transcript="x" * 2_000_000)
+    r = post_row(transcript="x" * 2_000)
     assert r.status_code == 422 and r.json()["error"] == "invalid_request"
     assert r.json()["message"].startswith("transcript:")
 

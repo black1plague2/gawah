@@ -37,6 +37,8 @@ def add_row(data: RowIn, request: Request):
         return refusal
     if db.rows_full():
         return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
+    if data.source == "seed":
+        return _invalid("source seed is reserved for server-side demo data")
     station = config.get_station(data.station_id)
     if station is None:
         return _invalid(f"unknown station: {data.station_id}")
