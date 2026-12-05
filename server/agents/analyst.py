@@ -94,10 +94,10 @@ class _Evidence:
             self.tools_used.append(name)
         return {**result, "figures": figures}
 
-    def snapshot_message(self, question):
+    def snapshot_message(self, question, snapshot):
         """Question plus the pre-read facts, as compact lines; date ranges are listed once as P1, P2..."""
         legend, lines = {}, []
-        for _, result in analyst_tools.snapshot(self.station_id):
+        for _, result in snapshot:
             for figure in self.register(result["figures"]):
                 ref = " vs ".join(legend.setdefault(part, f"P{len(legend) + 1}") for part in figure["period"].split(" vs "))
                 lines.append(f'{figure["id"]} {figure["label"]} = {figure["value"]} @{ref}')
@@ -221,7 +221,8 @@ async def _converse(evidence, first_message, check, prompt="analyst.md"):
 
 async def _run(question, station_id):
     evidence = _Evidence(station_id)
-    return await _converse(evidence, lambda: evidence.snapshot_message(question), evidence.response)
+    snapshot = await asyncio.to_thread(lambda: list(analyst_tools.snapshot(station_id)))
+    return await _converse(evidence, lambda: evidence.snapshot_message(question, snapshot), evidence.response)
 
 
 async def _guarded(make_run, timeout, lock_wait):
@@ -336,7 +337,10 @@ async def handover(station_id: str, lang: str = "en") -> dict:
     """Five-line handover for the next supervisor. The model writes it under the same evidence check as
     Ask Gawah; any failure (not configured, busy, timeout, rejected figures) returns the template instead."""
     lang = lang if lang in LANGUAGES else "en"
-    facts = analyst_tools.handover_facts(station_id)
+    try:
+        facts = await asyncio.to_thread(analyst_tools.handover_facts, station_id)
+    except Exception as exc:
+        raise Unavailable("The records could not be read just now") from exc
     template = {"lines": handover_template(facts, lang), "figures": facts["figures"], "source": "template", "lang": lang}
     if not _ready():
         return template
@@ -347,6 +351,6 @@ async def handover(station_id: str, lang: str = "en") -> dict:
                                _handover_check(evidence), "analyst_handover.md")
     try:
         result = await _guarded(run, HANDOVER_TIMEOUT_SECONDS, HANDOVER_LOCK_WAIT_SECONDS)
-    except (Unavailable, Rejected):
+    except Exception:
         return template
     return {"lines": result["lines"], "figures": result["figures"], "source": "model", "lang": lang}

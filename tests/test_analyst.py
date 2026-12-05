@@ -161,15 +161,15 @@ def test_only_one_request_can_run_per_process(fake_adk, monkeypatch):
 
 def test_timeout_returns_promptly_and_lock_covers_runner_cleanup(fake_adk, monkeypatch):
     from server.agents import analyst
-    monkeypatch.setattr(analyst, "TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(analyst, "TIMEOUT_SECONDS", 0.2)  # long enough for the threaded snapshot read
     monkeypatch.setattr(analyst, "LOCK_WAIT_SECONDS", 0)
     async def check():
         fake_adk.update(wait=asyncio.Event(), cleanup_wait=asyncio.Event(),
                         close_started=asyncio.Event(), finished=asyncio.Event())
         try:
             with pytest.raises(analyst.Unavailable, match="timed out"):
-                await asyncio.wait_for(analyst.answer("Which oven?", "oven-line"), 0.3)
-            await asyncio.wait_for(fake_adk["close_started"].wait(), 0.3)
+                await asyncio.wait_for(analyst.answer("Which oven?", "oven-line"), 1.0)
+            await asyncio.wait_for(fake_adk["close_started"].wait(), 1.0)
             with pytest.raises(analyst.Unavailable, match="busy"):
                 await analyst.answer("Which oven?", "oven-line")
         finally:

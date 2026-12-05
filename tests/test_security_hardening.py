@@ -80,8 +80,8 @@ def test_analyst_is_limited_per_ip(monkeypatch):
         return {"ok": True}
     monkeypatch.setattr(analyst, "answer", fake)
     headers = {"x-forwarded-for": "198.51.100.7"}
-    codes = [client.post("/api/analyst", json={"question": "hi"}, headers=headers).status_code for _ in range(7)]
-    assert codes[:6] == [200] * 6 and codes[6] == 429
+    codes = [client.post("/api/analyst", json={"question": "hi"}, headers=headers).status_code for _ in range(13)]
+    assert codes[:12] == [200] * 12 and codes[12] == 429
     assert client.post("/api/analyst", json={"question": "hi"}, headers=headers).json()["error"] == "busy"
     other = {"x-forwarded-for": "198.51.100.8"}
     assert client.post("/api/analyst", json={"question": "hi"}, headers=other).status_code == 200
@@ -89,7 +89,7 @@ def test_analyst_is_limited_per_ip(monkeypatch):
 
 def test_ws_gate_caps_concurrent_and_rate():
     gate = limits.WsGate()
-    assert all(gate.acquire("9.9.9.9") for _ in range(3))
+    assert all(gate.acquire("9.9.9.9") for _ in range(4))
     assert not gate.acquire("9.9.9.9")
     gate.release("9.9.9.9")
     assert gate.acquire("9.9.9.9")
@@ -104,7 +104,7 @@ def test_ws_gate_caps_concurrent_and_rate():
 def test_live_socket_refused_with_busy_when_ip_over_cap(monkeypatch):
     monkeypatch.setattr(limits, "ws_gate", limits.WsGate())
     monkeypatch.setattr(limits.WsGate, "EXEMPT", set())
-    for _ in range(3):
+    for _ in range(limits.WsGate.MAX_PER_IP):
         assert limits.ws_gate.acquire("testclient")
     url = f"/ws/live?station={config.STATION['id']}&lang=hi"
     with client.websocket_connect(url) as ws:
@@ -119,6 +119,7 @@ RESULT = WitnessResult(reading=165, unit="C", legible=True, reason="Visible", st
 
 def test_total_photo_bytes_cap_evicts_unclaimed_then_oldest_claimed(monkeypatch, fresh):
     monkeypatch.setattr(witness_store, "MAX_TOTAL_BYTES", 2500)
+    monkeypatch.setattr(witness_store, "PENDING_GRACE_SECONDS", 0)
     saved = []
     for n in range(4):
         saved.append(witness_store.save("oven-line", b"\x89PNG\r\n\x1a\n" + bytes(992) + bytes([n]), "png", RESULT))
@@ -131,3 +132,32 @@ def test_total_photo_bytes_cap_evicts_unclaimed_then_oldest_claimed(monkeypatch,
     assert saved[3]["witness_id"] in photos
     assert saved[0]["witness_id"] in photos  # claimed is evicted only after unclaimed ones
     assert saved[1]["witness_id"] not in photos
+
+
+def _png(n: int) -> bytes:
+    return b"\x89PNG\r\n\x1a\n" + bytes(992) + bytes([n])
+
+
+def test_just_saved_photo_survives_when_claimed_files_fill_the_cap(monkeypatch, fresh):
+    monkeypatch.setattr(witness_store, "MAX_TOTAL_BYTES", 2500)
+    monkeypatch.setattr(witness_store, "PENDING_GRACE_SECONDS", 0)
+    claimed = []
+    for n in range(3):
+        item = witness_store.save("oven-line", _png(n), "png", RESULT)
+        witness_store.consume(item["witness_id"])
+        claimed.append(item)
+        time.sleep(0.02)
+    newest = witness_store.save("oven-line", _png(9), "png", RESULT)
+    photos = {p.stem for p in (fresh / "photos").glob("*.png")}
+    assert newest["witness_id"] in photos
+    assert (fresh / "witness" / f"{newest['witness_id']}.json").exists()
+    assert claimed[0]["witness_id"] not in photos
+
+
+def test_recent_unclaimed_photo_is_not_evicted_by_the_byte_cap(monkeypatch, fresh):
+    monkeypatch.setattr(witness_store, "MAX_TOTAL_BYTES", 1500)
+    first = witness_store.save("oven-line", _png(1), "png", RESULT)
+    time.sleep(0.02)
+    second = witness_store.save("oven-line", _png(2), "png", RESULT)
+    photos = {p.stem for p in (fresh / "photos").glob("*.png")}
+    assert {first["witness_id"], second["witness_id"]} <= photos  # both are pending saves under 30 min old

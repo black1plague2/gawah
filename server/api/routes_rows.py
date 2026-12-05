@@ -82,6 +82,8 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request):
 @router.get("/api/reviews", response_model=ReviewsResponse)
 def list_reviews(from_date: date | None = Query(None, alias="from"),
                  to_date: date | None = Query(None, alias="to")):
+    if events.out_of_bounds(from_date, to_date):
+        return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "Dates are out of range"})
     last = to_date or events.today()
     first = from_date or last
     if last < first:
