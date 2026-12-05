@@ -122,3 +122,10 @@
 - The draft reset already cleared witness_id; it now also stamps last_closed_at. Tests added: browser-fake save and discard during upload, server stale/fresh attach after save and discard, reset clears witness.
 
 - 5 Dec, Claude (release 2): merged review, Ask Gawah, layout and dial guidance; all 8 Cloud Run staging checks passed; fixed operator phone overflow; rewrote README for judges. 1263 passed, 18 skipped.
+
+## 2026-12-05 - WRAPUP official verification and submission preparation
+
+- Confirmed official release 2.3 content in three static files (raw bytes differ only by CRLF); official smoke ALL PASS, Live first audio 2.3 s, dial 35.80 s, analyst 12.73 s. Seeded 16 items once; screenshot mismatch gave 23 verified observations.
+- Updated submission text/checklist, exact savings defaults and four inspected 1440×900 official screenshots. Classic 109.36 s is the visual pick, story 92.92 s backup; all six cuts are silent and require narration/upload.
+- Verified Enterprise wrapper against installed ADK 2.16.0 source; corrected edition/prerequisite docs and added timed/costed runbook. SDK/deployment/registration remain unverified; no cloud settings, IAM, billing or deployment changed.
+- Full suite before: 1499 passed, 18 skipped in 174.46 s; after: 1499 passed, 18 skipped in 135.54 s. Postgres skips remain; Markdown targets and diff checks pass. Remaining Garv steps and honest limitations are in ops/submission/SUBMIT_CHECKLIST.md.

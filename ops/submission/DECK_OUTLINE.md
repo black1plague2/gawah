@@ -34,8 +34,8 @@ https://gawah-508139759160.asia-south1.run.app/demo
 
 ## Slide 5. Live demo
 **Operator phone + owner dashboard**
-[SCREENSHOT: /demo split view]
-Video: [VIDEO URL] (about 100 seconds)
+![Official /demo split view, 1440×900](shots/demo-1440.png)
+Video: [VIDEO URL] (recommended classic visual cut: 109.36 seconds; add narration before upload)
 Hindi log, read-back, haan. Dial mismatch. Downtime by voice. Review and Ask Gawah. Tamper test.
 
 ## Slide 6. Built on Gemini
@@ -51,8 +51,8 @@ Worker phone > FastAPI on Cloud Run > ADK agent > Gemini Live / Rule parser / Fl
 
 ## Slide 8. Tested in noise
 **Accuracy by noise level**
-[SCREENSHOT: noise chart, 20 / 10 / 5 / 0 dB, from docs/img/noise_accuracy.png]
-[SCREENSHOT: accuracy table from docs/measurements.md]
+![Measured noise accuracy](../../docs/img/noise_accuracy.png)
+Live all-fields accuracy (12 lines/cell): clean 10/12; motor 20/10/5/0 dB: 9/12, 9/12, 7/12, 2/12; fan: 8/12, 8/12, 4/12, 0/12. [Full table](../../docs/measurements.md).
 Real recordings with mixer-grinder noise (final Live bench): 11 of 12 records fully right; not a factory floor. The one miss: "nau reject" heard as "no reject".
 What failed in the early test on the non-Live `gemini-3.8-flash` stand-in (4 Dec): "nau" (nine) heard as "no" in 2 of 42 clips, and the word "batch" lost in 3 of 22 quiet clips.
 Mixed-noise clips are a proxy. Real-floor numbers are reported separately.

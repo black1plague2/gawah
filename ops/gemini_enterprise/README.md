@@ -1,31 +1,53 @@
 # Owner Analyst for Gemini Enterprise
 
-**What.** `gawah_analyst/` is an ADK agent that answers owner questions (rejects, temperature flags, downtime,
-reviews, seal status) through five read-only tools. `deploy.py` puts it on Agent Runtime (Vertex AI Agent Engine);
-`register.md` adds it to a Gemini Enterprise app. Nothing has been deployed or registered.
+`gawah_analyst/` is a read-only ADK agent for rejects, temperature flags, downtime,
+reviews and seal status. `deploy.py` prepares an Agent Runtime deployment;
+[register.md](register.md) is Garv's ordered runbook. **Prepared only: nothing has
+been enabled, deployed, subscribed or registered by WRAPUP.**
 
-**Why this shape.** On Agent Runtime the agent cannot read the Cloud Run instance's `/tmp` SQLite. So the tools
-call the public Gawah API with GET only (`/api/stats`, `/api/pareto`, `/api/rows`, `/api/reviews`,
-`/api/seal/verify`) and nothing else. Honesty rule kept: each figure gets an ID, the answer must cite `[F1]`, and an
-`after_model_callback` replaces any answer with a number that is not a cited figure's value. Trade-off: it is a
-slimmer analyst than the in-app one (no per-period comparisons or savings; those need DB-side queries), the log is
-whatever the live demo holds, and it cannot do the live voice agent.
+The tools call only public Gawah GET endpoints: `/api/stats`, `/api/pareto`,
+`/api/rows`, `/api/reviews` and `/api/seal/verify`. Agent Runtime cannot read the
+Cloud Run instance's `/tmp` SQLite. Every figure gets a citation ID and a callback
+refuses unsupported numbers. This is slimmer than the in-app analyst: no
+per-period comparisons, savings or live voice. Its data depends on the current
+demo instance, which can lose records after scaling to zero.
 
-**Time.** About 1.5 to 3 hours with no surprises: APIs and SDK 15 min, app creation 15 min, deploy 15 min, register
-and test 20 min, plus buffer for the first Cloud Build or permission snag.
+**Edition gate.** Use Standard or Plus with a license distributed to the project
+and agent creation quota available. Business edition does **not** include externally
+built full-code agents or Google Cloud console access; its advertised $21 seat
+price/trial is not a valid setup path for this kit. The official edition table also
+lists Pay-as-you-go support, but its purchase/credits and registration quota must
+be checked before choosing it. See [Google's edition comparison](https://docs.cloud.google.com/gemini/enterprise/docs/editions)
+and [registration prerequisites and quotas](https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent).
 
-**Cost.** Agent Runtime compute is reported at about $0.085 per vCPU-hour and $0.009 per GiB-hour with a monthly
-free tier, billed while serving; a demo costs cents (third-party figures, verify on the pricing page). Gemini calls
-are normal token costs. Gemini Enterprise itself is the real cost: Business is reported at about $21 per seat per
-month with a 30-day trial. Cancelling during a trial charges nothing, but the signup may need a payment method or
-a temporary authorization hold, and you must cancel yourself before the trial ends (set a reminder). Do not
-assume it stops on its own.
+**Time and cost.** Allow 1.5-3 hours if access and licensing already work; first-time
+IAM, trial eligibility or provisioning can take longer. Each step in the runbook
+states a planning estimate and its cost. Runtime's published list rates are
+$0.085/vCPU-hour and $0.009/GiB-hour, rounded to the nearest second; idle waiting
+between turns is not billed. Model tokens, builds, images, storage and the
+Enterprise subscription/usage are separate. This is not a fixed-price estimate.
+Garv must inspect checkout, regional SKUs and trial/renewal terms before accepting
+them. [Official platform pricing](https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing),
+[licensing FAQ](https://docs.cloud.google.com/gemini/enterprise/docs/licenses-faqs).
 
-**Risks.** (1) Agent SDK is in flux: `agent_engines` became `runtimes` (SDK 2.x), and the new package is not
-installed here, so deploy.py was never run; expect small CLI or SDK surprises. (2) Cloud Build first-use
-permissions. (3) Region support for Agent Runtime (asia-south1 reported but not verified from Google's own list;
-change `--region`). (4) The agent shows live demo data, which can be empty. (5) Model `gemini-3.8-flash` on the
-`global` endpoint, same as the in-app analyst.
+**Verified 5 Dec 2026.** Installed ADK `2.16.0` source confirms
+`python -m google.adk.cli deploy agent_engine`, `--project`, `--region`,
+`--display_name`, `--description`, deprecated/unused `staging_bucket`,
+`agentplatform.Client(...).runtimes`, and the exact success line parsed by
+`deploy.py`. ADK accepts the standalone `google-cloud-agentplatform>=2.2`
+distribution; its generated image requires the SDK 2.x surface. The Agent
+Platform SDK is absent from the shared venv, so its client methods and an actual
+deployment remain unverified. The wrapper's offline dry run exits 0; no script
+change was needed. See the source references in [register.md](register.md).
 
-**Rollback.** See `register.md`, step 5: delete the registered agent, the Agent Runtime instance, the app, and
-cancel the subscription. The repo change is additive; `git revert` removes it.
+**Remaining risks.** Confirm Agent Runtime support for `asia-south1` before using
+the script's default; the general machine-learning locations page alone is not
+proof of Runtime availability. A `global` Enterprise app accepts any supported
+Runtime region. Verify deployment permissions and the actual runtime identity's
+Vertex access; a public data API does not make model calls permission-free. Stop
+on a permission error and inspect the named principal before Garv changes IAM.
+
+**Cleanup.** Unregister the agent, delete its Runtime, remove unused build images
+and artifacts, delete the app if no longer needed, then cancel/disable renewal of
+the actual subscription. Deleting an app does not cancel its license. The runbook
+has the sequence; only Garv performs it.

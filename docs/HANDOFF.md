@@ -10,6 +10,7 @@ L2 implements the photo witness on its lane branch; Live conversation, downtime,
 
 | Lane | Status | Branch / start point | Required result |
 |---|---|---|---|
+| WRAPUP | Complete: official smoke ALL PASS; 1499 passed / 18 Postgres skips before and after; Garv submission actions remain | `gawah/wrapup` from `gawah/integration` | Release 2.3 content confirmed (CRLF-only differences), four official screenshots, paste-ready checklist, silent-video warning and Enterprise runbook; see `ops/submission/VERIFICATION.md` |
 | LAYOUT | Unfinished: full suite red; browser and release verification pending | `gawah/layout`, `../gawah-wt/layout` | Compact operator, dashboard and demo; rendered and keyboard checks required |
 | REVIEW | Implemented locally; Postgres and live visual release checks pending | `gawah/review` from `gawah-release-1` | Sealed supervisor decisions, cleared dashboard state and audit review register |
 | ANALYST | Implemented locally; real Vertex check done; awaiting review | `gawah/analyst` from `gawah-release-1` | Owner Analyst: `POST /api/analyst` {question, station_id?} -> {answer, figures, tools_used}; 422 invalid, 503 unavailable; read-only; includes `compare_periods`, one validation retry, 40 s timeout |

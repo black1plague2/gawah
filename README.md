@@ -55,7 +55,7 @@ The screen is Devanagari-first, with the Roman or English word under each label.
 - **Record detail** is a printed card. Register and dashboard rows are tinted by state: out of limit, needs review, or reviewed.
 - **Shift handover:** the **Write shift handover** button on the dashboard writes five lines: records, out-of-limit batches, records needing review, the top downtime reason, and one suggested check. It writes in English or Hindi.
   - Every number is checked against the records. If the model's answer fails that check or is slow, a template built directly from the records is shown instead. The button always gives an answer.
-- **Savings card:** scrap avoided, downtime recovered, logging time and compiling time, all from inputs the owner can edit.
+- **Savings card:** scrap avoided, downtime recovered, logging time and compiling time, all from inputs the owner can edit. Station defaults model Rs 27,560/month for a bakery and Rs 88,053.33/month for moulding; these are assumptions, not measured returns.
 
 ## How Gemini is used
 
@@ -92,10 +92,10 @@ Owner dashboard · Register · Ask Gawah · Seal verify
   - Live gets every field right on 10/12 clean lines, and 11/12 beside a running mixer grinder.
   - With synthetic noise mixed in, it scores 71% at 20 dB and 10 dB, and collapses near 0 dB.
   - Median Live transcription latency is about 0.48 s.
-- **End-to-end on Cloud Run:** the spoken read-back started 2.4 s after the worker stopped talking, in one Cloud Run run.
-  - The dial check takes 9–55 s, so start it while speaking.
-  - Ask Gawah answers in about 3–14 s.
-- **Tests:** about 1,490 automated tests, offline, with Gemini and ADK mocked. They include property-based tests of the save guard and the seal. A GitHub Actions workflow (`.github/workflows/test.yml`) runs pytest with coverage.
+- **End-to-end on Cloud Run:** first audio started 2.3 s after the input clip ended in the 5 Dec 2026 official smoke; the sealed Live save passed.
+  - Today's dial upload took 35.80 s; Ask Gawah answered in 12.73 s. These are single runs, not latency guarantees.
+  - A separate screenshot check saved spoken 210 °C against dial 180 °C as a mismatch needing review; the 23-entry chain verified intact.
+- **Tests:** 1,499 passed automated tests, with 18 Postgres integration checks skipped, offline, with Gemini and ADK mocked. They include property-based tests of the save guard and the seal. A GitHub Actions workflow (`.github/workflows/test.yml`) runs pytest with coverage.
 
 Not yet proven: other speakers and accents, a real factory floor, and the savings figures, which are modelled, not measured. A two-week pilot is the next step.
 
@@ -113,7 +113,7 @@ What changed for reliability and security:
 - Caps on the photo store.
 - HSTS and Permissions-Policy headers.
 - The seal check now also catches two swapped records.
-- About 1,490 automated tests, including property-based tests of the save guard and the seal, and a CI workflow.
+- 1,499 passed automated tests, with 18 Postgres integration checks skipped, including property-based tests of the save guard and the seal, and a CI workflow.
 
 ## Release 2.2
 
@@ -123,6 +123,8 @@ What changed for users:
 
 What changed for reliability:
 - Unclaimed dial photos are deleted after 30 minutes (at most 200 are kept). Dial checks are limited to 1 per client, 4 at once and 20 a minute. Ask Gawah waits up to 20 s for a busy slot instead of failing. At most 6 Live sessions run at once. Writes are limited to 30 a minute per IP, with a 5000-record cap. Security headers are on, and the Live socket refuses pages from other sites.
+
+Official release 2.3 content was verified on 5 Dec by comparing three served files with the release tag. The only byte differences were CRLF line endings in the deployment. See [verification evidence](ops/submission/VERIFICATION.md), [screenshots](ops/submission/shots/) and the [submission checklist](ops/submission/SUBMIT_CHECKLIST.md).
 
 Tools:
 - `ops/tools/smoke.py` is the post-deploy check. It ran ALL PASS on the official release 2 service, including a real Live save (first audio 2.3 s).

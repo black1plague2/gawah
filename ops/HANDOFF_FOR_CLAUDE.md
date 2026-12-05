@@ -43,24 +43,16 @@ Read the root [README.md](../README.md) for the product.
 
 ## 3. What is left (in order) and who does it
 
-1. [x] **DONE 5 Dec ~02:35 IST (Claude ran deploy.ps1 at Garv's request): release 2 on official, revision gawah-00005-fxs.** Was: Garv: deploy release 2 to official. In `gawah-lanes\deploy`, run `.\deploy.ps1`. `deploy\src` holds release 2.
-   - Optionally re-export 2.1 first, so the container's README matches; runtime is identical: `git -C <integration> archive gawah-release-2.1 | tar -x -C deploy\src` after renaming the old `src`.
-2. [x] **DONE: smoke check ALL PASS on official** (claude/smoke `ops/tools/smoke.py --expect-video --live r01.wav`: video true, seal ok, 6 pages 200, Live save row 6 batch 14 sealed, first audio 2.3 s). Was: Claude: post-deploy smoke check on the official URL:
-   - `ops/tools/live_e2e.py`, with `WS_BASE=wss://gawah-508139759160.asia-south1.run.app` and `PYTHONIOENCODING=utf-8`, using the wav `gawah-lanes\voice\wav\quiet\r01.wav`, station `oven-line`. Expect `saved` with a seal_hash.
-   - `GET /api/config` shows `engines.live.video: true`.
-   - `GET /api/seal/verify` returns `ok: true`.
-   - Load `/demo`, `/operator`, `/dashboard` and `/audit`.
-3. **Garv decides: min-instances 1 during recording and judging.** Costs money; ask him and do not change it yourself.
-   - Data lives in `/tmp` (`DATA_DIR=/tmp/gawah`), so records vanish when the instance scales to zero.
-4. **Garv: record the demo video** with `ops/submission/DEMO_VIDEO_SCRIPT.md`. Its "Release 2" section at the top has tested lines and photos, plus a "what can go wrong" box.
-5. **Fill the remaining brackets** in `ops/submission/*.md`, all of which need Garv:
-   - the video URL;
-   - the repo URL (this repo, if he makes it public or shares it);
-   - savings-card numbers;
-   - screenshots (review queue, seal break, savings card).
-   - Everything else is filled with verified numbers.
-6. **Garv: submit on Hack2skill** before 6 Dec, 23:59 IST.
-7. *(Optional, only if time remains and all of the above is done)*: small polish. Never start new features: the release rule is "working reliably beats lavish features".
+WRAPUP verified the official service on 5 Dec, about 10:53–10:58 IST. [Evidence](submission/VERIFICATION.md), [paste-ready checklist](submission/SUBMIT_CHECKLIST.md), [video pick](submission/VIDEO_PICK.md).
+
+1. [x] **Official content confirmed as release 2.3 (`ab8c0d7`).** `/station/station.js`, `/dashboard/dashboard.js` and `/demo` equal the tag after CRLF-only normalization; raw bytes differ. Incoming handoff reports revision `gawah-00007-rhr`. No WRAPUP deployment occurred.
+2. [x] **Official smoke ALL PASS:** health, configured Live/video, seal, six pages/assets, real Live Haan save (first audio 2.3 s), dial upload (35.80 s), analyst (12.73 s). Seed ran once: 16 created, seal 22; separate typed screenshot mismatch (spoken 210, dial 180) left Needs review and seal 23 intact.
+3. [x] **Submission preparation:** exact test count and default savings numbers, current latencies/official URL, four inspected 1440×900 screenshots, video inventory/picks and Enterprise preparation runbook. The longer description now fits 300 words (288). Final local suite result is recorded in the verification report.
+4. [ ] **Garv: min-instances 1 decision and setup for judging (billable), then re-run demo_seed just before recording/judging.** Temporary data is lost on scale-to-zero or instance replacement. WRAPUP made no Cloud Run, IAM or billing change.
+5. [ ] **Garv: finish/watch narration and upload video.** Classic 109.36 s is the main visual pick, story 92.92 s the backup. All six `v3-final` cuts have zero audio streams; coordinate with the separate narrated lane, then verify the final export. Fill `[VIDEO URL]`.
+6. [ ] **Garv: repo judge access, social posts and any requested attachments.** Confirm visibility/access for `black1plague2/gawah`, fill `[REPO URL]`, post from `gawah-lanes/submission/SOCIAL_DRAFTS.md`, add actual post links. Optional unresolved assets: moulding-default savings image, local-only chain-broken screenshot and exported architecture diagram. Prepared official review/savings/intact-register/demo images are in `ops/submission/shots/`.
+7. [ ] **Garv: submit on Hack2skill before the account deadline.** Brief says 6 Dec, 23:59 IST; confirm account time and every required signed-in form field/limit (not exposed on public page), team/contact details, accessible links and save the receipt.
+8. [x] **Gemini Enterprise prepared only.** Installed ADK deploy CLI checked, wrapper dry run exit 0; no script fix needed. Business edition cannot register this full-code ADK agent. [Runbook](gemini_enterprise/register.md) starts with edition/quota/region/cost checks; Agent Platform SDK, actual deployment and registration remain unverified. No API enablement, trial, IAM, billing or Runtime action taken.
 
 ### 3b. Added 5 Dec ~02:20 IST by Claude Opus (session 2): release 2.2 = reliability, no features
 Garv asked for full testing and hardening with parallel Sonnet agents. Each runs in its own worktree on a `claude/*` branch, merged into integration only with the suite green.
@@ -83,10 +75,10 @@ Garv asked for full testing and hardening with parallel Sonnet agents. Each runs
 - [x] Then: tag `gawah-release-2.2`, export it to `gawah-lanes\deploy\src` (rename the old one to `src-r2-<time>`), and deploy. **DONE 5 Dec ~02:45 IST: official = gawah-release-2.2 (7f97ad9), revision gawah-00006-pc8, smoke ALL PASS (live save 2.3 s first audio, analyst). Garv authorised this deploy in chat.**
 - [x] Also merged into 2.2: UI Bundle A (`claude/ui-polish`, `claude/ui-polish-2`), Show dial polish (`claude/video-polish`), forged-IP limit fix, downtime/events caps, gzip, font MIME, slower chain poll (`claude/hardening-2`), parser safety (`claude/parser-safety`), and Gemini Enterprise prep with no deploy (`claude/gemini-enterprise`, `ops/gemini_enterprise/`). Suite: 1347 passed, 18 skipped.
 - [ ] **Next: read `ops/IMPROVEMENTS.md`**, the ranked list from 5 audits. Garv's own items come first (posts, owner quote, min-instances, seed official, record, submit). Code items 6–10 need his go-ahead.
-- [ ] Screenshots for the brackets (review queue, chain-broken chip, savings card) on a local server.
+- [x] WRAPUP captured official review queue, bakery savings, intact register and demo screenshots. Local chain-broken and moulding-default presentation images remain optional Garv assets; see submission checklist.
 - [x] Overnight 5 Dec (02:55–09:30 IST): release 2.3 built on claude/* branches, merged with suite green. Tag gawah-release-2.3 (ab8c0d7) passes staging smoke. deploy\src holds 2.3.
-- [ ] **Garv: run deploy\deploy.ps1 to put 2.3 on official** (Claude's deploy was blocked by the permission classifier). Then: smoke.py https://gawah-508139759160.asia-south1.run.app --live <r01.wav> --dial <d10.jpg> --analyst --expect-video.
-- [ ] Video: recorder in ops/video (branch claude/demo-recorder). Renders go to the scratchpad video folder; see MORNING_FOR_GARV.md.
+- [x] WRAPUP confirmed official release 2.3 content with three static-file comparisons (CRLF-only differences). Official smoke with Live, d10, analyst and video passed on 5 Dec. No new deployment required or performed.
+- [x] WRAPUP inventoried six `gawah-lanes/video/v3-final` cuts. Classic/story are the main/backup visual picks; all are silent. Narration/upload remain Garv and the separate narrated lane's work.
 - [ ] Known gaps (not fixed): mic tap-to-toggle; samples played through Live save as source "live" (needs a live.js hint); an unreadable dial creating a review item is untested with a real photo; Gemini Enterprise not registered.
 - Seal-break screenshot: possible only on a local server, since the Cloud Run DB is inside the container. Local server for screenshots: port 8790, data in the scratchpad.
 
