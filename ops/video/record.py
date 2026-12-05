@@ -22,8 +22,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-PHONE = dict(w=390, h=1000, scale=2)
-DESK = dict(w=1280, h=800, scale=1.5)
+PHONE = dict(w=390, h=1000, scale=1)
+DESK = dict(w=1280, h=800, scale=1)
 
 CURSOR_JS = """
 (() => {

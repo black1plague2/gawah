@@ -177,7 +177,8 @@ def sync_panes(rec, work, total):
         dst = work / f"sync_{name}.mp4"
         if not dst.exists():
             off = rec.tl["offsets"][name]
-            sh([FFMPEG, "-y", "-ss", f"{off:.3f}", "-i", raw, "-vf", f"fps={FPS},tpad=stop_mode=clone:stop_duration=30", "-t", f"{total:.2f}",
+            w, h = SRC[name]  # the page sits in the top-left corner of the raw frame at 1x
+            sh([FFMPEG, "-y", "-ss", f"{off:.3f}", "-i", raw, "-vf", f"crop={w}:{h}:0:0,fps={FPS},tpad=stop_mode=clone:stop_duration=30", "-t", f"{total:.2f}",
                 "-c:v", "libx264", "-crf", "13", "-preset", "veryfast", "-pix_fmt", "yuv420p", dst])
         out[name] = dst
     return out
@@ -245,7 +246,7 @@ def build_shot(rec, spec, shot, idx, sync, chrome, work):
     script = work / f"shot{idx:02d}.txt"
     script.write_text(";\n".join(chains), encoding="utf-8")
     dst = work / f"shot{idx:02d}.mp4"
-    sh([FFMPEG, "-y", *inputs, "-filter_complex_script", script, "-map", "[v]", "-t", f"{out_dur:.3f}", "-r", FPS,
+    sh([FFMPEG, "-y", *inputs, "-/filter_complex", script, "-map", "[v]", "-t", f"{out_dur:.3f}", "-r", FPS,
         "-c:v", "libx264", "-crf", "15", "-preset", "veryfast", "-pix_fmt", "yuv420p", dst])
     return dict(file=dst, dur=out_dur, a=a, speed=speed, cam=cam, lay=lay, shot=shot, right=shot.get("right", "dash"))
 
@@ -387,7 +388,7 @@ def auto_active(shot, lay, W, H):
 
 
 # ---------------------------------------------------------------- main assembly
-def compose(run, variant, out, beats_path, keep=False):
+def compose(run, variant, out, beats_path, keep=False, only=None):
     spec_all = json.loads(Path(beats_path).read_text(encoding="utf-8"))
     vname = variant
     nocap = variant.endswith("_nocap")
@@ -402,6 +403,8 @@ def compose(run, variant, out, beats_path, keep=False):
     shots, chromes = [], {}
     wdir = work / vname
     wdir.mkdir(exist_ok=True)
+    if only:
+        spec["shots"] = [s_ for s_ in spec["shots"] if s_["id"] in only]
     for i, shot in enumerate(spec["shots"]):
         ln = shot["layout"]
         if ln not in chromes:
@@ -438,7 +441,7 @@ def compose(run, variant, out, beats_path, keep=False):
     final = last if chain else "x0"
     (wdir / "join.txt").write_text(graph + f";[{final}][{len(shots)}:v]overlay=0:0:format=auto,format=yuv420p[v]", encoding="utf-8")
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    sh([FFMPEG, "-y", *inputs, "-framerate", FPS, "-i", ov / "%05d.png", "-filter_complex_script", wdir / "join.txt", "-map", "[v]",
+    sh([FFMPEG, "-y", *inputs, "-framerate", FPS, "-i", ov / "%05d.png", "-/filter_complex", wdir / "join.txt", "-map", "[v]",
         "-r", FPS, "-c:v", "libx264", "-crf", "19", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", f"{total:.2f}", out])
     if not keep:
         shutil.rmtree(ov, ignore_errors=True)
@@ -457,13 +460,15 @@ def main():
     ap.add_argument("--outdir")
     ap.add_argument("--beats", default=str(HERE / "beats.json"))
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--only", help="comma-separated shot ids, for quick checks of a few shots")
     a = ap.parse_args()
+    only = set(a.only.split(",")) if a.only else None
     names = json.loads(Path(a.beats).read_text(encoding="utf-8"))["outputs"]
     if a.all:
         for variant, fname in names.items():
-            compose(a.run, variant, Path(a.outdir) / fname, a.beats, a.keep)
+            compose(a.run, variant, Path(a.outdir) / fname, a.beats, a.keep, only)
     else:
-        compose(a.run, a.variant, a.out or str(Path(a.outdir or ".") / names[a.variant]), a.beats, a.keep)
+        compose(a.run, a.variant, a.out or str(Path(a.outdir or ".") / names[a.variant]), a.beats, a.keep, only)
 
 
 if __name__ == "__main__":

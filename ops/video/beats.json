@@ -464,17 +464,19 @@
      "act": "dash"
     },
     {
-     "id": "tamper_b",
+     "id": "tamper_edit",
      "layout": "sbs",
      "a": "tamper_edit-0.3",
-     "b": "tamper_end",
+     "b": "tamper_edit+1.0",
      "right": "dash",
+     "act": "dash",
+     "trans": 0.3,
      "captions": [
       {
-       "at": 0.2,
-       "dur": 4.8,
-       "en": "One number is changed behind the app. The seal breaks by itself and names the row.",
-       "hi": "ऐप के पीछे एक संख्या बदली। मुहर अपने आप टूटी और पंक्ति का नाम बताया।"
+       "at": 0.1,
+       "dur": 4.6,
+       "en": "One number is changed behind the app, in the database.",
+       "hi": "ऐप के पीछे, डेटाबेस में, एक संख्या बदली गई।"
       }
      ],
      "camera": [
@@ -487,18 +489,66 @@
         "pad": 3.0
        }
       }
+     ]
+    },
+    {
+     "id": "tamper_wait",
+     "layout": "sbs",
+     "a": "tamper_edit+1.0",
+     "b": "tamper_broken-0.5",
+     "right": "dash",
+     "act": "dash",
+     "fit": 1.2,
+     "trans": 0.3,
+     "camera": [
+      {
+       "at": 0.0,
+       "dur": 0.5,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.0,
+        "pad": 3.0
+       }
+      }
+     ]
+    },
+    {
+     "id": "tamper_broken",
+     "layout": "sbs",
+     "a": "tamper_broken-0.5",
+     "b": "tamper_end",
+     "right": "dash",
+     "act": "dash",
+     "trans": 0.3,
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 3.4,
+       "en": "The seal breaks by itself and names the row.",
+       "hi": "मुहर अपने आप टूटती है और पंक्ति का नाम बताती है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.0,
+       "dur": 0.5,
+       "to": {
+        "focus": "dash_seal_chip3",
+        "maxz": 2.0,
+        "pad": 3.0
+       }
+      }
      ],
      "callouts": [
       {
-       "at": "tamper_broken",
-       "dur": 2.8,
+       "at": 0.5,
+       "dur": 3.0,
        "rect": "dash_seal_chip3",
-       "label": "Chain broken",
+       "label": "Chain broken at row 18",
        "text_from": "chip_after",
        "pad": 6
       }
-     ],
-     "act": "dash"
+     ]
     },
     {
      "id": "ask_type",
