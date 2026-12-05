@@ -1,0 +1,146 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Mukta;font-weight:400;src:url(../../web/shared/fonts/mukta-400.woff2)}
+@font-face{font-family:Mukta;font-weight:500;src:url(../../web/shared/fonts/mukta-500.woff2)}
+@font-face{font-family:Mukta;font-weight:700;src:url(../../web/shared/fonts/mukta-700.woff2)}
+@font-face{font-family:Mukta;font-weight:800;src:url(../../web/shared/fonts/mukta-800.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(../../web/shared/fonts/plex-mono-500.woff2)}
+:root{--paper:#F5F3EC;--ink:#14171A;--blue:#2B3F8F;--grey:#4A4F57}
+html,body{margin:0;background:transparent}
+#root{position:relative;overflow:hidden;font-family:Mukta,system-ui,sans-serif;color:var(--ink)}
+#root *{box-sizing:border-box}
+.abs{position:absolute}
+.cap{position:absolute;background:var(--paper);border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink)}
+.cap .en{font-weight:700;line-height:1.2}
+.cap .hi{font-weight:500;color:var(--grey);line-height:1.3;margin-top:2px}
+.chip{position:absolute;background:var(--blue);color:var(--paper);font-weight:700;border-radius:6px;white-space:nowrap}
+.card{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.word{display:inline-block;margin:0 .22em}
+.mono{font-family:Plex,monospace;font-weight:500}
+svg{position:absolute;left:0;top:0;overflow:visible}
+</style></head>
+<body><div id="root"></div>
+<script>
+const INK="#14171A", BLUE="#2B3F8F", PAPER="#F5F3EC";
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const out=p=>1-Math.pow(1-clamp(p),3);
+const inn=p=>Math.pow(clamp(p),2);
+const el=(tag,cls,parent,ns)=>{const n=ns?document.createElementNS(ns,tag):document.createElement(tag);if(cls)n.setAttribute("class",cls);(parent||root).appendChild(n);return n};
+const root=document.getElementById("root");
+let items=[],W=1920,H=1080,K=1;
+// opacity envelope: fade in over fi, out over fo
+const env=(t,t0,t1,fi=.4,fo=.3)=>clamp((t-t0)/fi)*clamp((t1-t)/fo);
+
+function setup(spec){
+  W=spec.W;H=spec.H;K=spec.k||1;items=spec.items;
+  root.style.width=W+"px";root.style.height=H+"px";root.innerHTML="";
+  for(const it of items){
+    if(it.type==="caption"){
+      const d=el("div","cap");d.style.left=it.x+"px";d.style.top=it.y+"px";d.style.width="max-content";d.style.maxWidth=it.w+"px";d.style.padding=(14*K)+"px "+(24*K)+"px";
+      const en=el("div","en",d);en.textContent=it.en;en.style.fontSize=(it.fs||34)*K+"px";
+      if(it.hi){const hi=el("div","hi",d);hi.textContent=it.hi;hi.style.fontSize=(it.fs||34)*0.78*K+"px"}
+      it.node=d;
+    }else if(it.type==="callout"||it.type==="frame"){
+      const s=el("svg",null,root,"http://www.w3.org/2000/svg");s.setAttribute("width",W);s.setAttribute("height",H);
+      const r=el("path",null,s,"http://www.w3.org/2000/svg");
+      const pad=it.pad??10,x=it.x-pad,y=it.y-pad,w=it.w+2*pad,h=it.h+2*pad,rad=Math.min(14,h/2);
+      const d=it.kind==="underline"?`M ${it.x} ${it.y+it.h+8} L ${it.x+it.w} ${it.y+it.h+8}`:
+        `M ${x+rad} ${y} H ${x+w-rad} Q ${x+w} ${y} ${x+w} ${y+rad} V ${y+h-rad} Q ${x+w} ${y+h} ${x+w-rad} ${y+h} H ${x+rad} Q ${x} ${y+h} ${x} ${y+h-rad} V ${y+rad} Q ${x} ${y} ${x+rad} ${y}`;
+      r.setAttribute("d",d);r.setAttribute("fill","none");r.setAttribute("stroke",BLUE);r.setAttribute("stroke-width",it.kind==="frame"?5:4);
+      r.setAttribute("stroke-linecap","round");r.setAttribute("pathLength","1");r.setAttribute("stroke-dasharray","1 1");
+      it.path=r;it.svg=s;
+      if(it.label){const c=el("div","chip");c.textContent=it.label;c.style.fontSize=(it.fs||26)*K+"px";c.style.padding=(4*K)+"px "+(12*K)+"px";
+        c.style.left=Math.max(8,x)+"px";
+        const below=y<54*K;c.style.top=(below?y+h+8:y-44*K)+"px";it.chip=c}
+    }else if(it.type==="dim"){
+      const d=el("div");d.className="abs";d.style.cssText+=`left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;background:${PAPER}`;it.node=d;
+    }else if(it.type==="cover"){
+      const c=el("div");c.className="abs";c.style.cssText+=`left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;overflow:hidden`;
+      const p=el("div","card",c);p.style.border="2px solid "+INK;p.style.borderRadius="10px";
+      const l=el("div",null,p);l.textContent=it.label;l.style.fontSize=(44*K)+"px";l.style.fontWeight=700;
+      const sub=el("div",null,p);sub.textContent=it.sub||"";sub.style.fontSize=(24*K)+"px";sub.style.color="#4A4F57";
+      it.node=p;
+    }else if(it.type==="tag"){
+      const c=el("div","chip");c.textContent=it.text;c.style.left=it.x+"px";c.style.top=it.y+"px";c.style.fontSize=(it.fs||28)*K+"px";c.style.padding=(6*K)+"px "+(14*K)+"px";
+      c.style.background=it.ink?INK:BLUE;it.node=c;
+    }else if(it.type==="trace"){
+      const s=el("svg",null,root,"http://www.w3.org/2000/svg");s.setAttribute("width",W);s.setAttribute("height",H);
+      const pts=it.pts;let d=`M ${pts[0][0]} ${pts[0][1]}`;
+      for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];const mx=(x0+x1)/2,my=Math.min(y0,y1)-it.arc;d+=` Q ${mx} ${my} ${x1} ${y1}`}
+      const p=el("path",null,s,"http://www.w3.org/2000/svg");p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke",BLUE);p.setAttribute("stroke-width",6);p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-dasharray","1 1");p.setAttribute("pathLength","1");
+      const hd=el("path",null,s,"http://www.w3.org/2000/svg");hd.setAttribute("fill",BLUE);
+      it.path=p;it.head=hd;it.svg=s;it.d=d;
+      if(it.label){const c=el("div","chip");c.textContent=it.label;c.style.fontSize=(it.fs||26)*K+"px";c.style.padding=(4*K)+"px "+(12*K)+"px";c.style.left=it.lx+"px";c.style.top=it.ly+"px";it.chip=c}
+    }else if(it.type==="card"){
+      const c=el("div","card");
+      const brand=el("div",null,c);brand.textContent=it.kind==="title"?"Gawah  ·  गवाह":"Gawah  ·  गवाह";brand.style.cssText=`font-size:${30*K}px;font-weight:700;letter-spacing:.14em;margin-bottom:${34*K}px;color:#4A4F57`;
+      const mk=(words,fs,wt)=>{const r=el("div",null,c);r.style.cssText=`font-size:${fs*K}px;font-weight:${wt};line-height:1.15;margin:${6*K}px 0`;
+        return words.map(w=>{const s=el("span","word",r);s.textContent=w;return s})};
+      it.w1=mk(it.latin,it.stack?112:128,800);it.w2=mk(it.deva,it.stack?84:92,700);
+      it.w2.forEach(s=>s.style.color=BLUE);
+      const url=el("div","mono",c);url.textContent=it.url;url.style.cssText=`font-size:${(it.stack?30:32)*K}px;margin-top:${44*K}px;opacity:0`;
+      const sub=el("div",null,c);sub.textContent=it.sub||"";sub.style.cssText=`font-size:${30*K}px;color:#4A4F57;margin-top:${14*K}px;opacity:0`;
+      // seal stamp
+      const st=el("div",null,c);const S=190*K;
+      st.style.cssText=`position:absolute;width:${S}px;height:${S}px;border-radius:50%;border:${6*K}px solid ${BLUE};color:${BLUE};display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;${it.stack?`left:${W-S-70*K}px;top:${H*0.2}px`:`right:${150*K}px;top:${150*K}px`}`;
+      const ring=el("div",null,st);ring.style.cssText=`position:absolute;inset:${9*K}px;border-radius:50%;border:${2*K}px solid ${BLUE}`;
+      const g=el("div",null,st);g.textContent="गवाह";g.style.cssText=`font-size:${58*K}px;font-weight:800;line-height:1`;
+      const g2=el("div",null,st);g2.textContent="SEALED";g2.style.cssText=`font-size:${22*K}px;font-weight:700;letter-spacing:.22em;margin-top:${6*K}px`;
+      it.node=c;it.url=url;it.sub=sub;it.stamp=st;
+    }
+  }
+}
+
+function active(it,t){const pad=(it.type==="card"||it.type==="cover")?0:0;return t>=it.t0-pad&&t<=it.t1+pad}
+
+function draw(t){
+  for(const it of items){
+    const on=t>=it.t0&&t<=it.t1;
+    const nodes=[it.node,it.svg,it.chip].filter(Boolean);
+    nodes.forEach(n=>n.style.display=on?"":"none");
+    if(!on)continue;
+    const rel=t-it.t0, dur=it.t1-it.t0;
+    if(it.type==="caption"){
+      const o=env(t,it.t0,it.t1,.45,.3);it.node.style.opacity=o;
+      it.node.style.transform=`translateY(${(1-out(rel/.45))*26*K}px)`;
+    }else if(it.type==="callout"||it.type==="frame"){
+      const dd=it.type==="frame"?.35:.5;
+      const o=clamp((it.t1-t)/.35);
+      it.path.style.opacity=o;it.path.setAttribute("stroke-dashoffset",String(1-out(rel/dd)));
+      if(it.chip){it.chip.style.opacity=clamp((rel-dd*.7)/.3)*o;it.chip.style.transform=`translateY(${(1-out((rel-dd*.7)/.35))*8}px)`}
+    }else if(it.type==="dim"){
+      it.node.style.opacity=it.alpha*env(t,it.t0,it.t1,.4,.4);
+    }else if(it.type==="cover"){
+      const tin=it.tin??.4,tout=it.tout??.45,hold=dur-tin-tout;
+      let x;if(rel<tin)x=(1-out(rel/tin))*it.w;else if(rel<tin+hold)x=0;else x=-out((rel-tin-hold)/tout)*it.w;
+      it.node.style.transform=`translateX(${x}px)`;
+    }else if(it.type==="tag"){
+      it.node.style.opacity=env(t,it.t0,it.t1,.3,.3);
+    }else if(it.type==="trace"){
+      const dd=it.dur||1.0;const p=out(rel/dd);
+      it.path.setAttribute("stroke-dashoffset",String(1-p));
+      const o=clamp((it.t1-t)/.4);it.svg.style.opacity=o;
+      // arrow head at the end once drawn
+      const pts=it.pts,[x1,y1]=pts[pts.length-1],[x0,y0]=pts[pts.length-2];
+      const ang=Math.atan2(y1-(Math.min(y0,y1)-it.arc),x1-(x0+x1)/2);
+      const hs=16;it.head.setAttribute("d",`M ${x1} ${y1} L ${x1-hs*Math.cos(ang-.45)} ${y1-hs*Math.sin(ang-.45)} L ${x1-hs*Math.cos(ang+.45)} ${y1-hs*Math.sin(ang+.45)} Z`);
+      it.head.style.opacity=clamp((rel-dd*.85)/.2);
+      if(it.chip)it.chip.style.opacity=clamp((rel-dd*.6)/.3)*o;
+    }else if(it.type==="card"){
+      const stag=.5,t0w=.25;
+      const c=it.kind==="title"?clamp((it.t1-t)/.7):clamp(rel/.6);
+      it.node.style.opacity=c;
+      const step=(arr,base)=>arr.forEach((s,i)=>{const p=out((rel-base-i*stag)/.5);s.style.opacity=p;s.style.transform=`translateY(${(1-p)*18*K}px)`});
+      step(it.w1,t0w);step(it.w2,t0w+it.w1.length*stag+.1);
+      const tEnd=t0w+(it.w1.length+it.w2.length)*stag+.4;
+      it.url.style.opacity=out((rel-tEnd)/.5);it.sub.style.opacity=out((rel-tEnd-.1)/.5);
+      const ts=tEnd+.15,q=rel-ts;
+      let sc=1,op=0;
+      if(q>=0){op=1;if(q<.22)sc=1.55-.63*inn(q/.22);else sc=.92+.08*out((q-.22)/.3)}
+      it.stamp.style.opacity=op;it.stamp.style.transform=`scale(${sc}) rotate(-9deg)`;
+    }
+  }
+}
+window.setup=setup;window.draw=draw;
+</script></body></html>

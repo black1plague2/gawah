@@ -64,7 +64,7 @@ def wav_seconds(path):
 class Run:
     def __init__(self, args):
         self.a = args
-        self.marks, self.rects, self.created = {}, {}, {}
+        self.marks, self.rects, self.created, self.texts = {}, {}, {}, {}
         self.t0 = time.monotonic()
 
     def T(self):
@@ -114,6 +114,25 @@ def hold_clip(run, op, clip_name, seconds):
         time.sleep(0.1)
     time.sleep(0.35)
     op.mouse.up()
+
+
+def speak_until_readback(run, op, clip_name, seconds, tag, out, tries=2):
+    """Hold the mic with the clip until the read-back shows; one reload and retry if Live stays silent."""
+    for attempt in range(tries):
+        run.mark(f"{tag}_start")
+        hold_clip(run, op, clip_name, seconds)
+        run.mark(f"{tag}_released")
+        try:
+            op.wait_for_selector("#yesno:not([hidden])", timeout=35000)
+            return
+        except Exception:
+            print("  no read-back; page says:", op.evaluate("document.body.innerText")[:300].replace(chr(10), " | "))
+            op.screenshot(path=str(out / f"debug_{tag}_{attempt}.png"))
+            if attempt + 1 == tries:
+                raise
+            op.reload()
+            op.wait_for_selector("#mic:not([disabled])", timeout=30000)
+            time.sleep(2.0)
 
 
 def scroll_to(page, selector, block="start"):
@@ -178,10 +197,7 @@ def main():
 
         # ---- beat 2: one spoken batch, read back, Haan, sealed on the dashboard ----
         before = dash.locator("#count-all").inner_text()
-        run.mark("b2_start")
-        hold_clip(run, op, "c1", wav_seconds(clips["c1"]))
-        run.mark("b2_released")
-        op.wait_for_selector("#yesno:not([hidden])", timeout=60000)
+        speak_until_readback(run, op, "c1", wav_seconds(clips["c1"]), "b2", out)
         time.sleep(0.8)
         run.mark("b2_readback")
         run.rect("op_values", "op", op, "#values")
@@ -207,11 +223,16 @@ def main():
         run.rect("reg_stamp2", "reg", reg, "#stamp")
         scroll_to(dash, "#main", "start")  # dashboard back to the top for the next beat
 
-        # ---- beat 3: dial photo + spoken 210 -> needs review ----
+        # ---- beat 3: spoken 210, then the dial photo -> needs review ----
+        # (The photo is taken at the read-back: the screen is busy while a photo is being checked.)
         op.wait_for_selector("#mic:not([disabled])", timeout=20000)
         time.sleep(4.0)  # the saved note clears by itself
-        run.mark("b3_start")
         before_review = dash.locator("#count-review").inner_text()
+        speak_until_readback(run, op, "c2", wav_seconds(clips["c2"]), "b3", out)
+        time.sleep(0.8)
+        run.mark("b3_readback")
+        run.rect("op_values3", "op", op, "#values")
+        time.sleep(2.5)
         try:
             op.wait_for_selector("#dial-photo:not([disabled])", timeout=20000)
         except Exception:
@@ -225,19 +246,15 @@ def main():
             op.mouse.click(x, y)
         fc.value.set_files(a.dial)
         run.mark("b3_photo")
+        time.sleep(0.6)
         run.rect("op_witness", "op", op, "#witness-message")
-        time.sleep(1.0)
-        hold_clip(run, op, "c2", wav_seconds(clips["c2"]))
-        run.mark("b3_released")
-        op.wait_for_selector("#yesno:not([hidden])", timeout=60000)
-        run.mark("b3_readback")
-        run.rect("op_values3", "op", op, "#values")
-        run.mark("b3_wait_start")  # the dial check: 10 to 30 s, the edit cuts it
-        op.wait_for_function("(() => { const m = document.querySelector('#witness-message'); return m && !m.hidden && !/Checking dial/.test(m.textContent) && !document.querySelector('#yes').disabled; })()", timeout=120000)
+        run.mark("b3_wait_start")  # the dial check: 10 to 45 s, the edit cuts it
+        op.wait_for_function("(() => { const m = document.querySelector('#witness-message'); return m && !m.hidden && !/Checking dial/.test(m.textContent) && !document.querySelector('#yes').disabled; })()", timeout=150000)
         run.mark("b3_wait_end")
         time.sleep(0.6)
         run.rect("op_witness2", "op", op, "#witness-message")
-        print("  witness message:", op.locator("#witness-message").inner_text())
+        run.texts["witness"] = op.locator("#witness-message").inner_text()
+        print("  witness message:", run.texts["witness"])
         time.sleep(3.0)
         click(op, "#yes")
         run.mark("b3_haan")
@@ -306,7 +323,8 @@ def main():
         run.mark("ask_wait_end")
         run.rect("dash_ask_answer", "dash", dash, "#analyst-result")
         run.rect("dash_ask", "dash", dash, "#analyst")
-        print("  answer:", dash.locator("#analyst-answer").inner_text()[:200])
+        run.texts["answer"] = dash.locator("#analyst-answer").inner_text()
+        print("  answer:", run.texts["answer"][:200])
         time.sleep(4.5)
         run.mark("ask_end")
 
@@ -327,7 +345,8 @@ def main():
             dash.wait_for_function("/broken/i.test(document.querySelector('#seal-chip').textContent)", timeout=15000)
             run.mark("tamper_broken")
             run.rect("dash_seal_chip3", "dash", dash, "#seal-chip")
-            print("  chip after:", dash.locator("#seal-chip").inner_text())
+            run.texts["chip_after"] = dash.locator("#seal-chip").inner_text()
+            print("  chip after:", run.texts["chip_after"])
             time.sleep(3.5)
             run.mark("tamper_end")
         run.mark("end")
@@ -340,7 +359,7 @@ def main():
             videos[name] = str(Path(path))
         browser.close()
 
-    meta = dict(marks=run.marks, rects=run.rects, offsets=run.created, videos=videos,
+    meta = dict(texts=run.texts, marks=run.marks, rects=run.rects, offsets=run.created, videos=videos,
                 phone=PHONE, desk=DESK, base=a.base)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1))
     print("wrote", out / "timeline.json")
