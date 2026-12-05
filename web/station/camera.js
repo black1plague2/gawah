@@ -165,7 +165,7 @@ export function createCamera({ getContext, sendFrame, upload }) {
       } catch {
         // The shared witness uploader displays its normal retry message.
       }
-    }, "image/jpeg", 1);
+    }, "image/jpeg", 0.85);
   }
 
   // The station closes the camera on every save, discard and reset, so a still can never reach the

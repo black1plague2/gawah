@@ -76,3 +76,20 @@ Live latency is elapsed time from sending activity-end to the last input-transcr
 Model references: [ADK Live model list](https://adk.dev/live/models/) lists gemini-3.8-live and its regional Vertex restriction; [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) documents audio input. Installed google-genai 3.7.0 `live.py` and `types.py` were checked for session, realtime input, transcription, WAV part and retry option shapes.
 
 Live URL verification and the full worker flow remain separate release checks. See [bench instructions](../tools/noise_bench/README.md) and the [legacy prototype measurement](research/legacy-measurements.md).
+
+## Dial check speed (5 Dec)
+
+Real Gemini (`gemini-3.8-flash`, Vertex, global), local server, `ops/tools/dial_bench.py`, original photos (399 KB d10, 259 KB d07, 314 KB d03; 1600 px, quality 1). 5 Dec runs are small by design (about 20 vision calls).
+
+| Version | Photo | Readings | Latencies |
+|---|---|---|---|
+| Before (new client per call, default thinking) | d10 x3 | 180, 175, 180 | 24.0, 33.8, 28.8 s |
+| | d07 x2 | unreadable x2 (correct) | 13.2, 13.0 s |
+| | d03 x2 | 200, 200 | 15.5, 14.2 s |
+| After (shared client, thinking LOW, 2048 token cap, 25 s timeout) | d10 x2 | unreadable, then a 25 s timeout (502 before the timeout was classified) | 14.1 s, 25.5 s |
+| | d03 x3 | unreadable, 195, 200 | 16.7, 14.8, 8.1 s |
+| | d07 x1 | unreadable (correct) | 5.4 s |
+
+Median over successful calls: before 15.5 s (all 7 calls), after about 11 s (4 calls). `MINIMAL` thinking is rejected by this model ("Thinking level is unsupported"), so `LOW` is the lowest level. With a 512 token cap the JSON was cut off (thinking counts against the cap), hence 2048. A no-thinking-config control run was also slow (20-28 s, one 504, one 502), so Vertex latency itself varies a lot between runs; the sample is too small to claim a clear speed-up.
+
+Accuracy: with `LOW` thinking d10 gave one "unreadable" in 2 and d03 one "unreadable" in 3, where before all five were readable. This may be noise but it points the wrong way, so the 1280 px photo variant was NOT tried and STILL_SIDE stays 1600; only JPEG quality moved to 0.85. Because the wait is long and unpredictable, the screen now shows a progress line with a seconds counter, and a 25 s server timeout (504) shows "Dial check timed out. Take the photo again."
