@@ -22,7 +22,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-PHONE = dict(w=390, h=1000, scale=1)
+PHONE = dict(w=390, h=1200, scale=1)
 DESK = dict(w=1280, h=800, scale=1)
 
 CURSOR_JS = """
@@ -193,7 +193,7 @@ def main():
                 viewport=dict(width=size["w"], height=size["h"]), device_scale_factor=size["scale"],
                 record_video_dir=str(out / "raw" / name), record_video_size=dict(width=int(size["w"] * size["scale"]), height=int(size["h"] * size["scale"])),
                 locale="en-IN", permissions=["microphone"])
-            for js in (CURSOR_JS, *init):
+            for js in init:
                 ctx.add_init_script(js)
             ctx.route("**/__clip/*", lambda route: route.fulfill(
                 body=clips[route.request.url.rsplit("/", 1)[1]].read_bytes(), content_type="audio/wav"))
@@ -342,6 +342,34 @@ def main():
         run.rect("reg_seal_status2", "reg", reg, "#seal-status")
         time.sleep(3.0)
         run.mark("b5_end")
+
+        # ---- extra: the record detail card on the sealed row, and the shift handover ----
+        scroll_to(dash, "#log")
+        time.sleep(0.6)
+        run.mark("card_start")
+        click(dash, "#log-body tr:first-child .record-button")
+        dash.wait_for_selector("#record-dialog[open]", timeout=10000)
+        time.sleep(0.8)
+        run.mark("card_open")
+        run.rect("dash_record_card", "dash", dash, "#record-dialog")
+        time.sleep(3.2)
+        dash.locator("#record-dialog [data-close]").click()
+        time.sleep(0.6)
+        run.mark("card_end")
+        scroll_to(dash, "#handover")
+        time.sleep(0.5)
+        run.mark("handover_start")
+        run.rect("dash_handover", "dash", dash, "#handover")
+        click(dash, "#handover-write")
+        try:
+            dash.wait_for_selector("#handover-result:not([hidden])", timeout=60000)
+        except Exception:
+            print("  handover result did not show in 60 s")
+        time.sleep(0.5)
+        run.mark("handover_done")
+        run.rect("dash_handover_result", "dash", dash, "#handover")
+        time.sleep(3.5)
+        run.mark("handover_end")
 
         # ---- beat 7: Ask Gawah (typed question, answer from the records) ----
         scroll_to(dash, "#analyst")

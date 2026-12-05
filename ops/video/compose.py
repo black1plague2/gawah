@@ -29,7 +29,7 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 25
 SS = 1.5  # the laid-out scene is drawn 1.5x larger than the frame so zooms stay sharp
 PAPER, INK = "#F5F3EC", "#14171A"
-SRC = {"op": (390, 1000), "dash": (1280, 800), "reg": (1280, 800)}
+SRC = {"op": (390, 1200), "dash": (1280, 800), "reg": (1280, 800)}
 
 
 def sh(cmd, quiet=True):
@@ -48,14 +48,14 @@ def pane(x, y, w, kind):
 
 def make_layouts():
     L = {}
-    L["sbs"] = dict(W=1920, H=1080, panes=dict(op=pane(72, 30, 351, "op"), right=pane(500, 61, 1340, "dash")),
+    L["sbs"] = dict(W=1920, H=1080, panes=dict(op=pane(88, 30, 292, "op"), right=pane(470, 61, 1370, "dash")),
                     rings=dict(op=(34, 12), right=(10, 3)))
-    L["tri"] = dict(W=1920, H=1080, panes=dict(op=pane(60, 110, 300, "op"), dash=pane(410, 170, 740, "dash"), reg=pane(1180, 170, 700, "reg")),
+    L["tri"] = dict(W=1920, H=1080, panes=dict(op=pane(70, 100, 266, "op"), dash=pane(410, 170, 740, "dash"), reg=pane(1180, 170, 700, "reg")),
                     rings=dict(op=(26, 8), dash=(8, 3), reg=(8, 3)),
                     labels=dict(op="Operator · phone", dash="Dashboard", reg="Register"))
-    L["phone"] = dict(W=1920, H=1080, panes=dict(op=pane(785, 20, 350, "op")), rings=dict(op=(34, 12)))
+    L["phone"] = dict(W=1920, H=1080, panes=dict(op=pane(815, 20, 290, "op")), rings=dict(op=(34, 12)))
     L["wide"] = dict(W=1920, H=1080, panes=dict(right=pane(96, 0, 1728, "dash")), rings=dict(right=(0, 0)))
-    L["vphone"] = dict(W=1080, H=1920, panes=dict(op=pane(280, 70, 520, "op")), rings=dict(op=(40, 14)))
+    L["vphone"] = dict(W=1080, H=1920, panes=dict(op=pane(330, 70, 420, "op")), rings=dict(op=(40, 14)))
     L["vwide"] = dict(W=1080, H=1920, panes=dict(right=pane(14, 330, 1052, "dash")), rings=dict(right=(10, 3)))
     return L
 

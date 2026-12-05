@@ -368,6 +368,90 @@
      "act": "dash"
     },
     {
+     "id": "record_card",
+     "layout": "sbs",
+     "a": "card_open-0.9",
+     "b": "card_end",
+     "right": "dash",
+     "act": "dash",
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 4.4,
+       "en": "Tap any row for the full record: what was heard, the seal, the dial photo.",
+       "hi": "किसी भी पंक्ति पर टैप करें: क्या सुना गया, मुहर, डायल की फोटो।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.9,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_record_card",
+        "maxz": 1.35,
+        "pad": 1.1
+       }
+      }
+     ]
+    },
+    {
+     "id": "handover_wait",
+     "layout": "sbs",
+     "a": "handover_start",
+     "b": "handover_done-0.4",
+     "right": "dash",
+     "act": "dash",
+     "fit": 2.6,
+     "trans": 0.3,
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 2.4,
+       "en": "At shift end, one tap writes the handover for the next supervisor.",
+       "hi": "शिफ्ट के अंत में एक टैप से अगले सुपरवाइज़र के लिए हैंडओवर बनता है।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.2,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_handover",
+        "maxz": 1.3,
+        "pad": 1.1
+       }
+      }
+     ]
+    },
+    {
+     "id": "handover_done",
+     "layout": "sbs",
+     "a": "handover_done-0.4",
+     "b": "handover_end",
+     "right": "dash",
+     "act": "dash",
+     "trans": 0.3,
+     "captions": [
+      {
+       "at": 0.3,
+       "dur": 3.5,
+       "en": "Five lines, built only from today's saved records.",
+       "hi": "पाँच पंक्तियाँ, सिर्फ़ आज के सहेजे रिकॉर्ड से।"
+      }
+     ],
+     "camera": [
+      {
+       "at": 0.1,
+       "dur": 0.9,
+       "to": {
+        "focus": "dash_handover_result",
+        "maxz": 1.3,
+        "pad": 1.1
+       }
+      }
+     ]
+    },
+    {
      "id": "register",
      "layout": "sbs",
      "a": "b5_register-0.2",
@@ -729,7 +813,10 @@
    "drop": [
     "charts",
     "reviews",
-    "tamper_a"
+    "tamper_a",
+    "record_card",
+    "handover_wait",
+    "handover_done"
    ],
    "override": {
     "intro": {
@@ -797,7 +884,8 @@
    "drop": [
     "reviews",
     "tamper_a",
-    "charts"
+    "charts",
+    "handover_wait"
    ],
    "override": {
     "b2_dash": {
