@@ -212,3 +212,9 @@ dialog::backdrop { background: rgb(20 23 26 / .6); }
 .charts h3, .rq b.num { font-weight: 700; }
 .kpi > span { font: 700 var(--t-xs)/1.2 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 @media (max-width: 600px) { #log .t--stack td:nth-child(8) .chip { white-space: normal; min-height: 24px; line-height: 1.15; } #log .t--stack tr.row--review, #log .t--stack tr.row--limit { column-gap: var(--s-1); } }
+.chip-short { display: none; }
+@media (max-width: 600px) {
+  .chip-long { display: none; }
+  .chip-short { display: inline; }
+  #log .t--stack td.dial-empty { display: none; }
+}
