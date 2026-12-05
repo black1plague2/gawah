@@ -160,7 +160,7 @@ function setEngine(value) {
         liveOutput += message.text;
         $("live-reply").textContent = liveOutput;
         $("live-reply").lang = lang.code;
-        $("live-reply").hidden = false;
+        $("live-reply").hidden = !$("prompt").hidden || st.mode === "saved"; // no second copy beside a read-back, none after a save
         $("mic").dataset.state = message.finished ? "idle" : "speaking";
         if (message.finished) liveOutput = "";
       } else if (message.type === "draft") {
@@ -174,6 +174,11 @@ function setEngine(value) {
         witness.reset();
         $("witness-message").textContent = "This photo was already used or has expired. Take a new photo.";
         $("witness-message").hidden = false;
+      } else if (message.type === "tool" && message.name === "log_downtime") {
+        showDowntime(message.result);
+      } else if (message.type === "tool" && message.name === "save_record" && message.result?.minutes != null && message.result?.id != null) {
+        const d = { ...st.res?.fields, ...message.result };
+        showSaved(null, { machine: d.machine, minutes: d.minutes, reason: d.reason_code }); // a saved stoppage has no batch number; the server sends no separate "saved" message for it
       } else if (message.type === "tool" && message.result.status === "discarded") {
         toIdle({ dropped: "discarded" });
       }
@@ -437,7 +442,7 @@ function setPrompt(text) {
   $("prompt").textContent = text;
   $("prompt").lang = textLang();
   $("prompt").hidden = !text;
-  if (text) drawOn($("prompt-wrap"));
+  if (text) { $("live-reply").hidden = true; drawOn($("prompt-wrap")); } // the Live reply repeats the read-back
 }
 
 function showReply(text, bad) {
@@ -555,6 +560,7 @@ function toIdle({ keepTranscript = false, keepWitness = false, dropped = null } 
   camera?.close();
   paintBoxes(null);
   setPrompt("");
+  $("live-reply").hidden = true;
   clearMessages();
   $("saved").hidden = true;
   $("values").parentElement?.classList.remove("saved-flash");
@@ -579,6 +585,19 @@ function showReadback(res, before) {
   drawFields(FIELDS, freshOf(res.fields, before));
   focusIfLost("yes");
   $("yesno").scrollIntoView({ block: "nearest" });
+}
+
+// A downtime draft from the Live tool: no batch fields to paint, but the read-back gets the same Haan / Nahi buttons.
+function showDowntime(res) {
+  if (res.status !== "complete") return; // the questions (which machine, how long, why) are spoken and shown as the reply
+  st.gen += 1;
+  clearArrow();
+  st.unclear = 0;
+  st.res = res;
+  setMode("readback");
+  setPrompt(displaySay(res.say));
+  say(res.say);
+  focusIfLost("yes");
 }
 
 function showAsking(res, before) {
@@ -634,7 +653,7 @@ function wrongLanguage(res) {
   say(res.say);
 }
 
-function showSaved(batchNo) {
+function showSaved(batchNo, downtime = null) {
   reconnectPhoto = false;
   witness?.endRecord("saved");
   camera?.close();
@@ -643,12 +662,17 @@ function showSaved(batchNo) {
   clearArrow();
   setMode("saved");
   setPrompt("");
+  $("live-reply").hidden = true;
   st.loop = sketchLoop($("values"));
   sketchTick($("tick"));
   $("saved").hidden = false;
   flashSaved();
   const stamp = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  $("last-saved").textContent = batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
+  if (downtime) {
+    const parts = [downtime.machine, downtime.minutes != null ? `${downtime.minutes} min` : null, downtime.reason].filter(Boolean);
+    $("saved-text").textContent = `Downtime saved${parts.length ? ` · ${parts.join(", ")}` : ""}`;
+  } else $("saved-text").textContent = prompts.saved.roman;
+  $("last-saved").textContent = downtime ? `Last saved: downtime · ${stamp}` : batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
   $("last-saved").hidden = false;
   announceState(batchNo == null ? "Saved" : `Saved. Batch ${batchNo}`);
   $("dash-link").hidden = false; // stays after the return to idle, so a tester can still follow it
@@ -670,7 +694,7 @@ function flashSaved() {
     void wrap.offsetWidth;
     wrap.classList.add("saved-flash");
   }
-  if (typeof navigator !== "undefined") navigator.vibrate?.(60);
+  if (typeof navigator !== "undefined") if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(60);
 }
 
 function discard() {
@@ -942,11 +966,15 @@ async function init() {
   sketchBox($("no"));
   $("tester").open = true;
   if (params.has("embed")) document.body.classList.add("embed");
+  const opener = new Map(), wired = new Set();
   for (const [buttonId, dialogId] of [["language-open", "language-dialog"], ["settings-open", "settings-dialog"], ["samples-open", "samples-dialog"], ["mic-sample", "samples-dialog"]]) {
     const button = $(buttonId), dialog = $(dialogId);
-    button.addEventListener("click", () => { if (dialogId === "samples-dialog") $("samples-why").hidden = true; dialog.showModal(); });
-    dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
-    dialog.addEventListener("close", () => button.focus());
+    button.addEventListener("click", () => { opener.set(dialog, button); if (dialogId === "samples-dialog") $("samples-why").hidden = true; dialog.showModal(); });
+    if (!wired.has(dialog)) { // two buttons open the samples dialog: close it once, and return focus to the one that opened it
+      wired.add(dialog);
+      dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => opener.get(dialog)?.focus());
+    }
   }
   $("langs").addEventListener("click", (event) => {
     if (event.target.closest("button")) $("language-dialog").close();
@@ -973,6 +1001,7 @@ async function init() {
   $("yes").addEventListener("click", () => busy(() => answerWith("yes")));
   $("no").addEventListener("click", () => busy(() => answerWith("no")));
   $("typed-form").addEventListener("submit", sendTyped);
+  $("typed").closest?.(".typed-disclosure")?.addEventListener("toggle", (event) => { if (event.target.open) $("typed").focus(); });
   $("downtime").addEventListener("click", () => {
     if (engine === "live") {
       busy(() => live.text("Machine band"));

@@ -38,7 +38,7 @@ The screen is Devanagari-first, with the Roman or English word under each label.
 3. Tap **हाँ ✓** (Haan) or say "haan" to save, or **नहीं ✗** (Nahi) or "nahi" to change it.
    - Only a Haan tap or a plain yes/no answer can confirm. The model cannot save on its own.
 4. Optionally take a **Dial photo**. Gemini vision reads the gauge without being told the spoken number.
-   - While the dial is read, the screen shows "Gemini is reading the dial… usually 15–30 s", with a seconds counter.
+   - While the dial is read, the screen shows "Gemini is reading the dial… usually 15–45 s", with a seconds counter.
    - If the two differ by more than 5 °C, or the dial is unreadable, the record is saved marked **Needs review**.
 5. **Show dial** (optional camera view): Live sees the gauge and only helps frame it ("move closer", "the dial is covered").
    - It never says a number. The decisive check is always the separate still photo.

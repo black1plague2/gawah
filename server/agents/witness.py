@@ -35,7 +35,7 @@ class DialTimeout(Exception):
     """Gemini did not answer within REQUEST_TIMEOUT_S."""
 
 
-REQUEST_TIMEOUT_S = 50
+REQUEST_TIMEOUT_S = 85
 MAX_OUTPUT_TOKENS = 8192  # JSON is ~60 tokens; the rest is headroom for default thinking, which counts against this cap
 _client = None
 _client_lock = threading.Lock()

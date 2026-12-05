@@ -116,7 +116,7 @@
 ## 2026-12-04 - VIDEO early dial check
 
 - The dial check now starts while the worker speaks: the dial view takes its single 1600 px still 1.5 s after opening (and again after each record if the preview stays open), and in Live mode the manual Dial photo is allowed before speaking. The server already recomputes the status from the draft temperature at save (`witness_store.resolve`).
-- While a check is in flight the page shows "Checking dial…" and keeps Haan disabled (Live only) for at most 60 s, then "Dial check is slow; you can save without it". Nahi stays available.
+- While a check is in flight the page shows "Checking dial…" and keeps Haan disabled (Live only) for at most 45 s, then "Still reading… Gemini is slow right now.". Nahi stays available.
 - A bad Frame with the flag on is dropped with a non-fatal `invalid_frame` error instead of closing the socket. Full suite 1167 passed, 17 skipped.
 - FIX2: A late dial photo is never attached to the next record. witness.js drops an upload still in flight when the record is saved or discarded and says so; the server stamps each upload's receive time and rejects a WitnessAttach older than the session's last save or discard (invalid_witness).
 - The draft reset already cleared witness_id; it now also stamps last_closed_at. Tests added: browser-fake save and discard during upload, server stale/fresh attach after save and discard, reset clears witness.
