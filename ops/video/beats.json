@@ -14,7 +14,8 @@
  },
  "title_card": {
   "dur": 5.6,
-  "sub": "A Hindi voice logbook for the factory floor"
+  "sub": "A Hindi voice logbook for the factory floor",
+  "stag": 0.5
  },
  "end_card": {
   "dur": 6.0,
@@ -22,7 +23,11 @@
  },
  "outputs": {
   "classic": "demo_sbs_classic.mp4",
-  "classic_nocap": "demo_sbs_classic_nocaptions.mp4"
+  "classic_nocap": "demo_sbs_classic_nocaptions.mp4",
+  "triptych": "demo_sbs_triptych.mp4",
+  "fast": "demo_sbs_fast.mp4",
+  "story": "demo_story.mp4",
+  "teaser": "teaser_20s.mp4"
  },
  "variants": {
   "classic": {
@@ -33,7 +38,8 @@
      "a": "start",
      "freeze": 5.6,
      "right": "dash",
-     "trans": 0.3
+     "trans": 0.3,
+     "act": "op"
     },
     {
      "id": "b2_speak",
@@ -60,7 +66,8 @@
         "pad": 2.4
        }
       }
-     ]
+     ],
+     "act": "op"
     },
     {
      "id": "b2_readback",
@@ -93,7 +100,8 @@
        "rect": "op_values",
        "label": "Read back"
       }
-     ]
+     ],
+     "act": "op"
     },
     {
      "id": "b2_dash",
@@ -126,7 +134,8 @@
        "rect": "dash_log_first",
        "label": "Sealed"
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "b3_speak",
@@ -153,7 +162,8 @@
         "pad": 2.0
        }
       }
-     ]
+     ],
+     "act": "op"
     },
     {
      "id": "b3_photo",
@@ -188,7 +198,8 @@
        "rect": "op_witness",
        "label": "Dial photo"
       }
-     ]
+     ],
+     "act": "op"
     },
     {
      "id": "b3_wait",
@@ -206,7 +217,8 @@
        "y": 40,
        "text": "Dial check takes 10 to 30 s (sped up)"
       }
-     ]
+     ],
+     "act": "op"
     },
     {
      "id": "b3_result",
@@ -240,7 +252,8 @@
        "rect": "op_witness2",
        "label": "Dial ≠ voice"
       }
-     ]
+     ],
+     "act": "op"
     },
     {
      "id": "b3_review_chip",
@@ -274,7 +287,8 @@
        "rect": "dash_kpi_review",
        "label": "Needs review"
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "b4_type",
@@ -300,7 +314,8 @@
         "maxz": 1.5
        }
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "b4_done",
@@ -333,7 +348,8 @@
        "rect": "dash_review_cleared",
        "label": "Review sealed"
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "charts",
@@ -348,7 +364,8 @@
        "en": "Rejects and downtime, machine by machine.",
        "hi": "रिजेक्ट और बंद-समय, मशीन के हिसाब से।"
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "register",
@@ -388,7 +405,8 @@
        "label": "Chain verified",
        "pad": 6
       }
-     ]
+     ],
+     "act": "reg"
     },
     {
      "id": "reviews",
@@ -411,7 +429,8 @@
        "rect": "reg_reviews",
        "label": "Sealed reviews"
       }
-     ]
+     ],
+     "act": "reg"
     },
     {
      "id": "tamper_a",
@@ -441,7 +460,8 @@
         "pad": 3.0
        }
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "tamper_b",
@@ -477,7 +497,8 @@
        "text_from": "chip_after",
        "pad": 6
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "ask_type",
@@ -504,7 +525,8 @@
         "maxz": 1.4
        }
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "ask_wait",
@@ -522,7 +544,8 @@
        "y": 40,
        "text": "Answer in a few seconds (sped up)"
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "ask_answer",
@@ -555,7 +578,8 @@
        "rect": "dash_ask_answer",
        "label": "From the records"
       }
-     ]
+     ],
+     "act": "dash"
     },
     {
      "id": "outro",
@@ -563,9 +587,77 @@
      "a": "end",
      "freeze": 6.0,
      "right": "dash",
-     "trans": 0.4
+     "trans": 0.4,
+     "act": "op"
     }
    ]
+  },
+  "triptych": {
+   "from": "classic",
+   "layout_map": {
+    "op": "tri",
+    "dash": "tri",
+    "reg": "tri"
+   },
+   "override": {
+    "b2_dash": {
+     "b": "b2_reg_reload+2.2",
+     "act": "dash",
+     "active": [
+      {
+       "at": 0,
+       "pane": "op"
+      },
+      {
+       "at": 1.3,
+       "pane": "dash"
+      },
+      {
+       "at": "b2_reg_reload",
+       "pane": "reg"
+      }
+     ],
+     "trace": [
+      {
+       "at": 0.3,
+       "dur": 3.4,
+       "draw": 1.8,
+       "path": [
+        "op",
+        "dash",
+        "reg"
+       ],
+       "label": "saved → dashboard → register"
+      }
+     ],
+     "captions": [
+      {
+       "at": 0.2,
+       "dur": 6.0,
+       "en": "One save, three places: the phone, the owner's dashboard, the printed register.",
+       "hi": "एक सेव, तीन जगह: फ़ोन, मालिक का डैशबोर्ड, छपने वाला रजिस्टर।"
+      }
+     ],
+     "callouts": [
+      {
+       "at": "b2_dash_row",
+       "dur": 2.6,
+       "rect": "dash_log_first",
+       "label": "Sealed"
+      },
+      {
+       "at": "b2_reg_reload+0.6",
+       "dur": 1.8,
+       "rect": "reg_stamp2",
+       "label": "Chain verified",
+       "pad": 6
+      }
+     ]
+    },
+    "register": {
+     "cover": null
+    }
+   }
   }
  }
 }

@@ -94,7 +94,28 @@ def centre(page, selector):
     return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
 
+def settle_scroll(page, still=4, limit=6.0):
+    """Wait until a smooth scroll has really stopped (recording makes it slower than it looks)."""
+    last, n, t0 = None, 0, time.monotonic()
+    while n < still and time.monotonic() - t0 < limit:
+        y = page.evaluate("window.scrollY")
+        n = n + 1 if y == last else 0
+        last = y
+        time.sleep(0.12)
+
+
+def ensure_visible(page, selector):
+    """A phone page is longer than its screen: scroll the target into view the way a thumb would."""
+    b = page.locator(selector).first.bounding_box()
+    vh = page.viewport_size["height"]
+    if b["y"] < 8 or b["y"] + b["height"] > vh - 8:
+        page.evaluate("s => document.querySelector(s).scrollIntoView({behavior: 'smooth', block: 'center'})", selector)
+        time.sleep(0.3)
+        settle_scroll(page)
+
+
 def click(page, selector, pause=0.35):
+    ensure_visible(page, selector)
     x, y = centre(page, selector)
     glide(page, x, y)
     time.sleep(pause)
@@ -104,6 +125,10 @@ def click(page, selector, pause=0.35):
 def hold_clip(run, op, clip_name, seconds):
     """Hold the mic button while the clip plays, as an operator would."""
     op.evaluate("n => { window.__clip = n; window.__clipEnded = false; }", clip_name)
+    if op.evaluate("window.scrollY") > 4:
+        op.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+        time.sleep(0.3)
+        settle_scroll(op)
     x, y = centre(op, "#mic")
     glide(op, x, y)
     time.sleep(0.3)
@@ -137,7 +162,8 @@ def speak_until_readback(run, op, clip_name, seconds, tag, out, tries=2):
 
 def scroll_to(page, selector, block="start"):
     page.evaluate("([s, b]) => document.querySelector(s).scrollIntoView({behavior: 'smooth', block: b})", [selector, block])
-    time.sleep(1.1)
+    time.sleep(0.3)
+    settle_scroll(page)
 
 
 def main():
@@ -239,12 +265,20 @@ def main():
             print("  dial button disabled; page state:", op.evaluate("document.body.dataset.state"))
             op.screenshot(path=str(out / "debug_op.png"))
             raise
+        ensure_visible(op, "#dial-photo")
         x, y = centre(op, "#dial-photo")
         glide(op, x, y)
         time.sleep(0.4)
-        with op.expect_file_chooser(timeout=10000) as fc:
-            op.mouse.click(x, y)
-        fc.value.set_files(a.dial)
+        try:
+            with op.expect_file_chooser(timeout=3000) as fc:
+                op.mouse.click(x, y)
+            fc.value.set_files(a.dial)
+        except Exception:
+            # The native chooser is not part of the recording anyway: hand the file to the same input.
+            print("  file chooser did not open; setting the file on the input. Button state:",
+                  op.evaluate("[document.querySelector('#dial-photo').disabled, document.body.dataset.state, scrollY]"))
+            op.screenshot(path=str(out / "debug_chooser.png"))
+            op.set_input_files("#dial-file", a.dial)
         run.mark("b3_photo")
         time.sleep(0.6)
         run.rect("op_witness", "op", op, "#witness-message")

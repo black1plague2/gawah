@@ -128,7 +128,7 @@ function draw(t){
       it.head.style.opacity=clamp((rel-dd*.85)/.2);
       if(it.chip)it.chip.style.opacity=clamp((rel-dd*.6)/.3)*o;
     }else if(it.type==="card"){
-      const stag=.5,t0w=.25;
+      const stag=it.stag||.5,t0w=.25;
       const c=it.kind==="title"?clamp((it.t1-t)/.7):clamp(rel/.6);
       it.node.style.opacity=c;
       const step=(arr,base)=>arr.forEach((s,i)=>{const p=out((rel-base-i*stag)/.5);s.style.opacity=p;s.style.transform=`translateY(${(1-p)*18*K}px)`});

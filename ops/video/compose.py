@@ -49,12 +49,12 @@ def make_layouts():
     L = {}
     L["sbs"] = dict(W=1920, H=1080, panes=dict(op=pane(72, 30, 351, "op"), right=pane(500, 61, 1340, "dash")),
                     rings=dict(op=(34, 12), right=(10, 3)))
-    L["tri"] = dict(W=1920, H=1080, panes=dict(op=pane(48, 150, 330, "op"), dash=pane(410, 150, 740, "dash"), reg=pane(1180, 150, 700, "reg")),
+    L["tri"] = dict(W=1920, H=1080, panes=dict(op=pane(60, 110, 300, "op"), dash=pane(410, 170, 740, "dash"), reg=pane(1180, 170, 700, "reg")),
                     rings=dict(op=(26, 8), dash=(8, 3), reg=(8, 3)),
                     labels=dict(op="Operator · phone", dash="Dashboard", reg="Register"))
     L["phone"] = dict(W=1920, H=1080, panes=dict(op=pane(770, 20, 380, "op")), rings=dict(op=(34, 12)))
     L["wide"] = dict(W=1920, H=1080, panes=dict(right=pane(96, 0, 1728, "dash")), rings=dict(right=(0, 0)))
-    L["vphone"] = dict(W=1080, H=1920, panes=dict(op=pane(215, 60, 650, "op")), rings=dict(op=(40, 14)))
+    L["vphone"] = dict(W=1080, H=1920, panes=dict(op=pane(280, 70, 520, "op")), rings=dict(op=(40, 14)))
     L["vwide"] = dict(W=1080, H=1920, panes=dict(right=pane(14, 330, 1052, "dash")), rings=dict(right=(10, 3)))
     return L
 
@@ -197,7 +197,10 @@ def build_shot(rec, spec, shot, idx, sync, chrome, work):
             speed = src_len / shot["fit"]
         out_dur = src_len / speed
     moves = []
-    for m in shot.get("camera", []):
+    cam_spec = shot.get("camera", [])
+    if shot["layout"] == "tri" and not shot.get("camera_manual"):
+        cam_spec = auto_active(shot, lay, W, H)[1]
+    for m in cam_spec:
         to = m["to"]
         if "focus" in to:
             f = to["focus"]
@@ -285,6 +288,24 @@ def build_items(rec, spec, shots, starts, total, with_captions=True):
                 label = rec.texts.get(c["text_from"], label)
             items.append(dict(type=c.get("type", "callout"), kind=c.get("kind", "box"), t0=base + t0, t1=base + t1, x=ox, y=oy, w=w * z, h=h * z,
                               label=label, pad=c.get("pad", 10), fs=26 if W > H else 40))
+        if shot["layout"] == "tri":
+            act = auto_active(shot, lay, W, H)[0]
+            for ai, a in enumerate(act):
+                t0 = when(a["at"])
+                t1 = when(act[ai + 1]["at"]) if ai + 1 < len(act) else s["dur"]
+                z, cx, cy = cam.at(min(t0 + 0.8, s["dur"]))
+                for key, p in lay["panes"].items():
+                    ox, oy = (p["x"] - (cx - W / (2 * z))) * z, (p["y"] - (cy - H / (2 * z))) * z
+                    if key == a["pane"]:
+                        items.append(dict(type="frame", kind="box", t0=base + t0 + 0.2, t1=base + t1 + 0.1, x=ox, y=oy, w=p["w"] * z, h=p["h"] * z, label="", pad=10))
+                    else:
+                        items.append(dict(type="dim", alpha=0.32, t0=base + t0 + 0.1, t1=base + t1 + 0.1, x=ox, y=oy, w=p["w"] * z, h=p["h"] * z))
+        for c in shot.get("trace", []):
+            t0 = when(c["at"])
+            ps = [lay["panes"][k] for k in c["path"]]
+            pts = [[p["x"] + p["w"] * 0.5, p["y"] - 16] for p in ps]
+            items.append(dict(type="trace", t0=base + t0, t1=base + t0 + c.get("dur", 3.0), pts=pts, arc=70, dur=c.get("draw", 1.6),
+                              label=c.get("label", ""), lx=pts[-1][0] - 150, ly=pts[-1][1] - 70, fs=24))
         for c in shot.get("tags", []):
             t0 = when(c["at"])
             items.append(dict(type="tag", t0=base + t0, t1=base + t0 + c.get("dur", s["dur"] - t0), x=c["x"], y=c["y"], text=c["text"], fs=c.get("fs", 28 if W > H else 40)))
@@ -299,10 +320,10 @@ def build_items(rec, spec, shots, starts, total, with_captions=True):
 def add_cards(spec, items, total, W, H, stack):
     t = spec["title_card"]
     items.append(dict(type="card", kind="title", t0=0, t1=t["dur"], latin=spec["tagline"]["latin"], deva=spec["tagline"]["deva"], url=spec["url"],
-                      sub=t.get("sub", ""), stack=stack))
+                      sub=t.get("sub", ""), stack=stack, stag=t.get("stag", 0.5)))
     e = spec["end_card"]
     items.append(dict(type="card", kind="end", t0=total - e["dur"], t1=total, latin=spec["tagline"]["latin"], deva=spec["tagline"]["deva"], url=spec["url"],
-                      sub=e.get("sub", ""), stack=stack))
+                      sub=e.get("sub", ""), stack=stack, stag=e.get("stag", 0.5)))
 
 
 def render_overlay(items, W, H, k, work, total):
@@ -335,6 +356,36 @@ def render_overlay(items, W, H, k, work, total):
     return ov
 
 
+def derive(spec_all, name):
+    """A variant may be built from another one: same shots, other layout, a few shots dropped or retimed."""
+    v = dict(spec_all["variants"][name])
+    if "from" not in v:
+        return v
+    base = derive(spec_all, v["from"])
+    out = {k: val for k, val in base.items() if k != "shots"}
+    out.update({k: val for k, val in v.items() if k not in ("from", "layout_map", "override", "drop", "shots", "keep_camera")})
+    shots = []
+    for sh_ in base["shots"]:
+        if sh_["id"] in v.get("drop", []):
+            continue
+        sh_ = {**sh_, **v.get("override", {}).get(sh_["id"], {})}
+        lm = v.get("layout_map")
+        if lm and "layout" not in v.get("override", {}).get(sh_["id"], {}):
+            sh_["layout"] = lm.get(sh_.get("act", "op"), sh_["layout"])
+        shots.append(sh_)
+    return {**out, "shots": v.get("shots", shots)}
+
+
+def auto_active(shot, lay, W, H):
+    """Triptych: moves the camera slightly onto the active pane (a list of {at, pane})."""
+    act = shot.get("active") or [{"at": 0, "pane": shot.get("act", "op")}]
+    cams = []
+    for a in act:
+        p = lay["panes"][a["pane"]]
+        cams.append(dict(at=a["at"], dur=0.8, to=dict(focus=a["pane"], maxz=1.28, pad=1.0)))
+    return act, cams
+
+
 # ---------------------------------------------------------------- main assembly
 def compose(run, variant, out, beats_path, keep=False):
     spec_all = json.loads(Path(beats_path).read_text(encoding="utf-8"))
@@ -342,7 +393,7 @@ def compose(run, variant, out, beats_path, keep=False):
     nocap = variant.endswith("_nocap")
     if nocap:
         variant = variant[: -len("_nocap")]
-    spec = {**{k: v for k, v in spec_all.items() if k != "variants"}, **spec_all["variants"][variant]}
+    spec = {**{k: v for k, v in spec_all.items() if k != "variants"}, **derive(spec_all, variant)}
     rec = Rec(run)
     work = rec.dir / "work"
     work.mkdir(exist_ok=True)
@@ -376,7 +427,7 @@ def compose(run, variant, out, beats_path, keep=False):
     # pane-swap covers sit on shot boundaries: slide in, hold across the cut, slide out
     for i, s in enumerate(shots):
         cv = s["shot"].get("cover")
-        if cv:
+        if cv and not s["lay"]["panes"].get("right") is None:
             lay = s["lay"]
             p = lay["panes"][cv.get("pane", "right")]
             items.append(dict(type="cover", t0=starts[i] - 0.45, t1=starts[i] + 0.7, x=p["x"], y=p["y"], w=p["w"], h=p["h"], label=cv["label"], sub=cv.get("sub", ""), tin=0.4, tout=0.5))
