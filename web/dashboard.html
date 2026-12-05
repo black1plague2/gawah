@@ -22,6 +22,13 @@
 <button class="btn btn--quiet" type="button" data-analyst-example>Which records need review today?</button>
 </div>
 <p class="muted" id="analyst-status" role="status" aria-live="polite">Up to 300 characters. Gawah only reads your records.</p>
+<div class="handover" id="handover" role="group" aria-labelledby="handover-title">
+<h3 id="handover-title"><span lang="hi">शिफ्ट हैंडओवर</span><span class="meta">Shift handover</span></h3>
+<div class="band-row"><button class="btn btn--primary btn--quiet" id="handover-write" type="button">Write shift handover</button>
+<span class="handover-lang" role="group" aria-label="Handover language"><button class="btn btn--quiet" type="button" data-handover-lang="en" aria-pressed="true">English</button><button class="btn btn--quiet" type="button" data-handover-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></span></div>
+<p class="muted" id="handover-status" role="status" aria-live="polite">Five lines for the next supervisor, from today's records.</p>
+<div id="handover-result" hidden><ol class="handover-lines" id="handover-lines" dir="auto"></ol><p class="muted" id="handover-source"></p><button class="btn btn--quiet" id="handover-copy" type="button">Copy</button></div>
+</div>
 <div id="analyst-result" hidden><p id="analyst-answer" dir="auto"></p><div id="analyst-figures-section" hidden><h3>Figures used</h3><ul id="analyst-figures"></ul></div></div>
 </section>
 <section class="card" id="review-section" aria-labelledby="rq-h"><h2 id="rq-h"><span lang="hi">जाँच बाकी</span><span class="meta">Needs review</span></h2><div class="review" id="review"></div><p class="muted">A review clears the flag and seals the decision. The original record stays unchanged.</p></section>
@@ -31,5 +38,5 @@
 <dialog id="assumptions-dialog" aria-labelledby="assumptions-title"><div class="dialog-head"><h2 id="assumptions-title">Edit assumptions</h2><button type="button" data-close aria-label="Close">×</button></div><form class="inputs" id="sv-inputs"><label>Monthly output value (₹)<input name="output_value_inr" type="number" min="0" step="any" required></label><label>Contribution per downtime hour (₹)<input name="contribution_per_hour_inr" type="number" min="0" step="any" required></label><label>Labour rate per hour (₹)<input name="labour_rate_inr" type="number" min="0" step="any" required></label><button type="submit">Update estimate</button></form></dialog>
 <dialog id="record-dialog" aria-labelledby="record-title"><div class="dialog-head"><h2 id="record-title">Record</h2><button type="button" data-close aria-label="Close">×</button></div><div id="record-detail"></div></dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Dial photo</h2><button type="button" data-close aria-label="Close">×</button></div><div id="photo-detail"></div></dialog>
-<script type="module" src="/dashboard/dashboard.js"></script><script type="module" src="/dashboard/analyst.js"></script><script type="module">if (new URLSearchParams(location.search).has("tour")) import("/shared/tour.js");</script>
+<script type="module" src="/dashboard/dashboard.js"></script><script type="module" src="/dashboard/analyst.js"></script><script type="module" src="/dashboard/handover.js"></script><script type="module">if (new URLSearchParams(location.search).has("tour")) import("/shared/tour.js");</script>
 </body></html>

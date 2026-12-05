@@ -1,4 +1,6 @@
 """HTTP validation only; Owner Analyst orchestration lives behind one interface."""
+from typing import Literal
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
@@ -30,3 +32,17 @@ async def ask(body: AnalystQuestion):
         return await analyst.answer(body.question, station_id)
     except analyst.Unavailable as exc:
         return JSONResponse(status_code=503, content={"error": "analyst_unavailable", "message": str(exc)})
+
+
+class HandoverRequest(BaseModel):
+    station_id: str | None = Field(default=None, max_length=100)
+    lang: Literal["en", "hi"] = "en"
+
+
+@router.post("/api/analyst/handover")
+async def handover(body: HandoverRequest):
+    """Five-line shift handover; always answers, from the template when the model cannot be trusted."""
+    station_id = body.station_id if body.station_id is not None else config.STATION["id"]
+    if config.get_station(station_id) is None:
+        return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
+    return await analyst.handover(station_id, body.lang)
