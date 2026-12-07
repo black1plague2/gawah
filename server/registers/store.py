@@ -47,11 +47,17 @@ class RegisterError(ValueError):
     pass
 
 
+class RegisterConflict(RegisterError):
+    pass
+
+
 MAX_REGISTER_VERSIONS = 500  # per factory; a pilot factory has a handful
 MAX_STATIONS = 500
 
 
-def save_register(factory_id: str, template: RegisterTemplate) -> RegisterTemplate:
+def save_register(
+    factory_id: str, template: RegisterTemplate, *, expected_version: int | None = None
+) -> RegisterTemplate:
     """Store a new version of a template (version 1 if it is new). Built-in ids are reserved."""
     if template.id in builtin.BUILTIN:
         raise RegisterError(f"{template.id} is a built-in register; copy it under a new id")
@@ -61,6 +67,8 @@ def save_register(factory_id: str, template: RegisterTemplate) -> RegisterTempla
             raise RegisterError("too many register versions")
         last = tx.execute("SELECT MAX(version) AS v FROM registers WHERE factory_id = ? AND id = ?",
                           (factory_id, template.id))[0]["v"] or 0
+        if expected_version is not None and last != expected_version:
+            raise RegisterConflict("the register changed, try again")
         saved = template.model_copy(update={"version": last + 1})
         tx.execute("INSERT INTO registers (factory_id, id, version, name_en, name_hi, template_json, created_at) "
                    "VALUES (?, ?, ?, ?, ?, ?, ?)",

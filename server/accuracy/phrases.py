@@ -367,8 +367,7 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
                     (factory_id, register_id, field_key, target_value, phrase, reviewer, now_iso),
                 )
             )
-            saved = register_store.save_register(factory_id, RegisterTemplate.model_validate(data))
-            applied_version = saved.version
+            applied_version = tpl.version
         elif field_dict["type"] == "choice":
             choice_dict = next((c for c in field_dict.get("choices", []) if c["value"] == target_value), None)
             if choice_dict is None:
@@ -379,7 +378,12 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
                     raise PhraseError(422, f"Maximum spoken aliases ({MAX_ALIASES}) reached on {target_value}")
                 aliases.append(phrase)
                 choice_dict["spoken_aliases"] = aliases
-            saved = register_store.save_register(factory_id, RegisterTemplate.model_validate(data))
+            try:
+                saved = register_store.save_register(
+                    factory_id, RegisterTemplate.model_validate(data), expected_version=tpl.version
+                )
+            except register_store.RegisterConflict as exc:
+                raise PhraseError(409, "the register changed, try again") from exc
             applied_version = saved.version
         else:
             aliases = list(field_dict.get("spoken_aliases") or [])
@@ -388,7 +392,12 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
                     raise PhraseError(422, f"Maximum spoken aliases ({MAX_ALIASES}) reached on {field_key}")
                 aliases.append(phrase)
                 field_dict["spoken_aliases"] = aliases
-            saved = register_store.save_register(factory_id, RegisterTemplate.model_validate(data))
+            try:
+                saved = register_store.save_register(
+                    factory_id, RegisterTemplate.model_validate(data), expected_version=tpl.version
+                )
+            except register_store.RegisterConflict as exc:
+                raise PhraseError(409, "the register changed, try again") from exc
             applied_version = saved.version
 
     updated = db.transaction(

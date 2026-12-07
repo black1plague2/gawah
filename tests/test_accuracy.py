@@ -271,6 +271,72 @@ def test_custom_register_phrase_approval_bumps_version_and_reject_stays_unapplie
     assert "ruka" not in register_store.get_register("factory-a", "maintenance").field("downtime_min").spoken_aliases
 
 
+def test_approve_phrase_returns_409_when_custom_register_changes_concurrently(client, monkeypatch):
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "pressure", "pressure", "dabav", "pressure")
+    ph = phrases.list_phrases("factory-a", status="suggested")[0]
+
+    real_get = register_store.get_register
+    published = [False]
+
+    def racing_get(factory_id, register_id, version=None):
+        tpl = real_get(factory_id, register_id, version)
+        if not published[0] and factory_id == "factory-a" and register_id == "pressure" and version is None:
+            published[0] = True
+            # Simulate a Studio publish saving v2 right after approve_phrase read v1
+            updated_tpl = tpl.model_copy(update={"name_en": "Pressure Log v2"})
+            register_store.save_register("factory-a", updated_tpl)
+        return tpl
+
+    monkeypatch.setattr(register_store, "get_register", racing_get)
+    res = client.post(
+        f"/api/accuracy/phrases/{ph['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    monkeypatch.setattr(register_store, "get_register", real_get)
+    assert res.status_code == 409
+    assert "the register changed, try again" in res.json()["message"]
+    assert phrases.list_phrases("factory-a", status="suggested")[0]["id"] == ph["id"]
+    assert register_store.get_register("factory-a", "pressure").version == 2
+
+    # Retrying succeeds and bumps v2 -> v3
+    retry = client.post(
+        f"/api/accuracy/phrases/{ph['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert retry.status_code == 200 and retry.json()["applied_version"] == 3
+
+
+def test_approve_phrase_for_station_machines_does_not_bump_custom_register_version(client):
+    custom_prod = RegisterTemplate.model_validate({
+        "id": "custom_prod",
+        "name_en": "Custom Production",
+        "name_hi": "कस्टम उत्पादन",
+        "fields": [
+            {"key": "machine", "label_en": "Machine", "label_hi": "मशीन", "type": "choice",
+             "choices_from": "station_machines", "spoken_aliases": ["machine"]},
+            {"key": "batch", "label_en": "Batch", "label_hi": "बैच", "type": "number", "integer": True},
+        ],
+    })
+    register_store.save_register("factory-a", custom_prod)
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "custom_prod", "machine", "bhatti", "Press 1")
+    ph = phrases.list_phrases("factory-a", status="suggested")[0]
+
+    res = client.post(
+        f"/api/accuracy/phrases/{ph['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert res.status_code == 200
+    assert res.json()["status"] == "approved"
+    assert res.json()["applied_version"] == 1
+    assert register_store.get_register("factory-a", "custom_prod").version == 1
+    assert phrases.get_factory_aliases("factory-a", "custom_prod")["choice_aliases"]["machine"]["Press 1"] == ["bhatti"]
+
+
 # ---- Consent & retention purge ----
 
 def test_consent_off_stores_no_audio_and_retention_purge_deletes_expired(client, tmp_path):
