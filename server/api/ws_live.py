@@ -14,7 +14,7 @@ from google.adk.live.live_request_queue import LiveRequestQueue
 from google.genai import types
 from pydantic import ValidationError
 
-from .. import config
+from .. import config, usage
 from ..agents import live_agent, tools
 from ..domain import live_protocol as protocol
 from ..domain import parser
@@ -237,6 +237,7 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
         live_request_queue=queue, run_config=run_config,
     )) as stream:
         async for event in stream:
+            usage.observe(event)  # usage meter: add this event's tokens to the session being metered
             if event.go_away:
                 return  # Close cleanly; the client's reconnect path takes over.
             transcription = event.input_transcription
@@ -290,6 +291,7 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
         return
     _active += 1
     tasks, runner, session, token = [], None, None, None
+    meter = None  # usage meter for this Live session
     queue = LiveRequestQueue()
     code = 1000
     try:
@@ -308,6 +310,7 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
             app_name=live_agent.APP_NAME, user_id=uuid4().hex,
             state={"station_id": station, "lang": lang, "live_session_token": token},
         )
+        meter = usage.start_live(usage.live_model_name())  # before the tasks, so the reader task sees it
         tasks = [asyncio.create_task(_upstream(socket, queue, conversation)),
                  asyncio.create_task(_downstream(socket, runner, session, queue,
                                                 live_agent.build_run_config(station_data, lang), conversation))]
@@ -336,6 +339,8 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
             await socket.send_json(protocol.Error(error="live_failed", message=
                 "Gemini Live disconnected. Use browser speech or typed input.").model_dump())
     finally:
+        if meter is not None:
+            meter.finish(ok=code not in (1011, 1013), reason={1011: "live_failed", 1013: "timeout"}.get(code))
         _active -= 1
         limits.ws_gate.release(ip)
         queue.close()

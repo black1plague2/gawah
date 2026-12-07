@@ -8,26 +8,31 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config
+from . import config, obs
 from .api.body_limit import BodyLimitMiddleware
+from .store import backup
 from .api import (routes_analyst, routes_config, routes_demo, routes_downtime, routes_events, routes_export, routes_parse,
                   routes_rows, routes_savings, routes_seal, ws_live)
 
 
 @asynccontextmanager
 async def lifespan(app):
+    obs.configure_logging()
     config.live_configured()
-    yield
+    async with backup.lifespan_hook():  # restore on boot, back up every 5 min and at shutdown
+        yield
 
 
 app = FastAPI(title="Gawah", version=routes_config.VERSION, lifespan=lifespan)
 app.add_middleware(BodyLimitMiddleware)  # innermost: its 413 still gets gzip and the security headers
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # HTTP only; the WebSocket is untouched
+app.add_middleware(obs.RequestContextMiddleware)  # outermost: a request ID on every response and log line
 from .api.routes_witness import router as witness_router; app.include_router(witness_router)
 for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_rows, routes_events, routes_export,
                routes_downtime, routes_savings, routes_seal):
     app.include_router(module.router)
 app.include_router(ws_live.router)
+from .api import routes_usage; app.include_router(routes_usage.router)
 
 
 @app.exception_handler(RequestValidationError)

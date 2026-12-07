@@ -18,7 +18,7 @@ from google.adk.sessions import InMemorySessionService
 from google.adk.tools import FunctionTool
 from google.genai import types
 
-from .. import config
+from .. import config, usage
 from . import analyst_tools
 
 log = logging.getLogger("gawah.analyst")
@@ -30,6 +30,7 @@ HANDOVER_LOCK_WAIT_SECONDS = 8
 # A 5-sentence answer is about 300 tokens (a Hindi one about 600, thinking at LOW is a few hundred more).
 # 2048 leaves about 2x headroom for the retry-able worst case; the old 4096 was never reached.
 MAX_OUTPUT_TOKENS = 2048
+ANALYST_MODEL = "gemini-3.8-flash"
 _lock = Lock()
 
 
@@ -50,7 +51,7 @@ def build_runner(functions, prompt="analyst.md"):
     """ADK owns its Vertex client; the explicit region leaves Live configuration alone."""
     agent = LlmAgent(
         name=APP_NAME,
-        model=Gemini(model="gemini-3.8-flash", client_kwargs={"vertexai": True, "location": "global"}),
+        model=Gemini(model=ANALYST_MODEL, client_kwargs={"vertexai": True, "location": "global"}),
         instruction=Path(__file__).with_name("prompts").joinpath(prompt).read_text(encoding="utf-8"),
         tools=[FunctionTool(function) for function in functions],
         generate_content_config=types.GenerateContentConfig(
@@ -183,16 +184,19 @@ def _numbers(text):
 
 async def _turn(runner, session_id, text):
     final = None
-    async for event in runner.run_async(
-        user_id="owner", session_id=session_id,
-        new_message=types.Content(role="user", parts=[types.Part(text=text)]),
-        run_config=RunConfig(max_llm_calls=8),
-    ):
-        if event.error_code:
-            log.warning("analyst model error: %s", event.error_code)
-            raise ValueError("Model failed")
-        if event.is_final_response() and event.content:
-            final = "".join(part.text for part in event.content.parts if part.text and not part.thought)
+    with usage.track("analyst", ANALYST_MODEL) as call:  # usage meter: tokens, latency, failure reason
+        async for event in runner.run_async(
+            user_id="owner", session_id=session_id,
+            new_message=types.Content(role="user", parts=[types.Part(text=text)]),
+            run_config=RunConfig(max_llm_calls=8),
+        ):
+            call.observe(event)
+            if event.error_code:
+                log.warning("analyst model error: %s", event.error_code)
+                call.note(f"error_code:{event.error_code}")
+                raise ValueError("Model failed")
+            if event.is_final_response() and event.content:
+                final = "".join(part.text for part in event.content.parts if part.text and not part.thought)
     if not final:
         log.warning("analyst model returned no final answer")
         raise ValueError("No answer")
