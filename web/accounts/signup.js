@@ -12,7 +12,7 @@ form.addEventListener("submit", async (event) => {
     factory_name: form.factory.value, name: form.name.value, email: form.email.value, password: form.password.value,
   });
   if (result.ok) {
-    location.href = "/team";
+    location.href = "/setup"; /* a brand-new factory has no stations yet */
   } else {
     fail(msg, result);
     button.disabled = false;

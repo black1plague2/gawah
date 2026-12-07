@@ -1,7 +1,8 @@
-import { api, fail, h, me, notice, say, signOut } from "/accounts/accounts.js";
+import { api, fail, h, me, notice } from "/accounts/accounts.js";
 import { afterWorkerLogin } from "/accounts/redirect.js";
 
 const $ = (id) => document.getElementById(id);
+const L = window.GawahLang;
 const msg = $("msg");
 const sections = ["pick", "pin", "in", "setup"];
 let chosen = null;
@@ -49,7 +50,7 @@ function press(key) {
 function buildKeypad() {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
   $("keypad").replaceChildren(...keys.map((k) => k === "" ? h("span") : h("button", {
-    class: "btn", type: "button", "aria-label": k === "back" ? "मिटाएँ" : k, onclick: () => press(k),
+    class: "btn", type: "button", "aria-label": k === "back" ? L.pick("Delete", "मिटाएँ") : k, "data-aria-en": k === "back" ? "Delete" : null, "data-aria-hi": k === "back" ? "मिटाएँ" : null, onclick: () => press(k),
   }, k === "back" ? "⌫" : k)));
 }
 
@@ -70,7 +71,9 @@ buildKeypad();
 
 const status = await me();
 if (status.role === "worker" && status.user) {
-  $("hello").textContent = `नमस्ते, ${status.user.name}`;
+  const paintHello = () => { $("hello").textContent = L.pick(`Hello, ${status.user.name}`, `नमस्ते, ${status.user.name}`); };
+  paintHello();
+  L.onChange(paintHello);
   show("in");
 } else if (status.role === "device" || status.role === "owner" || status.role === "supervisor") {
   await pickScreen();

@@ -26,3 +26,11 @@ test("default: demo factory keeps /operator, pilot factory goes to the worker ap
   assert.equal(afterWorkerLogin({ next: null, demo: false, lastStation: "../etc" }), "/worker-ui/");
   assert.equal(afterWorkerLogin({ next: null, demo: false }), "/worker-ui/");
 });
+
+test("a new owner goes to setup, others to the team page", async () => {
+  const { afterOwnerLogin } = await import("../../web/accounts/redirect.js");
+  assert.equal(afterOwnerLogin({ role: "owner", stationCount: 0 }), "/setup");
+  assert.equal(afterOwnerLogin({ role: "owner", stationCount: 3 }), "/team");
+  assert.equal(afterOwnerLogin({ role: "owner", stationCount: null }), "/team");
+  assert.equal(afterOwnerLogin({ role: "supervisor", stationCount: 0 }), "/team");
+});

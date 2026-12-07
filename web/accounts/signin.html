@@ -1,30 +1,33 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en" data-default-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gawah · साइन इन</title>
+  <title>Gawah · Sign in</title>
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <script src="/shared/lang.js"></script>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/shared/ui.css">
   <link rel="stylesheet" href="/accounts/accounts.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="band"><div class="desk-nav desk"><a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a></div></header>
+  <header class="band"><div class="desk-nav desk"><a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a><span class="grow"></span><span data-lang-toggle></span></div></header>
   <main class="acct" id="main">
-    <h1 lang="hi">साइन इन<small lang="en">Owner or supervisor sign in</small></h1>
+    <h1 data-en="Sign in" data-hi="साइन इन"></h1>
+    <p class="lede" data-en="For owners and supervisors." data-hi="मालिक और सुपरवाइज़र के लिए।"></p>
     <p class="notice" id="msg" role="alert" hidden></p>
     <form id="form" novalidate>
-      <label><span lang="hi">ईमेल <small lang="en">Email</small></span>
+      <label><span data-en="Email" data-hi="ईमेल"></span>
         <input name="email" type="email" autocomplete="username" required maxlength="254" inputmode="email"></label>
-      <label><span lang="hi">पासवर्ड <small lang="en">Password</small></span>
+      <label><span data-en="Password" data-hi="पासवर्ड"></span>
         <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-      <button class="btn btn--primary" type="submit"><span lang="hi">साइन इन</span></button>
+      <button class="btn btn--primary" type="submit" data-en="Sign in" data-hi="साइन इन"></button>
     </form>
     <p class="links">
-      <a href="/worker" lang="hi">कर्मचारी हैं? अपना नाम चुनें</a>
-      <a href="/signup" lang="hi">नया कारखाना जोड़ें</a>
+      <a href="/worker" data-en="Worker? Pick your name" data-hi="कर्मचारी हैं? अपना नाम चुनें"></a>
+      <a href="/signup" data-en="Add a new factory" data-hi="नया कारखाना जोड़ें"></a>
     </p>
   </main>
   <script type="module" src="/accounts/signin.js"></script>

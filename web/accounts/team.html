@@ -43,6 +43,22 @@
       </div>
     </section>
 
+    <section class="card" id="brand-card" aria-labelledby="brand-h" hidden>
+      <h2 id="brand-h" data-en="Your factory name and logo" data-hi="आपके कारखाने का नाम और लोगो"></h2>
+      <p class="lede" data-en="Shown on the QR stickers and at the top of the worker screen." data-hi="QR स्टीकर पर और कर्मचारी स्क्रीन के ऊपर दिखता है।"></p>
+      <form id="brand-form" novalidate>
+        <label><span data-en="Factory name in Hindi" data-hi="कारखाने का नाम हिंदी में"></span>
+          <input name="name_hi" type="text" lang="hi" maxlength="80" autocomplete="off"></label>
+        <div><button class="btn btn--quiet btn--wide-auto" type="submit" data-en="Save name" data-hi="नाम सेव करें"></button></div>
+      </form>
+      <div class="brand-logo">
+        <img id="brand-logo" alt="" hidden>
+        <label class="brand-file"><span data-en="Logo (PNG, JPG or WebP, up to 200 KB)" data-hi="लोगो (PNG, JPG या WebP, 200 KB तक)"></span>
+          <input id="brand-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <button class="btn btn--ghost btn--wide-auto" type="button" id="brand-remove" hidden data-en="Remove logo" data-hi="लोगो हटाएँ"></button>
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="people-h">
       <h2 id="people-h" data-en="People" data-hi="लोग"></h2>
       <ul class="people" id="people"></ul>

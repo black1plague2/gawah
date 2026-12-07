@@ -18,3 +18,10 @@ export function afterWorkerLogin({ next, demo, lastStation }) {
   if (typeof lastStation === "string" && STATION_ID.test(lastStation)) return `/s/${lastStation}`;
   return "/worker-ui/";
 }
+
+/* Where an owner or supervisor goes after signing in. A new owner (no stations yet) is sent to the setup wizard;
+   everyone else lands on the team page as before. stationCount is null when it could not be read. */
+export function afterOwnerLogin({ role, stationCount }) {
+  if (role === "owner" && stationCount === 0) return "/setup";
+  return "/team";
+}

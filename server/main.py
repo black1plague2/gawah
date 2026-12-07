@@ -31,7 +31,7 @@ app = FastAPI(title="Gawah", version=routes_config.VERSION, lifespan=lifespan)
 app.add_middleware(BodyLimitMiddleware)  # innermost: its 413 still gets gzip and the security headers
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # HTTP only; the WebSocket is untouched
 app.add_middleware(obs.RequestContextMiddleware)  # outermost: a request ID on every response and log line
-from .api.routes_witness import router as witness_router; app.include_router(witness_router)
+from .api.routes_witness import router as witness_router; app.include_router(witness_router); from .api.routes_branding import router as branding_router; app.include_router(branding_router)
 for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_rows, routes_events, routes_export,
                routes_downtime, routes_savings, routes_seal, routes_registers, routes_accuracy):
     app.include_router(module.router)

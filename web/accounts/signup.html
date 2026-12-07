@@ -1,33 +1,35 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en" data-default-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gawah · नया कारखाना</title>
+  <title>Gawah · New factory</title>
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <script src="/shared/lang.js"></script>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/shared/ui.css">
   <link rel="stylesheet" href="/accounts/accounts.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="band"><div class="desk-nav desk"><a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a></div></header>
+  <header class="band"><div class="desk-nav desk"><a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a><span class="grow"></span><span data-lang-toggle></span></div></header>
   <main class="acct" id="main">
-    <h1 lang="hi">नया कारखाना जोड़ें<small lang="en">Owner sign-up</small></h1>
-    <p class="lede" lang="hi">आप मालिक बनेंगे। बाद में कर्मचारी और सुपरवाइज़र जोड़ सकेंगे।</p>
+    <h1 data-en="Add a new factory" data-hi="नया कारखाना जोड़ें"></h1>
+    <p class="lede" data-en="You will be the owner. You can add workers and supervisors later." data-hi="आप मालिक बनेंगे। बाद में कर्मचारी और सुपरवाइज़र जोड़ सकेंगे।"></p>
     <p class="notice" id="msg" role="alert" hidden></p>
     <form id="form" novalidate>
-      <label><span lang="hi">कारखाने का नाम <small lang="en">Factory name</small></span>
+      <label><span data-en="Factory name" data-hi="कारखाने का नाम"></span>
         <input name="factory" type="text" autocomplete="organization" required maxlength="80"></label>
-      <label><span lang="hi">आपका नाम <small lang="en">Your name</small></span>
+      <label><span data-en="Your name" data-hi="आपका नाम"></span>
         <input name="name" type="text" autocomplete="name" required maxlength="60"></label>
-      <label><span lang="hi">ईमेल <small lang="en">Email</small></span>
+      <label><span data-en="Email" data-hi="ईमेल"></span>
         <input name="email" type="email" autocomplete="username" required maxlength="254" inputmode="email"></label>
-      <label><span lang="hi">पासवर्ड <small lang="en">At least 8 characters</small></span>
+      <label><span data-en="Password (at least 8 characters)" data-hi="पासवर्ड (कम से कम 8 अक्षर)"></span>
         <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
-      <button class="btn btn--primary" type="submit"><span lang="hi">खाता बनाएँ</span></button>
+      <button class="btn btn--primary" type="submit" data-en="Create account" data-hi="खाता बनाएँ"></button>
     </form>
-    <p class="links"><a href="/signin" lang="hi">पहले से खाता है? साइन इन करें</a></p>
+    <p class="links"><a href="/signin" data-en="Already have an account? Sign in" data-hi="पहले से खाता है? साइन इन करें"></a></p>
   </main>
   <script type="module" src="/accounts/signup.js"></script>
 </body>
