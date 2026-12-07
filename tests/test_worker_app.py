@@ -202,3 +202,19 @@ def test_worker_login_reply_names_the_factory(auth_on):
     phone = station_phone(owner)
     body = post(phone, "/api/auth/worker-login", {"worker_id": wid, "pin": "2580"}).json()
     assert body["factory"]["demo"] is False and body["factory"]["name"] == "Acme"
+
+
+# ---- the built-in production register is hidden from a real factory's pickers -------------------------------------
+
+def test_real_factory_does_not_list_the_builtin_production_register_twice(auth_on):
+    owner = owner_with_station()
+    assert post(owner, "/api/registers/from-template", {"template_id": "production"}).status_code == 201
+    ids = [r["id"] for r in owner.get("/api/registers").json()["registers"]]
+    assert "production" not in ids and "production_log" in ids
+    # a station that already uses it keeps working
+    assert owner.get("/api/stations/s1").json()["register"]["id"] == "production"
+
+
+def test_demo_factory_still_lists_the_builtin_production_register():
+    ids = [r["id"] for r in TestClient(app).get("/api/registers").json()["registers"]]
+    assert "production" in ids

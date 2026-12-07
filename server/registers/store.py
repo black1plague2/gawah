@@ -43,6 +43,18 @@ def list_registers(factory_id: str) -> list[RegisterTemplate]:
     return [*builtin.BUILTIN.values(), *(_template(r) for r in latest.values())]
 
 
+def visible_registers(factory_id: str) -> list[RegisterTemplate]:
+    """What pickers and listings show. A real (non-demo) factory does not see the built-in `production` register: its
+    templates include their own production log, and two "Production log" entries confuse owners. The register still
+    works for anything that already uses it. The demo factory, and any factory not in the accounts table, see it."""
+    from ..store import accounts  # late import: accounts does not depend on registers
+    listed = list_registers(factory_id)
+    factory = accounts.get_factory(factory_id)
+    if factory is None or factory["demo"]:
+        return listed
+    return [t for t in listed if t.id != builtin.PRODUCTION_ID]
+
+
 class RegisterError(ValueError):
     pass
 

@@ -29,7 +29,7 @@ def replay_response(replay: idempotency.Replay) -> JSONResponse:
 
 @router.get("/api/registers")
 def list_registers(request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
-    templates = store.list_registers(current_factory_id(request))
+    templates = store.visible_registers(current_factory_id(request))
     return {"registers": [t.model_dump(mode="json") | {"builtin": t.id in builtin.BUILTIN} for t in templates]}
 
 

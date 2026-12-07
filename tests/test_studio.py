@@ -316,7 +316,7 @@ def test_cross_factory_tenancy_isolation():
 
     # Factory B cannot see or mutate Factory A's data
     assert owner_b.get("/api/registers/alpha_stock").status_code == 404
-    assert [r["id"] for r in owner_b.get("/api/registers").json()["registers"]] == ["production"]
+    assert [r["id"] for r in owner_b.get("/api/registers").json()["registers"]] == []  # the built-in production register is hidden from real factories
     assert owner_b.get("/api/stations/alpha-store").status_code == 404
     assert owner_b.get("/api/stations").json()["stations"] == []
     assert owner_b.get("/api/studio/factory").json()["name"] == "Factory Beta"
