@@ -20,6 +20,8 @@
 .tpl-details { display: grid; gap: var(--s-4); }
 .tpl-details summary { cursor: pointer; font: 700 var(--t-body) var(--font-ui); color: var(--voice-deep); min-height: 44px; display: flex; align-items: center; }
 .tpl-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-top: var(--s-3); }
+.photo-row { display: flex; gap: var(--s-3); flex-wrap: wrap; align-items: center; }
+.photo-notes { margin: var(--s-3) 0 0; padding-inline-start: var(--s-5); display: grid; gap: var(--s-2); }
 .tpl-btn { min-height: 56px; padding: var(--s-3) var(--s-4); border: var(--line-hair) solid var(--tint-4); border-radius: var(--r-2); background: var(--surface); color: var(--voice-deep); font: 700 var(--t-body)/1.25 var(--font-ui); text-align: start; cursor: pointer; }
 .tpl-btn:hover:not([disabled]) { background: var(--tint-2); }
 .tpl-btn[disabled] { color: var(--ink-3); cursor: not-allowed; }

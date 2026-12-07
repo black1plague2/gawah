@@ -47,6 +47,16 @@
         <summary data-en="Start from a ready-made template" data-hi="तैयार टेम्पलेट से शुरू करें"></summary>
         <div class="tpl-grid" id="template-list"></div>
       </details>
+      <details class="tpl-details" id="photo-details">
+        <summary data-en="From a photo of your paper register" data-hi="अपने कागज़ी रजिस्टर की फ़ोटो से"></summary>
+        <p class="muted" data-en="Photograph one page. AI reads the column headings and proposes a draft. Nothing is saved or published until you review it and press Publish. The photo is not stored." data-hi="एक पन्ने की फ़ोटो लें। AI कॉलम के नाम पढ़कर ड्राफ़्ट सुझाएगा। आपके जाँचकर Publish दबाने तक कुछ सेव या लागू नहीं होता। फ़ोटो सेव नहीं की जाती।"></p>
+        <div class="photo-row">
+          <input id="photo-input" type="file" accept="image/*" capture="environment" aria-labelledby="photo-btn">
+          <button class="btn btn--primary" type="button" id="photo-btn" data-en="Read this photo" data-hi="यह फ़ोटो पढ़ें"></button>
+        </div>
+        <p class="notice" id="photo-msg" role="status" hidden></p>
+        <ul class="photo-notes" id="photo-notes" hidden></ul>
+      </details>
     </section>
 
     <div class="studio-grid" id="editor-area">

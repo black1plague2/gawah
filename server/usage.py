@@ -3,7 +3,7 @@
 Kept in its own small SQLite file (usage.db, next to the main database), so it works the same whether the main store is
 SQLite or Postgres and never touches the register schema. The backup job copies it with the main database.
 
-What a row holds: when, factory, kind (live / witness / analyst), model, input tokens, output tokens, audio seconds,
+What a row holds: when, factory, kind (live / witness / analyst / draft), model, input tokens, output tokens, audio seconds,
 latency, ok or failed, and for a failure a short reason (the exception class and code, never its message, which can echo
 a prompt). Prices are an ESTIMATE from server/config.py, labelled as such everywhere they are shown.
 
@@ -34,7 +34,7 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS usage (
     reason TEXT
 )"""
 INDEX = "CREATE INDEX IF NOT EXISTS usage_factory_time ON usage (factory_id, created_at)"
-KINDS = ("live", "witness", "analyst")
+KINDS = ("live", "witness", "analyst", "draft")
 
 # The scope state of the request being served (set by obs.RequestContextMiddleware). Reading the factory from it at
 # record time means it works whenever the accounts middleware sets request.state.factory_id, before or after ours.

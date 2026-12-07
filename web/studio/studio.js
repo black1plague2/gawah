@@ -35,6 +35,10 @@ const errRegFieldsEl = document.getElementById("err-reg-fields");
 const fieldsListEl = document.getElementById("fields-list");
 const addFieldBtn = document.getElementById("add-field-btn");
 const newBlankBtn = document.getElementById("new-blank-btn");
+const photoInput = document.getElementById("photo-input");
+const photoBtn = document.getElementById("photo-btn");
+const photoMsg = document.getElementById("photo-msg");
+const photoNotes = document.getElementById("photo-notes");
 const publishBtn = document.getElementById("publish-btn");
 
 const previewForm = document.getElementById("preview-form");
@@ -133,6 +137,62 @@ async function createFromTemplate(tpl) {
   await loadRegisters(data.id);
   showNotice("ok", `Created '${data.name_en}' (v${data.version}) from template. Edit fields and publish when ready. / टेम्पलेट से नया रजिस्टर तैयार है।`);
 }
+
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+function showPhoto(kind, text, notes = []) {
+  photoMsg.dataset.kind = kind;
+  photoMsg.textContent = bi(text);
+  photoMsg.hidden = !text;
+  photoNotes.replaceChildren(...notes.map((n) => el("li", {}, String(n))));
+  photoNotes.hidden = notes.length === 0;
+}
+
+async function draftFromPhoto() {
+  if (!canEdit) return;
+  const file = photoInput.files && photoInput.files[0];
+  if (!file) {
+    showPhoto("error", "Choose or take a photo first. / पहले फ़ोटो चुनें या खींचें।");
+    return;
+  }
+  if (file.size > PHOTO_MAX_BYTES) {
+    showPhoto("error", "The photo is over 5 MB. Take it again at a lower quality. / फ़ोटो 5 MB से बड़ी है। कम क्वालिटी में दोबारा लें।");
+    return;
+  }
+  photoBtn.disabled = true;
+  showPhoto("", "Reading your register... this can take up to a minute. / रजिस्टर पढ़ा जा रहा है... एक मिनट तक लग सकता है।");
+  try {
+    const body = new FormData();
+    body.append("file", file, file.name || "register.jpg");
+    const res = await fetch("/api/registers/draft-from-photo", {
+      method: "POST",
+      credentials: "same-origin",
+      body,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showPhoto("error", data.message || "Could not read the photo. / फ़ोटो पढ़ी नहीं जा सकी।", data.notes || []);
+      return;
+    }
+    draft = fromTemplateJson(data.template, { asCopy: true });
+    draft.id = data.template.id;
+    draft.name_en = data.template.name_en;
+    lastValidation = { valid: true, registerErrors: {}, fieldErrors: [] };
+    photoInput.value = "";
+    renderAll();
+    showNotice("ok", "Draft ready from your photo. It is NOT saved yet: check every field, then press Publish. / फ़ोटो से ड्राफ़्ट तैयार है। अभी सेव नहीं हुआ: हर खाना जाँचें, फिर Publish दबाएँ।");
+    showPhoto("", "", data.notes || []);
+    if (data.notes && data.notes.length) {
+      showPhoto("ok", "Please check these points: / कृपया ये बातें जाँचें:", data.notes);
+    }
+  } catch {
+    showPhoto("error", "Network problem. Try again. / नेटवर्क की दिक्कत। दोबारा कोशिश करें।");
+  } finally {
+    photoBtn.disabled = !canEdit;
+  }
+}
+
+photoBtn.addEventListener("click", draftFromPhoto);
 
 function renderMeta() {
   const locked = draft.builtin || !canEdit;
