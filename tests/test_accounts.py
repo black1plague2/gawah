@@ -66,10 +66,14 @@ def add_worker(client, name="Ravi", pin="2580"):
 
 def station_phone(owner_client) -> TestClient:
     """A second browser the owner turns into a shared station phone, with no one signed in."""
+    session = owner_client.cookies.get(settings.SESSION_COOKIE)
     r = post(owner_client, "/api/auth/device", {"label": "Line 1"})
     assert r.status_code == 201
     phone = new_client()
     phone.cookies.set(settings.DEVICE_COOKIE, owner_client.cookies.get(settings.DEVICE_COOKIE))
+    # Making a station signs the owner out of that phone; the tests keep using the owner on "another" device.
+    owner_client.cookies.clear()
+    owner_client.cookies.set(settings.SESSION_COOKIE, session)
     return phone
 
 
@@ -350,13 +354,12 @@ def test_a_revoked_station_phone_stops_working():
     assert phone.get("/api/auth/workers").json() == {"workers": []}
 
 
-def test_making_a_station_phone_does_not_change_the_signed_in_token():
+def test_making_a_station_phone_does_not_hand_out_a_new_token():
     owner, _, _ = signup()
     before = csrf_of(owner)
     r = owner.post("/api/auth/device", json={"label": "Line 1"}, headers={"X-CSRF-Token": before})
     assert r.status_code == 201 and "csrf" not in r.json()
-    assert csrf_of(owner) == before
-    assert owner.post("/api/auth/logout", headers={"X-CSRF-Token": before}).status_code == 200
+    assert owner.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_of(owner)}).status_code == 200
 
 
 # ---- roles ---------------------------------------------------------------------------------------------------
@@ -424,10 +427,9 @@ def test_cross_factory_access_is_denied():
     assert r.status_code == 401 and r.json()["error"] == "bad_pin"
     assert post(phone_b, "/api/auth/worker-login", {"worker_id": b_worker, "pin": "2580"}).status_code == 200
     # nor can B revoke A's phone
-    a_phone = post(a, "/api/auth/device", {"label": "A line"})
+    station_phone(a)
     a_device = a.get("/api/devices").json()["devices"][0]["id"]
     assert post(b, f"/api/devices/{a_device}/revoke").status_code == 404
-    assert a_phone.status_code == 201
 
 
 def test_request_state_carries_the_factory_user_and_role():
@@ -562,3 +564,15 @@ def test_session_secret_falls_back_to_a_random_one_with_a_warning(monkeypatch, c
         first = settings.session_secret()
     assert len(first) >= 32 and "GAWAH_SESSION_SECRET" in caplog.text
     assert settings.session_secret() == first
+
+
+def test_making_a_station_phone_signs_the_owner_out_of_that_phone():
+    owner, _, _ = signup()
+    assert owner.get("/api/auth/me").json()["role"] == "owner"
+    r = post(owner, "/api/auth/device", {"label": "Line 1"})
+    assert r.status_code == 201
+    me = owner.get("/api/auth/me").json()
+    assert me["role"] in ("device", "demo", "anonymous") and me["user"] is None  # not the owner any more
+    assert owner.get("/api/users").status_code in (401, 403) or owner.get("/api/users").json() == {"users": []}
+    assert owner.cookies.get(settings.DEVICE_COOKIE)  # the phone is still a station
+    assert owner.get("/api/auth/workers").status_code == 200

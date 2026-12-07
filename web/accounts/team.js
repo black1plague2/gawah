@@ -50,7 +50,7 @@ function wire(id, build, url, done) {
 document.getElementById("signout").addEventListener("click", signOut);
 document.getElementById("make-station").addEventListener("click", async () => {
   const result = await api("POST", "/api/auth/device", { label: "Shared phone" });
-  if (result.ok) notice(msg, "ok", "यह फ़ोन अब स्टेशन है। अब /worker खोलें"); else fail(msg, result);
+  if (result.ok) location.href = "/worker"; else fail(msg, result);
 });
 wire("worker-form", (f) => ({ role: "worker", name: f.name.value, pin: f.pin.value }), "/api/users", "कर्मचारी जुड़ गया");
 wire("sup-form", (f) => ({ role: "supervisor", name: f.name.value, email: f.email.value, password: f.password.value }),
