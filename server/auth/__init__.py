@@ -1,5 +1,5 @@
 """Factories, people and sign-in. See README.md for the wiring and the route-to-role table."""
-from .deps import AuthError, auth_error_handler, check_csrf, require_csrf, require_role
+from .deps import AuthError, auth_error_handler, check_csrf, require_csrf, require_role, reviewer_name
 from .middleware import AuthMiddleware
 
 

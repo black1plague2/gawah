@@ -35,6 +35,18 @@ def check_csrf(request: Request) -> None:
         raise AuthError(403, "csrf", "Missing or wrong CSRF token. Reload the page and try again")
 
 
+def reviewer_name(request: Request, posted: str | None) -> str:
+    """Who gets the credit for a review. With sign-in required, the signed-in person: their display name and id from
+    the session, whatever the request body says. Without it (demo and tests) there is nobody to ask, so the typed
+    name is used as before. Capped at 60 characters, the width of the reviewer columns."""
+    user_id = getattr(request.state, "user_id", None)
+    if settings.auth_required() and user_id:
+        uid = str(user_id)
+        name = (getattr(request.state, "user_name", None) or "").strip() or "user"
+        return f"{name[:max(1, 60 - len(uid) - 3)]} ({uid})"[:60]
+    return (posted or "").strip()[:60]
+
+
 def require_csrf(request: Request) -> None:
     check_csrf(request)
 
