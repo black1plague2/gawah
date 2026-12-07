@@ -8,7 +8,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
-from .. import config
+from .. import config, usage
 from ..domain.contracts import WitnessResult
 
 PROMPT = """Read the analog temperature dial in degrees Celsius. Use the station
@@ -89,17 +89,20 @@ def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "", field=None) ->
     scale = f", range {field.min:g} to {field.max:g}" if field is not None and None not in (field.min, field.max) else ""
     prompt = (FIELD_PROMPT.format(label=field.label_en, unit=field.unit or "as printed", scale=scale)
               if field is not None else PROMPT)
+    model_name = os.environ.get("GAWAH_VISION_MODEL", "gemini-3.8-flash")
     try:
-        response = _get_client().models.generate_content(
-            model=os.environ.get("GAWAH_VISION_MODEL", "gemini-3.8-flash"),
-            contents=[f"{prompt}\nStation dial description: {dial_hint}" if dial_hint else prompt,
-                      types.Part.from_bytes(data=image_bytes, mime_type=mime)],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json", response_schema=DialReading,
-                max_output_tokens=MAX_OUTPUT_TOKENS,
-                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            ),
-        )
+        with usage.track("witness", model_name) as call:  # usage meter: tokens, latency, failure reason
+            response = _get_client().models.generate_content(
+                model=model_name,
+                contents=[f"{prompt}\nStation dial description: {dial_hint}" if dial_hint else prompt,
+                          types.Part.from_bytes(data=image_bytes, mime_type=mime)],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json", response_schema=DialReading,
+                    max_output_tokens=MAX_OUTPUT_TOKENS,
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                ),
+            )
+            call.observe(response)
     except Exception as error:
         if _is_timeout(error):
             raise DialTimeout() from error

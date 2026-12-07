@@ -19,7 +19,8 @@ def live_video_enabled() -> bool:
 
 def data_dir() -> Path:
     """Database and stored audio live here. Read on every call so tests can point it elsewhere."""
-    path = Path(os.environ.get("DATA_DIR", "./.data"))
+    # GAWAH_DATA_DIR is the pilot name; DATA_DIR is the older one the Dockerfile and the tests still set.
+    path = Path(os.environ.get("GAWAH_DATA_DIR") or os.environ.get("DATA_DIR", "./.data"))
     (path / "audio").mkdir(parents=True, exist_ok=True)
     return path
 
@@ -81,3 +82,42 @@ def get_station(station_id: str):
 def get_lang(code: str):
     """The language pack, or None when the code is unknown."""
     return LANGS.get(code)
+
+
+# ---- Pilot ops: backup and usage meter (server/store/backup.py, server/usage.py) ----
+BACKUP_INTERVAL_S = 300  # every 5 minutes, and once more on shutdown
+
+
+def backup_bucket() -> str:
+    """Name of the GCS bucket that holds the backups. Empty means backups are off. Garv creates the bucket."""
+    return os.environ.get("GAWAH_BACKUP_BUCKET", "").strip()
+
+
+def backup_prefix() -> str:
+    """Optional folder inside the bucket, so one bucket can serve several services."""
+    prefix = os.environ.get("GAWAH_BACKUP_PREFIX", "gawah").strip().strip("/")
+    return prefix + "/" if prefix else ""
+
+
+# ESTIMATE ONLY: check current Vertex AI pricing before quoting these to a customer.
+# USD per million tokens (input / output), keyed by model name; "default" is used for an unlisted model.
+# Override the whole table with GAWAH_PRICE_TABLE (a JSON object of the same shape) when prices change.
+PRICE_NOTE = "estimate, check current Vertex pricing"
+USD_TO_INR = 90.0
+USAGE_PRICES = {
+    "gemini-3.8-flash": {"input_per_m": 0.30, "output_per_m": 2.50},
+    "gemini-3.8-live": {"input_per_m": 3.00, "output_per_m": 12.00},
+    "default": {"input_per_m": 0.30, "output_per_m": 2.50},
+}
+
+
+def usage_prices() -> dict:
+    raw = os.environ.get("GAWAH_PRICE_TABLE", "").strip()
+    if raw:
+        try:
+            table = json.loads(raw)
+            if isinstance(table, dict) and isinstance(table.get("default"), dict):
+                return table
+        except ValueError:
+            pass
+    return USAGE_PRICES
