@@ -1,0 +1,20 @@
+/* Printable register served by /api/register.html: ink on paper, landscape A4, no colour needed. */
+@page { size: A4 landscape; margin: 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px 20px; color: #1a1a1a; background: #fff; font: 12px/1.35 "Mukta", system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
+h1 span { font-weight: 500; font-size: 14px; margin-left: 8px; }
+header p { margin: 2px 0; }
+.seal-line { font-weight: 700; }
+.seal-line.bad { text-decoration: underline; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid #1a1a1a; padding: 3px 6px; text-align: left; vertical-align: top; }
+th { font-weight: 800; background: #ede9df; }
+td.seal { font-family: ui-monospace, Consolas, monospace; font-size: 11px; white-space: nowrap; }
+td.empty { text-align: center; padding: 18px; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+footer { margin-top: 16px; break-inside: avoid; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-end; }
+footer p { flex-basis: 100%; margin: 6px 0 0; font-size: 11px; }
+.sign { min-width: 220px; }
+@media print { .noprint { display: none; } body { padding: 0; } }

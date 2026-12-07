@@ -6,9 +6,9 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Query
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from .. import config
+from .. import config, exports
 from ..store import events, reviews
 from ..domain.contracts import ErrorBody, RowsRangeResponse
 from .routes_rows import ReviewedRow
@@ -63,6 +63,41 @@ def rows_csv(from_date: Optional[date] = Query(None, alias="from"), to_date: Opt
     name = f"gawah-{station}-{span[0].isoformat()}-to-{span[1].isoformat()}.csv"
     return Response(content="﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+def _export_data(from_date, to_date, station, include_demo):
+    """(data, None) or (None, error response) for the Excel and printable-register routes."""
+    span = _range(from_date, to_date)
+    if span is None:
+        return None, _bad_range()
+    try:
+        station_id = exports.resolve_station(station)
+    except exports.UnknownStation:
+        return None, JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station"})
+    return exports.collect(*span, station_id, include_seed=include_demo), None
+
+
+@router.get("/api/rows.xlsx", responses={200: {"content": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}}},
+                                          422: {"model": ErrorBody}})
+def rows_xlsx(from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
+              station: Optional[str] = Query(None, description="a station id, or all; default is the first station"),
+              include_demo: bool = Query(False)):
+    """Excel workbook: Records (with each row's seal hash and review), Downtime, About. Dates are whole IST days."""
+    data, error = _export_data(from_date, to_date, station, include_demo)
+    if error:
+        return error
+    return Response(content=exports.build_xlsx(data), headers={"Content-Disposition": f'attachment; filename="{exports.xlsx_name(data)}"'},
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@router.get("/api/register.html", response_class=HTMLResponse, responses={422: {"model": ErrorBody}})
+def register_html(from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
+                  station: Optional[str] = Query(None), include_demo: bool = Query(False)):
+    """A printable register (landscape A4, print-CSS). Use the browser's Print, Save as PDF."""
+    data, error = _export_data(from_date, to_date, station, include_demo)
+    if error:
+        return error
+    return HTMLResponse(exports.build_register_html(data))
 
 
 @router.get("/api/rows.json", response_model=ReviewedRowsRangeResponse, responses={422: {"model": ErrorBody}})
