@@ -24,6 +24,19 @@ export async function api(method, url, body) {
   return { ok: r.ok, status: r.status, data };
 }
 
+/* Sends a file as the request body (used for the factory logo). */
+export async function upload(method, url, file) {
+  if (!token) await me();
+  let r;
+  try {
+    r = await fetch(url, { method, headers: { "X-CSRF-Token": token, "Content-Type": file.type }, credentials: "same-origin", body: file });
+  } catch {
+    return { ok: false, status: 0, data: { error: "network" } };
+  }
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data };
+}
+
 /* Hindi first, English second. Unknown codes fall back to the server's English message. */
 const TEXT = {
   bad_login: ["ईमेल या पासवर्ड गलत है", "Email or password is wrong"],
@@ -40,6 +53,11 @@ const TEXT = {
   forbidden: ["यह काम आपके खाते से नहीं हो सकता", "Your role cannot do this"],
   csrf: ["पेज दोबारा खोलकर फिर कोशिश करें", "Reload the page and try again"],
   signup_closed: ["नए कारखाने अभी जुड़ नहीं सकते", "Sign-up is closed"],
+  logo_too_large: ["लोगो 200 KB से बड़ा नहीं होना चाहिए", "The logo must be at most 200 KB"],
+  unsupported_logo: ["PNG, JPG या WebP लोगो चुनें", "Use a PNG, JPG or WebP logo"],
+  empty_logo: ["लोगो की फ़ाइल चुनें", "Choose a logo image"],
+  name_too_long: ["नाम 80 अक्षरों से छोटा रखें", "The name can be at most 80 characters"],
+  busy: ["बहुत ज़्यादा बदलाव। एक मिनट रुककर फिर करें", "Too many changes; wait a minute and try again"],
   network: ["इंटरनेट नहीं है। फिर कोशिश करें", "No connection. Try again"],
 };
 

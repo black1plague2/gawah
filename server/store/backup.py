@@ -40,11 +40,13 @@ SHUTDOWN_TIMEOUT_S = 8  # Cloud Run gives a stopping container about 10 seconds
 KEEP_RESTORE_CANDIDATES = 5  # newest snapshots tried before giving up
 PHOTO_NAME = re.compile(r"^[0-9a-f]{32}\.(jpg|png|webp)$")
 DIAL_REF_REL = re.compile(r"^[a-zA-Z0-9_-]+/[0-9a-f]{32}\.(jpg|png|webp)$")
+BRANDING_REL = re.compile(r"^[a-zA-Z0-9_-]{1,64}/(brand\.json|logo\.(jpg|png|webp))$")
 
 _lock = threading.Lock()  # one backup or restore at a time
 _warned = False
 _restore_pending = False
 _last_digest: str | None = None
+_branding_sent: dict[str, str] = {}  # branding file -> hash last uploaded (these files are replaced in place)
 _storage = None
 _storage_factory = None
 _status: dict = {"enabled": False, "last_backup_at": None, "last_backup_ok": None, "last_error": None,
@@ -103,6 +105,7 @@ def reset_state() -> None:
     """For tests: forget everything this process remembers about backups."""
     global _warned, _restore_pending, _last_digest
     _warned, _restore_pending, _last_digest = False, False, None
+    _branding_sent.clear()
     _status.update(enabled=False, last_backup_at=None, last_backup_ok=None, last_error=None,
                    restore_pending=False, last_restore=None)
 
@@ -209,6 +212,38 @@ def _dial_ref_names() -> list[str]:
     return sorted(found)
 
 
+def _branding_dir() -> Path:
+    return config.data_dir() / "branding"
+
+
+def _branding_names() -> list[str]:
+    """<factory id>/brand.json and <factory id>/logo.<ext> for every factory that set a name or a logo."""
+    root = _branding_dir()
+    if not root.is_dir():
+        return []
+    found = []
+    for factory_dir in root.iterdir():
+        if factory_dir.is_dir():
+            for p in factory_dir.iterdir():
+                rel = f"{factory_dir.name}/{p.name}"
+                if p.is_file() and BRANDING_REL.match(rel):
+                    found.append(rel)
+    return sorted(found)
+
+
+def _upload_branding(storage: Storage, remote_prefix: str) -> int:
+    """Branding files are replaced in place (a new logo keeps its name), so upload again whenever the content changed."""
+    uploaded = 0
+    for name in _branding_names():
+        path = _branding_dir() / name
+        digest = _sha256(path)
+        if _branding_sent.get(name) != digest:
+            storage.upload_file(path, remote_prefix + name)
+            _branding_sent[name] = digest
+            uploaded += 1
+    return uploaded
+
+
 def _upload_missing_files(storage: Storage, local_root: Path, remote_prefix: str, names: list[str]) -> int:
     if not names:
         return 0
@@ -224,7 +259,7 @@ def _upload_missing_files(storage: Storage, local_root: Path, remote_prefix: str
 def backup_once() -> dict:
     """One backup pass. Returns {"ok", "uploaded", "snapshot", "photos", "dial_refs", "skipped"}; never raises."""
     global _last_digest
-    result = {"ok": False, "uploaded": False, "snapshot": None, "photos": 0, "dial_refs": 0, "skipped": None}
+    result = {"ok": False, "uploaded": False, "snapshot": None, "photos": 0, "dial_refs": 0, "branding": 0, "skipped": None}
     if not config.backup_bucket():
         result["skipped"] = "no_bucket"
         return result
@@ -255,6 +290,7 @@ def backup_once() -> dict:
             result["dial_refs"] = _upload_missing_files(
                 storage, _dial_refs_dir(), prefix + "accuracy_dial_refs/", _dial_ref_names()
             )
+            result["branding"] = _upload_branding(storage, prefix + "branding/")  # logos and Hindi names
             digest = hashlib.sha256(json.dumps({n: f["sha256"] for n, f in files.items()}, sort_keys=True).encode()).hexdigest()
             if files and digest != _last_digest:
                 stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -274,7 +310,7 @@ def backup_once() -> dict:
             _status.update(last_backup_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                            last_backup_ok=True, last_error=None)
             obs.log_event(log, logging.INFO, "backup_done", uploaded=result["uploaded"], photos=result["photos"],
-                          dial_refs=result["dial_refs"], skipped=result["skipped"])
+                          dial_refs=result["dial_refs"], branding=result["branding"], skipped=result["skipped"])
         except Exception as error:  # a failed backup must never stop the app; it is retried on the next tick
             _status.update(last_backup_ok=False, last_error=type(error).__name__)
             obs.log_event(log, logging.ERROR, "backup_failed", error=type(error).__name__)
@@ -377,6 +413,15 @@ def _restore_snapshot(storage: Storage, prefix: str, manifest_name: str) -> None
         rel = remote[len(dial_prefix):] if remote.startswith(dial_prefix) else ""
         if DIAL_REF_REL.match(rel):
             target = dial_refs / rel
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                storage.download_file(remote, target)
+    # Branding (Hindi name, logo): restore any file that is missing.
+    branding_prefix = prefix + "branding/"
+    for remote in storage.list_names(branding_prefix):
+        rel = remote[len(branding_prefix):] if remote.startswith(branding_prefix) else ""
+        if BRANDING_REL.match(rel):
+            target = _branding_dir() / rel
             if not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 storage.download_file(remote, target)

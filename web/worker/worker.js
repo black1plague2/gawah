@@ -24,6 +24,7 @@ const recall = (key) => { try { return store?.getItem(key) ?? null; } catch { re
 
 let language = primaryLanguage(recall(LANG_KEY));
 let station = null, register = null, schema = null, worker = null;
+let branding = { name: "", name_hi: "", logo_url: null }; // the factory name and logo for the header (the logo is never cached)
 let liveConfig = { configured: false, labels: null, code: "hi" };
 let live = null, listening = null, pressedAt = 0, micTimer = 0;
 let heardText = "", heardNow = "", replyNow = "", draft = null, photoId = null;
@@ -119,6 +120,32 @@ async function loadPrompts() {
     const r = await fetch("/api/worker/prompts", { credentials: "same-origin" });
     if (r.ok) promptsAvailable = new Set((await r.json()).available ?? []);
   } catch { /* none */ }
+}
+
+// ---------- the factory name and logo ----------
+async function loadBranding() {
+  try {
+    const [me, brand] = await Promise.all([
+      fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()),
+      fetch("/api/branding", { credentials: "same-origin", cache: "no-store" }).then((r) => (r.ok ? r.json() : {})),
+    ]);
+    branding = { name: me?.factory?.name ?? "", name_hi: brand.name_hi ?? "", logo_url: brand.logo_url ?? null };
+    remember("gawah.brand", JSON.stringify({ name: branding.name, name_hi: branding.name_hi }));
+  } catch {
+    try { branding = { ...branding, ...JSON.parse(recall("gawah.brand") ?? "{}"), logo_url: null }; } catch { /* no name offline: fine */ }
+  }
+  paintBranding();
+}
+
+function paintBranding() {
+  const name = language === "en" ? branding.name : (branding.name_hi || branding.name);
+  const logo = $("wk-logo");
+  $("wk-factory-name").textContent = name;
+  if (branding.logo_url && logo.getAttribute("src") !== branding.logo_url) logo.src = branding.logo_url;
+  logo.hidden = !branding.logo_url;
+  logo.onerror = () => { logo.hidden = true; }; // offline: the logo simply is not there
+  $("wk-factory").hidden = !name && !branding.logo_url;
+  $("wk-factory").lang = language === "en" ? "en" : "hi";
 }
 
 // ---------- the result ----------
@@ -528,6 +555,7 @@ function wire() {
 function paintAll() {
   paintStatic();
   paintConnection();
+  paintBranding();
   if (station) paintStation();
   paintHeard();
   if (liveConfig.configured && canCapture()) setMic($("mic").dataset.state === "disabled" ? "idle" : $("mic").dataset.state);
@@ -539,7 +567,7 @@ async function main() {
   wire();
   if (!stationId) { showProblem("not_found"); return; }
   reachability.start();
-  await Promise.all([loadContext(), loadPrompts(), startOutbox()]);
+  await Promise.all([loadContext(), loadPrompts(), startOutbox(), loadBranding()]);
   if (!(await loadStation())) return;
   witness = createWitness({
     getContext: () => ({ spoken_c: null, enabled: hasDialField(register) && online, engine: "live", station_id: stationId, field: dialFieldKey(register) }),

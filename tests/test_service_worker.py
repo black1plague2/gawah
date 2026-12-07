@@ -17,6 +17,8 @@ def test_service_worker_is_served_from_the_root_with_site_wide_scope():
     for path in ("/worker-ui/worker.js", "/worker-ui/state.js", "/worker-ui/worker.css", "/vendor/jsqr.js"):
         assert f'"{path}"' in r.text, path
     assert '"/s/"' in r.text and "fresh.redirected" in r.text
+    # the factory logo is behind sign-in and per factory: always the network, never the saved copy
+    assert "/branding" not in r.text and "/api/branding" not in r.text
 
 
 def test_every_service_worker_shell_file_exists():

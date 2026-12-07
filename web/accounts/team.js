@@ -1,4 +1,4 @@
-import { api, h, me, sayPair, signOut } from "/accounts/accounts.js";
+import { api, h, me, sayPair, signOut, upload } from "/accounts/accounts.js";
 
 const L = window.GawahLang;
 const p = (en, hi) => L.pick(en, hi);
@@ -92,6 +92,40 @@ wire("worker-form", (f) => ({ role: "worker", name: f.name.value, pin: f.pin.val
 wire("sup-form", (f) => ({ role: "supervisor", name: f.name.value, email: f.email.value, password: f.password.value }),
   "/api/users", "Supervisor added", "सुपरवाइज़र जुड़ गया");
 
+const brandForm = document.getElementById("brand-form");
+const logoImg = document.getElementById("brand-logo");
+const logoRemove = document.getElementById("brand-remove");
+
+function paintBrand(view) {
+  brandForm.name_hi.value = view.name_hi || "";
+  logoImg.hidden = !view.logo_url;
+  if (view.logo_url) logoImg.src = view.logo_url;
+  logoRemove.hidden = !view.logo_url;
+}
+
+async function loadBrand() {
+  const result = await api("GET", "/api/branding");
+  if (result.ok) paintBrand(result.data);
+}
+
+async function brandAct(result, doneEn, doneHi) {
+  if (result.ok) { paintBrand(result.data); show("ok", doneEn, doneHi); } else showFail(result);
+}
+
+brandForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  brandAct(await api("PUT", "/api/branding", { name_hi: brandForm.name_hi.value }), "Name saved", "नाम सेव हो गया");
+});
+document.getElementById("brand-file").addEventListener("change", async (event) => {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 200 * 1024) show("error", "The logo must be at most 200 KB", "लोगो 200 KB से बड़ा नहीं होना चाहिए");
+  else await brandAct(await upload("POST", "/api/branding/logo", file), "Logo saved", "लोगो सेव हो गया");
+  input.value = "";
+});
+logoRemove.addEventListener("click", async () => brandAct(await api("DELETE", "/api/branding/logo"), "Logo removed", "लोगो हटा दिया"));
+
 L.onChange(() => { paint(); if (shown.en) show(shown.kind, shown.en, shown.hi); });
 
 const status = await me();
@@ -102,5 +136,7 @@ if (!status.authenticated || status.role === "worker") {
   factoryName = status.factory ? status.factory.name : "";
   document.getElementById("who").textContent = status.user ? status.user.name : "";
   document.getElementById("sup-card").hidden = status.role !== "owner";
+  document.getElementById("brand-card").hidden = status.role !== "owner";
+  if (status.role === "owner") await loadBrand();
   await load();
 }

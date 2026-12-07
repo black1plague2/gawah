@@ -1,6 +1,7 @@
 const L = window.GawahLang;
 const p = (en, hi) => L.pick(en, hi);
 let stationsCache = null;
+let brand = { name: "", logo_url: null }; // the factory name (Hindi and English) and logo printed on every sticker
 let noticeRaw = "";
 
 const sheetsEl = document.getElementById("qr-sheets");
@@ -58,9 +59,15 @@ function makeQrSvg(text) {
 function buildSticker(station) {
   const url = `${location.origin}/s/${encodeURIComponent(station.id)}`;
   const box = el("div", { class: "qr-box" }, makeQrSvg(url));
+  const owner = brand.name || brand.logo_url
+    ? el("span", { class: "qr-factory" },
+        brand.logo_url ? el("img", { class: "qr-logo", src: brand.logo_url, alt: "" }) : null,
+        brand.name ? el("span", { class: "qr-factory-name" }, brand.name) : null)
+    : null;
   const meta = el(
     "div",
     { class: "qr-meta" },
+    owner,
     el("span", { class: "qr-brand" }, "गवाह · Gawah"),
     el("span", { class: "qr-hi", lang: "hi" }, station.name_hi || station.name),
     el("span", { class: "qr-en" }, station.name),
@@ -123,6 +130,14 @@ async function init() {
     return;
   }
   whoEl.textContent = [status.factory?.name, status.user?.name].filter(Boolean).join(" · ");
+
+  const brandRes = await fetch("/api/branding", { credentials: "same-origin" }).catch(() => null);
+  const branding = brandRes && brandRes.ok ? await brandRes.json() : {};
+  const english = status.factory?.name || "";
+  brand = {
+    name: branding.name_hi && branding.name_hi !== english ? [branding.name_hi, english].filter(Boolean).join(" · ") : english,
+    logo_url: branding.logo_url || null,
+  };
 
   const stRes = await fetch("/api/stations", { credentials: "same-origin" });
   const data = stRes.ok ? await stRes.json() : { stations: [] };

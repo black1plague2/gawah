@@ -47,6 +47,9 @@
 .qr-box svg { width: 100%; height: 100%; display: block; }
 
 .qr-meta { display: grid; gap: 1.5mm; min-width: 0; align-content: center; }
+.qr-factory { display: flex; align-items: center; gap: 2mm; min-width: 0; }
+.qr-logo { height: 9mm; max-width: 22mm; width: auto; object-fit: contain; flex: none; }
+.qr-factory-name { font: 700 10pt/1.15 var(--font-voice); color: var(--ink); overflow-wrap: anywhere; }
 .qr-brand { font: 700 8.5pt/1 var(--font-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
 .qr-hi { font: 400 15pt/1.2 var(--font-voice); color: var(--ink); overflow-wrap: anywhere; }
 .qr-en { font: 800 12.5pt/1.2 var(--font-ui); color: var(--ink); overflow-wrap: anywhere; }
