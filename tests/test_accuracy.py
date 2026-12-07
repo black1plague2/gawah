@@ -310,6 +310,52 @@ def test_consent_off_stores_no_audio_and_retention_purge_deletes_expired(client,
     assert consent.list_audio("factory-a") == []
 
 
+def test_turning_consent_off_deletes_only_that_factory_audio_immediately(client, tmp_path):
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 30, "agreed_by": "A"}, headers=A).status_code == 200
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 30, "agreed_by": "B"}, headers=B).status_code == 200
+    log_a = accuracy_log.record_correction("factory-a", station_id="line-3", register_id="maintenance", transcript="x")
+    clip_a = consent.save_audio("factory-a", b"WAV_A", mime_type="audio/wav", log_id=log_a["id"])
+    clip_b = consent.save_audio("factory-b", b"WAV_B", mime_type="audio/wav")
+    assert clip_a is not None and clip_b is not None
+    file_a, file_b = tmp_path / clip_a["file_path"], tmp_path / clip_b["file_path"]
+    assert file_a.is_file() and file_b.is_file()
+
+    off = client.post("/api/accuracy/consent", json={"enabled": False, "retention_days": 30}, headers=A)
+    assert off.status_code == 200 and off.json()["enabled"] is False
+    assert consent.list_audio("factory-a") == []
+    assert not file_a.exists()
+    assert accuracy_log.list_logs("factory-a")[0]["audio_path"] is None
+    # Factory B's clip is untouched
+    assert len(consent.list_audio("factory-b")) == 1
+    assert file_b.is_file()
+
+
+def test_lowering_retention_days_tightens_existing_clips_expires_at(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    clock = [datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(db, "now", lambda: clock[0])
+
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 30, "agreed_by": "A"}, headers=A).status_code == 200
+    clip = consent.save_audio("factory-a", b"WAV_A", mime_type="audio/wav")
+    assert clip["expires_at"] == db.iso(clock[0] + timedelta(days=30))
+
+    t0 = clock[0]
+    clock[0] = t0 + timedelta(days=2)
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 5, "agreed_by": "A"}, headers=A).status_code == 200
+    updated = consent.list_audio("factory-a")[0]
+    assert updated["expires_at"] == db.iso(t0 + timedelta(days=5))
+
+    # Raising retention_days later must not extend existing clips' expires_at
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 20, "agreed_by": "A"}, headers=A).status_code == 200
+    assert consent.list_audio("factory-a")[0]["expires_at"] == db.iso(t0 + timedelta(days=5))
+
+    # After day 6 from t0, purge deletes it
+    clock[0] = t0 + timedelta(days=6)
+    assert consent.purge_expired(factory_id="factory-a") == 1
+    assert consent.list_audio("factory-a") == []
+
+
 # ---- Per-factory examples & Dial knowledge ----
 
 def test_per_factory_examples_added_to_live_instructions_and_isolated(client):
