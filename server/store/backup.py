@@ -134,15 +134,26 @@ def enable_wal() -> None:
 
 
 def has_records(path: Path) -> bool:
-    """True when the SQLite file holds at least one register record, downtime or review. A missing, zero-byte or
-    table-less file counts as empty."""
+    """True when the SQLite file holds at least one register record, downtime, review, entry, register, station,
+    or real account/factory. A missing, zero-byte or demo-factory-only file counts as empty."""
     if not path.is_file() or path.stat().st_size == 0:
         return False
     try:
         with closing(sqlite3.connect(path, timeout=10)) as conn:
-            for table in ("rows", "downtime", "reviews", "entries"):
+            checks = (
+                "SELECT 1 FROM rows LIMIT 1",
+                "SELECT 1 FROM downtime LIMIT 1",
+                "SELECT 1 FROM reviews LIMIT 1",
+                "SELECT 1 FROM entries LIMIT 1",
+                "SELECT 1 FROM registers LIMIT 1",
+                "SELECT 1 FROM stations LIMIT 1",
+                "SELECT 1 FROM users LIMIT 1",
+                "SELECT 1 FROM devices LIMIT 1",
+                "SELECT 1 FROM factories WHERE demo = 0 LIMIT 1",
+            )
+            for sql in checks:
                 with suppress(sqlite3.OperationalError):  # table not created yet
-                    if conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+                    if conn.execute(sql).fetchone():
                         return True
     except sqlite3.DatabaseError:
         return False  # unreadable: treat as empty so a good backup can replace it (the old file is kept aside)

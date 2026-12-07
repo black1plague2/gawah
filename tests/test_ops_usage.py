@@ -102,6 +102,38 @@ def test_no_usage_means_no_cost_per_record_number():
     assert usage.summary("default", *week())["cost_per_saved_record_inr"] is None
 
 
+def test_saved_count_includes_entries_and_filters_by_factory():
+    from tests.test_accounts import post, signup
+
+    client = TestClient(app)
+    client.get("/api/rows")  # seed 5 demo rows in default factory (excluded from saved_count)
+    save_row(client, batch=1)
+    assert client.post("/api/entries", json={
+        "station_id": "oven-line", "register_id": "production",
+        "values": {"batch_no": 2, "machine": "Oven 1", "temperature_c": 180, "rejects": 0},
+        "source": "manual",
+    }).status_code == 201
+
+    a, _, data_a = signup(factory_name="Factory A")
+    b, _, data_b = signup(factory_name="Factory B")
+    for c, sid in ((a, "line-a"), (b, "line-b")):
+        assert post(c, "/api/stations", {"id": sid, "name": sid, "machines": [{"name": "M1"}], "register_ids": ["production"]}).status_code == 201
+        assert post(c, "/api/entries", {
+            "station_id": sid, "register_id": "production",
+            "values": {"batch_no": 10, "machine": "M1", "temperature_c": 180, "rejects": 0},
+            "source": "manual",
+        }).status_code == 201
+    assert post(a, "/api/entries", {
+        "station_id": "line-a", "register_id": "production",
+        "values": {"batch_no": 11, "machine": "M1", "temperature_c": 181, "rejects": 0},
+        "source": "manual",
+    }).status_code == 201
+
+    assert usage.summary("default", *week())["saved_records"] == 2
+    assert usage.summary(data_a["factory"]["id"], *week())["saved_records"] == 2
+    assert usage.summary(data_b["factory"]["id"], *week())["saved_records"] == 1
+
+
 def test_usage_endpoint_shape_and_range_errors():
     client = TestClient(app)
     usage.record("witness", "m", input_tokens=10, output_tokens=5)

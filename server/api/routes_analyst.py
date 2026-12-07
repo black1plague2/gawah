@@ -1,11 +1,12 @@
 """HTTP validation only; Owner Analyst orchestration lives behind one interface."""
 from typing import Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .. import config
+from ..auth import require_role
 from ..agents import analyst
 from ..tenancy import legacy_station
 from . import limits
@@ -26,7 +27,7 @@ class AnalystQuestion(BaseModel):
 
 
 @router.post("/api/analyst")
-async def ask(body: AnalystQuestion, request: Request):
+async def ask(body: AnalystQuestion, request: Request, _: str = Depends(require_role("supervisor", "owner"))):
     if refusal := limits.analyst_refusal(request):
         return refusal
     station_id = body.station_id if body.station_id is not None else config.STATION["id"]
@@ -44,7 +45,7 @@ class HandoverRequest(BaseModel):
 
 
 @router.post("/api/analyst/handover")
-async def handover(body: HandoverRequest, request: Request):
+async def handover(body: HandoverRequest, request: Request, _: str = Depends(require_role("supervisor", "owner"))):
     """Five-line shift handover; always answers, from the template when the model cannot be trusted."""
     if refusal := limits.analyst_refusal(request):
         return refusal

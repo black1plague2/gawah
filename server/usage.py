@@ -180,11 +180,17 @@ def cost_inr(model: str, input_tokens: int, output_tokens: int) -> float:
 
 
 def saved_count(factory_id: str, start: str, end: str) -> int:
-    """Records actually saved in [start, end): the register's rows, never the demo seed rows. After the entries
-    engine lands, point this at it (see the merge notes) and filter by factory_id."""
+    """Records actually saved in [start, end) for this factory: non-seed rows plus register entries."""
     from .store import db
-    return db.query("SELECT COUNT(*) AS n FROM rows WHERE source != 'seed' AND created_at >= ? AND created_at < ?",
-                    (start, end))[0]["n"]
+    rows = db.query(
+        "SELECT COUNT(*) AS n FROM rows WHERE factory_id = ? AND source != 'seed' AND created_at >= ? AND created_at < ?",
+        (factory_id, start, end),
+    )[0]["n"]
+    entries = db.query(
+        "SELECT COUNT(*) AS n FROM entries WHERE factory_id = ? AND created_at >= ? AND created_at < ?",
+        (factory_id, start, end),
+    )[0]["n"]
+    return rows + entries
 
 
 def summary(factory_id: str, first, last) -> dict:

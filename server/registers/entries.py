@@ -22,7 +22,7 @@ class EntryIn(BaseModel):
     worker_id: Optional[Id] = None
     values: dict[str, Any]
     witnesses: dict[str, WitnessId] = Field(default_factory=dict)  # dial field key -> HTTP-uploaded photo id
-    source: Literal["voice", "typed", "offline"] = "typed"
+    source: Literal["voice", "typed", "manual", "offline"] = "typed"
     transcript: Text = ""
     client_created_at: Optional[Timestamp] = None  # when a phone made an entry that was sent later; not trusted
 

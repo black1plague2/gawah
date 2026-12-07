@@ -2,11 +2,12 @@
 import json
 from datetime import date
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from .. import config
+from ..auth import require_role
 from ..domain.contracts import SavingsInputs, SavingsResponse
 from ..store import events, savings
 from ..tenancy import current_factory_id, legacy_station
@@ -17,7 +18,8 @@ router = APIRouter()
 @router.get("/api/savings", response_model=SavingsResponse)
 def estimate(request: Request, response: Response, station_id: str = config.STATION["id"],
              from_date: date | None = Query(None, alias="from"),
-             to_date: date | None = Query(None, alias="to")):
+             to_date: date | None = Query(None, alias="to"),
+             _: str = Depends(require_role("supervisor", "owner"))):
     station = legacy_station(request, station_id)
     if station is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})

@@ -210,6 +210,8 @@ const ctx = {
   speech:{stopSpeaking:noop,canListen:()=>true}, createLive:(options)=>(callbacks=options,fakeLive), canCapture:()=>true,
   createWitness:()=>({reset:noop,refresh:noop,blocking:()=>false,fields:()=>({})}),
   createCamera:()=>({refresh:noop,close:noop,onDraft:noop}),
+  createOffline:async()=>({submit:async()=>({sent:true})}), createManual:()=>({open:noop,close:noop,isOpen:()=>false}),
+  productionRegister:()=>({fields:[]}), summarise:()=>'',
   sketchBox:noop, sketchCircle:noop, sketchLoop:()=>({remove:noop}), sketchSwash:()=>({remove:noop}),
   sketchStrike:()=>({remove:noop}), sketchTick:noop, sketchArrow:noop,
   drawOn:()=>Promise.resolve(), icon:()=>new Element('svg'), reducedMotion:()=>true,

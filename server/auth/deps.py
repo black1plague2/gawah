@@ -5,6 +5,8 @@ from urllib.parse import urlsplit
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from . import settings
+
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 ROLES = ("owner", "supervisor", "worker")
 
@@ -47,7 +49,7 @@ def require_role(*roles: str, csrf: bool = True):
             raise ValueError(f"unknown role: {role}")
 
     def dependency(request: Request) -> str:
-        role = getattr(request.state, "role", "anonymous")
+        role = getattr(request.state, "role", "anonymous" if settings.auth_required() else "demo")
         if role == "demo":
             return role
         if role == "anonymous":

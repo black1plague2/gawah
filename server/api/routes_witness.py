@@ -3,10 +3,11 @@ import math
 import re
 import time
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
 from .. import config
+from ..auth import require_role
 from ..agents import witness
 from ..registers import store as registers
 from ..store import witness_store
@@ -33,7 +34,8 @@ def _image_type(data):
 
 @router.post("/api/witness")
 def check_dial(request: Request, file: UploadFile = File(...), station_id: str = Form(...),
-               spoken_c: float | None = Form(None), field: str | None = Form(None)):
+               spoken_c: float | None = Form(None), field: str | None = Form(None),
+               _: str = Depends(require_role("worker", "supervisor", "owner"))):
     """`field` names the register field being checked (a number field with `witness: dial`); without it the dial
     is the production temperature. `spoken_c` is the number the worker said, whatever the unit."""
     received_at = time.time()
@@ -77,7 +79,7 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
 
 
 @router.get("/photos/{filename}", include_in_schema=False)
-def photo(filename: str):
+def photo(filename: str, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     if not re.fullmatch(r"[0-9a-f]{32}\.(jpg|png|webp)", filename):
         return _error(404, "photo_not_found", "Photo not found")
     path = config.data_dir() / "photos" / filename

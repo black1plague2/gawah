@@ -2,10 +2,11 @@
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import config
+from ..auth import require_role
 from ..store import db, events
 from ..tenancy import current_factory_id, legacy_station
 from . import limits
@@ -19,7 +20,7 @@ def _invalid(message: str) -> JSONResponse:
 
 
 @router.post("/api/events", status_code=204, responses={422: {"model": ErrorBody}})
-def add_event(data: EventIn, request: Request):
+def add_event(data: EventIn, request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     if refusal := limits.write_refusal(request):
         return refusal
     if db.table_full("events"):
@@ -32,7 +33,8 @@ def add_event(data: EventIn, request: Request):
 
 
 @router.get("/api/stats", response_model=StatsResponse, responses={404: {"model": ErrorBody}})
-def stats(request: Request, date: Optional[date] = None, station_id: str = config.STATION["id"]):
+def stats(request: Request, date: Optional[date] = None, station_id: str = config.STATION["id"],
+          _: str = Depends(require_role("worker", "supervisor", "owner"))):
     if legacy_station(request, station_id) is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
     if events.out_of_bounds(date):

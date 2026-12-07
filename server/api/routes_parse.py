@@ -1,8 +1,9 @@
 """`POST /api/parse` and `POST /api/confirm` (PRD 3.4). The rules live in server/domain/parser."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from .. import config
+from ..auth import require_role
 from ..domain import parser
 from ..domain.contracts import ConfirmRequest, ConfirmResponse, ErrorBody, ParseRequest, ParseResponse
 
@@ -15,7 +16,7 @@ def _unknown(what: str, value: str):
 
 @router.post("/api/parse", response_model=ParseResponse, response_model_exclude_unset=True,
              responses={404: {"model": ErrorBody}})
-def parse(req: ParseRequest):
+def parse(req: ParseRequest, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     station = config.get_station(req.station_id)
     if station is None:
         return _unknown("station", req.station_id)
@@ -32,7 +33,7 @@ def parse(req: ParseRequest):
 
 
 @router.post("/api/confirm", response_model=ConfirmResponse, responses={404: {"model": ErrorBody}})
-def confirm(req: ConfirmRequest):
+def confirm(req: ConfirmRequest, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     if config.get_lang(req.lang) is None:
         return _unknown("language", req.lang)
     return ConfirmResponse(answer=parser.confirm(req.text, req.lang))

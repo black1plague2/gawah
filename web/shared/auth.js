@@ -26,6 +26,11 @@
     if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
       headers.set("X-CSRF-Token", await csrf());
     }
-    return nativeFetch(input, { ...init, headers });
+    const res = await nativeFetch(input, { ...init, headers });
+    if (res.status === 401 && !demo && !url.pathname.startsWith("/api/auth/")) {
+      const target = location.pathname === "/operator" || location.pathname.startsWith("/operator/") ? "/worker" : "/signin";
+      location.assign(target);
+    }
+    return res;
   };
 })();

@@ -4,10 +4,11 @@ Explicit and idempotent: it never runs by itself, and it refuses once today alre
 import time
 from threading import Lock
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import config
+from ..auth import require_role
 from ..domain import demo_day
 from ..domain.contracts import DowntimeIn
 from ..store import db, events
@@ -40,7 +41,7 @@ def _real_rows_today() -> int:
 
 
 @router.post("/api/demo/seed")
-def seed_day(request: Request):
+def seed_day(request: Request, _: str = Depends(require_role("owner"))):
     if refusal := limits.write_refusal(request):
         return refusal
     if legacy_station(request, config.STATION["id"]) is None:  # sample data belongs to the demo factory only

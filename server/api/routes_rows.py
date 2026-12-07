@@ -1,12 +1,13 @@
 """POST and GET /api/rows (PRD 3.4), stored in SQLite through server/store/db.py."""
 from datetime import date
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .. import config
+from ..auth import require_role
 from ..registers import idempotency
 from ..store import db, witness_store, reviews, events
 from ..tenancy import current_factory_id, legacy_station
@@ -44,7 +45,7 @@ def _invalid(message: str) -> JSONResponse:
 
 
 @router.post("/api/rows", response_model=ReviewedRow, status_code=201, responses={422: {"model": ErrorBody}})
-def add_row(data: RowIn, request: Request):
+def add_row(data: RowIn, request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     """Save a production row. Send an `Idempotency-Key` header to make a retry safe: a repeat gets the first answer
     back (header `Idempotent-Replay: true`) and nothing new is saved."""
     factory_id = current_factory_id(request)
@@ -54,7 +55,7 @@ def add_row(data: RowIn, request: Request):
         return JSONResponse(status_code=422, content={"error": "invalid_idempotency_key", "message": str(exc)})
     if key and (again := idempotency.lookup(factory_id, "rows", key)):
         return _replay(again)
-    if refusal := limits.write_refusal(request):
+    if refusal := limits.write_refusal(request, signed_bucket=True):
         return refusal
     if db.rows_full():
         return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
@@ -90,14 +91,16 @@ def add_row(data: RowIn, request: Request):
 
 
 @router.get("/api/rows", response_model=ReviewedRowsResponse)
-def list_rows(request: Request, after_id: int = 0, limit: int = Query(200, ge=1, le=200)):  # audit SEC-1: -1 returned every row
+def list_rows(request: Request, after_id: int = 0, limit: int = Query(200, ge=1, le=200),
+              _: str = Depends(require_role("worker", "supervisor", "owner"))):  # audit SEC-1: -1 returned every row
     return {"rows": reviews.attach(db.list_rows(after_id, limit, current_factory_id(request))),
             "server_time": db.iso(db.now())}
 
 
 @router.post("/api/rows/{row_id}/review", response_model=reviews.Review,
              responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}, 422: {"model": ErrorBody}})
-def review_row(row_id: int, data: reviews.ReviewIn, request: Request):
+def review_row(row_id: int, data: reviews.ReviewIn, request: Request,
+               _: str = Depends(require_role("supervisor", "owner"))):
     if refusal := limits.write_refusal(request):
         return refusal
     try:
@@ -108,7 +111,8 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request):
 
 @router.get("/api/reviews", response_model=ReviewsResponse)
 def list_reviews(request: Request, from_date: date | None = Query(None, alias="from"),
-                 to_date: date | None = Query(None, alias="to")):
+                 to_date: date | None = Query(None, alias="to"),
+                 _: str = Depends(require_role("worker", "supervisor", "owner"))):
     if events.out_of_bounds(from_date, to_date):
         return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "Dates are out of range"})
     last = to_date or events.today()

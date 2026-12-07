@@ -2,10 +2,11 @@
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from .. import usage
+from ..auth import require_role
 from ..store import backup, events
 
 router = APIRouter()
@@ -13,7 +14,8 @@ router = APIRouter()
 
 @router.get("/api/usage")
 def get_usage(request: Request, from_date: Optional[date] = Query(None, alias="from"),
-              to_date: Optional[date] = Query(None, alias="to")):
+              to_date: Optional[date] = Query(None, alias="to"),
+              _: str = Depends(require_role("owner"))):
     """Calls, tokens, estimated cost in rupees and cost per saved record for the signed-in factory. Default: the last 7 IST days. Costs are estimates (price_note says so); cost_per_saved_record_inr is null when there is no data yet."""
     if from_date is None and to_date is None:
         first, last = usage.default_span()
@@ -27,6 +29,6 @@ def get_usage(request: Request, from_date: Optional[date] = Query(None, alias="f
 
 
 @router.get("/api/backup/status")
-def backup_status():
+def backup_status(_: str = Depends(require_role("owner"))):
     """Is the register being backed up? No bucket names or credentials."""
     return backup.status()

@@ -15,6 +15,7 @@ from google.genai import types
 from pydantic import ValidationError
 
 from .. import config, usage
+from ..auth import settings as auth_settings
 from ..agents import live_agent, tools
 from ..domain import live_protocol as protocol
 from ..domain import parser
@@ -279,8 +280,13 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
 async def live(socket: WebSocket, station: str = "", lang: str = "hi", register: str = ""):
     global _active
     origin = socket.headers.get("origin")
-    if origin is not None and urlsplit(origin).netloc != socket.headers.get("host", ""):
+    host = socket.headers.get("host", "")
+    if origin is not None and (not host or urlsplit(origin).netloc != host):
         # A page on another site must not open billed Live sessions. No Origin = CLI tool, allowed.
+        await socket.close(code=1008)
+        return
+    role = getattr(socket.state, "role", "anonymous" if auth_settings.auth_required() else "demo")
+    if role not in ("demo", "worker", "supervisor", "owner"):
         await socket.close(code=1008)
         return
     await socket.accept()

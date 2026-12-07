@@ -2,10 +2,11 @@
 from datetime import date
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
+from ..auth import require_role
 from ..domain.contracts import ErrorBody
 from ..registers import builtin, entries, idempotency, store
 from ..registers.template import RegisterTemplate, Slug, first_error
@@ -27,13 +28,14 @@ def replay_response(replay: idempotency.Replay) -> JSONResponse:
 # ---- registers ----
 
 @router.get("/api/registers")
-def list_registers(request: Request):
+def list_registers(request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     templates = store.list_registers(current_factory_id(request))
     return {"registers": [t.model_dump(mode="json") | {"builtin": t.id in builtin.BUILTIN} for t in templates]}
 
 
 @router.get("/api/registers/{register_id}", responses={404: {"model": ErrorBody}})
-def get_register(register_id: str, request: Request, version: Optional[int] = Query(None, ge=1)):
+def get_register(register_id: str, request: Request, version: Optional[int] = Query(None, ge=1),
+                 _: str = Depends(require_role("worker", "supervisor", "owner"))):
     template = store.get_register(current_factory_id(request), register_id, version)
     if template is None:
         return _error(404, "unknown_register", register_id)
@@ -41,7 +43,7 @@ def get_register(register_id: str, request: Request, version: Optional[int] = Qu
 
 
 @router.post("/api/registers", status_code=201, responses={422: {"model": ErrorBody}})
-async def save_register(request: Request):
+async def save_register(request: Request, _: str = Depends(require_role("owner"))):
     """Publish a template. A new id starts at version 1; an id that exists gets the next version. Old entries keep
     the version they were made under."""
     if refusal := limits.write_refusal(request):
@@ -75,13 +77,13 @@ def _station_view(factory_id: str, station: dict) -> dict:
 
 
 @router.get("/api/stations")
-def list_stations(request: Request):
+def list_stations(request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     factory_id = current_factory_id(request)
     return {"stations": [_station_view(factory_id, s) for s in store.list_stations(factory_id)]}
 
 
 @router.get("/api/stations/{station_id}", responses={404: {"model": ErrorBody}})
-def get_station(station_id: str, request: Request):
+def get_station(station_id: str, request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     """The station, its machines, and its register templates (`register` is the first one)."""
     factory_id = current_factory_id(request)
     station = store.get_station(factory_id, station_id)
@@ -91,7 +93,7 @@ def get_station(station_id: str, request: Request):
 
 
 @router.post("/api/stations", status_code=201, responses={422: {"model": ErrorBody}})
-def create_station(data: StationIn, request: Request):
+def create_station(data: StationIn, request: Request, _: str = Depends(require_role("owner"))):
     if refusal := limits.write_refusal(request):
         return refusal
     factory_id = current_factory_id(request)
@@ -108,7 +110,7 @@ def create_station(data: StationIn, request: Request):
 # ---- entries ----
 
 @router.post("/api/entries", response_model=entries.Entry, status_code=201, responses={422: {"model": ErrorBody}})
-def add_entry(data: entries.EntryIn, request: Request):
+def add_entry(data: entries.EntryIn, request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     """Save one entry. Send an `Idempotency-Key` header to make a retry safe: a repeat gets the first answer back
     (header `Idempotent-Replay: true`) and nothing new is saved."""
     factory_id = current_factory_id(request)
@@ -118,7 +120,7 @@ def add_entry(data: entries.EntryIn, request: Request):
         return _error(422, "invalid_idempotency_key", str(exc))
     if key and (again := idempotency.lookup(factory_id, "entries", key)):
         return replay_response(again)
-    if refusal := limits.write_refusal(request):
+    if refusal := limits.write_refusal(request, signed_bucket=True):
         return refusal
     try:
         saved = entries.create(factory_id, data, idempotency_key=key, worker_id=current_user_id(request))
@@ -137,7 +139,8 @@ class EntriesResponse(BaseModel):
 @router.get("/api/entries", response_model=EntriesResponse, responses={422: {"model": ErrorBody}})
 def list_entries(request: Request, register: Optional[str] = None, station: Optional[str] = None,
                  from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
-                 after_id: int = Query(0, ge=0), limit: int = Query(200, ge=1, le=200)):
+                 after_id: int = Query(0, ge=0), limit: int = Query(200, ge=1, le=200),
+                 _: str = Depends(require_role("worker", "supervisor", "owner"))):
     """Entries of the signed-in factory, newest first. `from` and `to` are whole days in India; give one for
     from-then-on or only-that-day, as in the other exports."""
     if events.out_of_bounds(from_date, to_date):

@@ -34,7 +34,7 @@ ENTRIES = """CREATE TABLE IF NOT EXISTS entries (
     flags_json TEXT NOT NULL,
     witness_json TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('saved', 'needs_review')),
-    source TEXT NOT NULL CHECK (source IN ('voice', 'typed', 'offline')),
+    source TEXT NOT NULL CHECK (source IN ('voice', 'typed', 'manual', 'offline')),
     transcript TEXT NOT NULL,
     idempotency_key TEXT,
     client_created_at TEXT,

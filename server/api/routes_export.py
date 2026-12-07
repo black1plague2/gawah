@@ -5,10 +5,11 @@ import io
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import config, exports
+from ..auth import require_role
 from ..store import events, reviews
 from ..tenancy import current_factory_id
 from ..domain.contracts import ErrorBody, RowsRangeResponse
@@ -51,7 +52,8 @@ def csv_cell(column: str, value) -> str:
 
 
 @router.get("/api/rows.csv", responses={200: {"content": {"text/csv": {}}}, 422: {"model": ErrorBody}})
-def rows_csv(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
+def rows_csv(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
+             _: str = Depends(require_role("worker", "supervisor", "owner"))):
     span = _range(from_date, to_date)
     if span is None:
         return _bad_range()
@@ -84,7 +86,7 @@ def _export_data(request, from_date, to_date, station, include_demo):
                                           422: {"model": ErrorBody}})
 def rows_xlsx(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
               station: Optional[str] = Query(None, description="a station id, or all; default is the first station"),
-              include_demo: bool = Query(False)):
+              include_demo: bool = Query(False), _: str = Depends(require_role("supervisor", "owner"))):
     """Excel workbook: Records (with each row's seal hash and review), Downtime, Entries (register entries, one column per field), About. Dates are whole IST days."""
     data, error = _export_data(request, from_date, to_date, station, include_demo)
     if error:
@@ -95,7 +97,8 @@ def rows_xlsx(request: Request, from_date: Optional[date] = Query(None, alias="f
 
 @router.get("/api/register.html", response_class=HTMLResponse, responses={422: {"model": ErrorBody}})
 def register_html(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
-                  station: Optional[str] = Query(None), include_demo: bool = Query(False)):
+                  station: Optional[str] = Query(None), include_demo: bool = Query(False),
+                  _: str = Depends(require_role("supervisor", "owner"))):
     """A printable register (landscape A4, print-CSS). Use the browser's Print, Save as PDF."""
     data, error = _export_data(request, from_date, to_date, station, include_demo)
     if error:
@@ -104,7 +107,8 @@ def register_html(request: Request, from_date: Optional[date] = Query(None, alia
 
 
 @router.get("/api/rows.json", response_model=ReviewedRowsRangeResponse, responses={422: {"model": ErrorBody}})
-def rows_json(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
+def rows_json(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to"),
+              _: str = Depends(require_role("worker", "supervisor", "owner"))):
     span = _range(from_date, to_date)
     if span is None:
         return _bad_range()

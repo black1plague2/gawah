@@ -102,6 +102,13 @@ def operator_page():
     return FileResponse(WEB / "operator.html")
 
 
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    # Served from the root so its scope is the whole site; the file lives with the operator code.
+    return FileResponse(WEB / "station" / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
 @app.get("/tour", include_in_schema=False)
 def tour_start():
     return RedirectResponse("/operator?tour=1", status_code=307)

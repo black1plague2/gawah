@@ -73,10 +73,33 @@ class WriteLimiter:
 writes = WriteLimiter()
 
 
-def write_refusal(request):
-    """None if this anonymous write may proceed, else a 429 JSON response in the routes' error shape."""
+class SignedWriteLimiter(WriteLimiter):
+    """Per-worker or per-device sliding window (120/min) so an offline queue can drain behind a shared IP."""
+    PER_MINUTE = 120
+    EXEMPT = set()
+
+
+signed_writes = SignedWriteLimiter()
+
+
+def _signed_bucket_key(request) -> str | None:
+    state = getattr(request, "state", None)
+    auth_kind = getattr(state, "auth_kind", None)
+    if auth_kind == "session" and getattr(state, "user_id", None):
+        return f"user:{state.user_id}"
+    if auth_kind == "device" and getattr(state, "device_id", None):
+        return f"device:{state.device_id}"
+    return None
+
+
+def write_refusal(request, *, signed_bucket: bool = False):
+    """None if this write may proceed, else a 429 JSON response in the routes' error shape."""
     from fastapi.responses import JSONResponse
-    if writes.allow(client_ip(request)):
+    if signed_bucket and (key := _signed_bucket_key(request)):
+        allowed = signed_writes.allow(key)
+    else:
+        allowed = writes.allow(client_ip(request))
+    if allowed:
         return None
     return JSONResponse(status_code=429, content={"error": "busy", "message": "Too many saves; wait a minute and try again"})
 

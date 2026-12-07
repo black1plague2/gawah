@@ -13,7 +13,7 @@ WitnessStatus = Literal["match", "mismatch", "unreadable", "none"]
 PhotoUrl = Annotated[str, StringConstraints(pattern=r"^/photos/[a-z0-9]{1,64}\.(jpg|jpeg|png|webp)$")]
 ReasonCode = Literal["mould_change", "breakdown", "no_material", "power_cut", "cleaning", "no_operator", "quality_hold", "other"]
 
-Source = Literal["mic_browser", "live", "photo", "sample", "typed", "seed"]
+Source = Literal["mic_browser", "live", "photo", "sample", "typed", "manual", "seed"]
 
 
 class ErrorBody(BaseModel):

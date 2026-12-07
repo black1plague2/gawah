@@ -228,3 +228,40 @@ def test_real_app_lifespan_restores_on_boot_and_backs_up_at_shutdown(env):
         assert 101 in [r["batch_no"] for r in client.get("/api/rows").json()["rows"]]  # restored, not re-seeded
         save_row(client, batch=102)
     assert len([n for n in bucket.objects if n.endswith("manifest.json")]) == before + 1  # the shutdown pass
+
+
+def test_has_records_covers_entries_and_accounts_tables(tmp_path):
+    from server.registers import schema as reg_schema
+    from server.store import accounts
+
+    p_demo = tmp_path / "demo_only.db"
+    with closing(sqlite3.connect(p_demo)) as conn:
+        for ddl in accounts.SCHEMA:
+            conn.execute(ddl)
+        conn.execute("INSERT INTO factories (id, name, demo, created_at) VALUES ('default', 'Demo', 1, 1)")
+        conn.commit()
+    assert backup.has_records(p_demo) is False  # auto-seeded demo factory alone does not block restore
+
+    p_entry = tmp_path / "entry.db"
+    with closing(sqlite3.connect(p_entry)) as conn:
+        for ddl in reg_schema.ENTRY_TABLES:
+            conn.execute(ddl)
+        conn.execute(
+            "INSERT INTO entries (factory_id, register_id, register_version, station_id, values_json, flags_json, "
+            "witness_json, status, source, transcript, created_at) "
+            "VALUES ('f1', 'r1', 1, 's1', '{}', '[]', '{}', 'saved', 'manual', '', '2026-12-07T00:00:00Z')"
+        )
+        conn.commit()
+    assert backup.has_records(p_entry) is True
+
+    p_user = tmp_path / "user.db"
+    with closing(sqlite3.connect(p_user)) as conn:
+        for ddl in accounts.SCHEMA:
+            conn.execute(ddl)
+        conn.execute("INSERT INTO factories (id, name, demo, created_at) VALUES ('f1', 'Acme', 0, 1)")
+        conn.execute(
+            "INSERT INTO users (id, factory_id, role, name, email, password_hash, created_at) "
+            "VALUES ('u1', 'f1', 'owner', 'Asha', 'a@b.co', 'scrypt$x', 1)"
+        )
+        conn.commit()
+    assert backup.has_records(p_user) is True
