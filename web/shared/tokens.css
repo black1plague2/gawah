@@ -39,6 +39,14 @@
   --voice-deep:   #16224A; /* text on --voice-tint, 12.7:1 */
   --voice-tint:   #E6E9F1; /* drafted wash (grey-blue), --voice on it 9.8:1 */
 
+  /* ---- tonal scale of the same ink-blue, light to dark. Sections, cards, selected tabs, secondary buttons, state pills.
+     Text on tint-1..tint-4 is --voice-deep (13.9, 12.6, 10.5, 7.2 : 1). Never put --ink-3 on tint-3 or tint-4. ---- */
+  --tint-1:       #F1F3F9; /* quietest wash: a section behind white cards */
+  --tint-2:       #E4E8F2; /* quiet card, secondary button, hover */
+  --tint-3:       #CDD5E8; /* selected row, pressed secondary, active tab on light */
+  --tint-4:       #A3B1D4; /* borders of tinted things, bar tracks (decoration, not text) */
+  --tint-strong:  #4F61A0; /* 5.3:1 on paper, white on it 5.9:1: selected tab fill, progress bars, UI parts */
+
   /* ---- ONE stamp-ink green: witnessed / verified / match. Only the stamp and verified marks. ---- */
   --seal:         #2F5D4A; /* 6.8:1 on paper, 7.5 on surface */
   --seal-ink:     #1F4234; /* 9.3:1 on --seal-tint */
