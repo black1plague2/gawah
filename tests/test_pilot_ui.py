@@ -60,3 +60,12 @@ def test_saved_card_labels_wrap_at_spaces():
     block = re.search(r"\.wk-lines \.k \{[^}]*\}", css).group(0)
     assert "overflow-wrap: anywhere" not in block
     assert "word-break: normal" in block
+
+
+def test_sign_in_sign_up_and_worker_pages_use_the_shared_language_switch():
+    for page, default in (("accounts/signin.html", "en"), ("accounts/signup.html", "en"), ("accounts/worker.html", "hi")):
+        html = read(page)
+        assert '<script src="/shared/lang.js"></script>' in html, page
+        assert "data-lang-toggle" in html, page
+        assert f'data-default-lang="{default}"' in html, page
+        assert "<span lang=\"hi\"" not in html and "<small lang=" not in html, page  # no fixed Hindi next to English any more

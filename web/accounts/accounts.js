@@ -59,11 +59,32 @@ export function notice(box, kind, message) {
   box.hidden = !message;
 }
 
-export function fail(box, result) {
-  let message = say(result.data && result.data.error, result.data && result.data.message);
-  if (result.data && typeof result.data.attempts_left === "number") message += ` · बचे प्रयास ${result.data.attempts_left}`;
-  notice(box, "error", message);
+/* One language at a time (GawahLang, when the page loads it). The last error is repainted when the switch is used. */
+let lastFail = null;
+let failWatched = false;
+
+function paintFail() {
+  if (!lastFail) return;
+  const L = window.GawahLang;
+  const text = L ? L.pick(lastFail.en, lastFail.hi) : `${lastFail.hi} · ${lastFail.en}`;
+  notice(lastFail.box, "error", text);
 }
+
+export function fail(box, result) {
+  const data = result.data || {};
+  const pair = TEXT[data.error];
+  let en = pair ? pair[1] : (data.message || data.error || "Error");
+  let hi = pair ? pair[0] : en;
+  if (typeof data.attempts_left === "number") {
+    en += ` (${data.attempts_left} tries left)`;
+    hi += ` (बचे प्रयास ${data.attempts_left})`;
+  }
+  lastFail = { box, en, hi };
+  if (window.GawahLang && !failWatched) { failWatched = true; window.GawahLang.onChange(() => { if (lastFail && !lastFail.box.hidden) paintFail(); }); }
+  paintFail();
+}
+
+export function clearFail() { lastFail = null; }
 
 export function h(tag, attrs, ...kids) {
   const node = document.createElement(tag);
