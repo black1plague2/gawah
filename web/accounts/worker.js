@@ -1,0 +1,71 @@
+import { api, fail, h, me, notice, say, signOut } from "/accounts/accounts.js";
+
+const $ = (id) => document.getElementById(id);
+const msg = $("msg");
+const sections = ["pick", "pin", "in", "setup"];
+let chosen = null;
+let digits = "";
+let busy = false;
+
+function show(name) {
+  for (const id of sections) $(id).hidden = id !== name;
+}
+
+function paintDots() {
+  [...$("dots").children].forEach((dot, i) => { dot.dataset.on = String(i < digits.length); });
+}
+
+async function submit() {
+  busy = true;
+  const result = await api("POST", "/api/auth/worker-login", { worker_id: chosen.id, pin: digits });
+  busy = false;
+  digits = "";
+  paintDots();
+  if (result.ok) {
+    location.href = "/operator";
+    return;
+  }
+  fail(msg, result);
+  if (result.data && (result.data.error === "locked" || result.data.error === "too_many_attempts")) pickScreen();
+}
+
+function press(key) {
+  if (busy) return;
+  notice(msg, "", "");
+  if (key === "back") digits = digits.slice(0, -1);
+  else if (digits.length < 4) digits += key;
+  paintDots();
+  if (digits.length === 4) submit();
+}
+
+function buildKeypad() {
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
+  $("keypad").replaceChildren(...keys.map((k) => k === "" ? h("span") : h("button", {
+    class: "btn", type: "button", "aria-label": k === "back" ? "मिटाएँ" : k, onclick: () => press(k),
+  }, k === "back" ? "⌫" : k)));
+}
+
+async function pickScreen() {
+  const result = await api("GET", "/api/auth/workers");
+  if (!result.ok) { show("setup"); return; }
+  const people = result.data.workers;
+  $("names").replaceChildren(...people.map((p) => h("button", {
+    class: "btn", type: "button", onclick: () => { chosen = p; digits = ""; paintDots(); $("who").textContent = p.name; show("pin"); },
+  }, p.name)));
+  $("empty").hidden = people.length > 0;
+  show("pick");
+}
+
+$("back").addEventListener("click", () => { digits = ""; notice(msg, "", ""); pickScreen(); });
+$("signout").addEventListener("click", async () => { await api("POST", "/api/auth/logout"); location.reload(); });
+buildKeypad();
+
+const status = await me();
+if (status.role === "worker" && status.user) {
+  $("hello").textContent = `नमस्ते, ${status.user.name}`;
+  show("in");
+} else if (status.role === "device" || status.role === "owner" || status.role === "supervisor") {
+  await pickScreen();
+} else {
+  show("setup");
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gawah · टीम</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/accounts/accounts.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="band"><div class="desk-nav desk">
+    <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
+    <span class="grow"></span>
+    <span class="muted" id="who"></span>
+    <button class="btn btn--quiet btn--ghost" type="button" id="signout" lang="hi">साइन आउट</button>
+  </div></header>
+  <main class="acct" id="main">
+    <h1 lang="hi"><span id="factory">टीम</span><small lang="en">Workers and supervisors</small></h1>
+    <p class="notice" id="msg" role="alert" hidden></p>
+
+    <section class="card" aria-labelledby="station-h">
+      <h2 id="station-h" lang="hi">साझा फ़ोन <small lang="en">Shared station phone</small></h2>
+      <p class="lede" lang="hi">इस फ़ोन को स्टेशन बनाएँ। फिर कर्मचारी अपना नाम चुनकर PIN डालेंगे।</p>
+      <button class="btn btn--primary" type="button" id="make-station" lang="hi">इस फ़ोन को स्टेशन बनाएँ</button>
+      <a class="btn" href="/worker" lang="hi">कर्मचारी स्क्रीन खोलें</a>
+    </section>
+
+    <section class="card" aria-labelledby="worker-h">
+      <h2 id="worker-h" lang="hi">कर्मचारी जोड़ें <small lang="en">Add a worker</small></h2>
+      <form id="worker-form" novalidate>
+        <label><span lang="hi">नाम <small lang="en">Name</small></span>
+          <input name="name" type="text" required maxlength="60" autocomplete="off"></label>
+        <label><span lang="hi">4 अंकों का PIN <small lang="en">4-digit PIN</small></span>
+          <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label>
+        <button class="btn btn--primary" type="submit" lang="hi">जोड़ें</button>
+      </form>
+    </section>
+
+    <section class="card" id="sup-card" aria-labelledby="sup-h" hidden>
+      <h2 id="sup-h" lang="hi">सुपरवाइज़र जोड़ें <small lang="en">Add a supervisor</small></h2>
+      <form id="sup-form" novalidate>
+        <label><span lang="hi">नाम <small lang="en">Name</small></span>
+          <input name="name" type="text" required maxlength="60" autocomplete="off"></label>
+        <label><span lang="hi">ईमेल <small lang="en">Email</small></span>
+          <input name="email" type="email" required maxlength="254" autocomplete="off"></label>
+        <label><span lang="hi">पासवर्ड <small lang="en">At least 8 characters</small></span>
+          <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+        <button class="btn btn--primary" type="submit" lang="hi">जोड़ें</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="people-h">
+      <h2 id="people-h" class="sr" lang="hi">लोग</h2>
+      <ul class="people" id="people"></ul>
+    </section>
+  </main>
+  <script type="module" src="/accounts/team.js"></script>
+</body>
+</html>
