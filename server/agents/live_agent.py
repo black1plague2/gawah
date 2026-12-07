@@ -1,5 +1,6 @@
 """One Live agent; the runner factory is the offline conversation test seam."""
 import functools
+import hashlib
 import os
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from google.adk.tools import FunctionTool
 from google.genai import types
 
 from .. import config
+from ..accuracy import examples as accuracy_examples, phrases as accuracy_phrases
 from ..registers import voice as register_voice
 
 APP_NAME = "gawah_live"
@@ -24,18 +26,25 @@ def live_model():
                                  "vertexai": True})
 
 
-def build_run_config(station: dict, lang: str = "hi", template=None) -> RunConfig:
+def build_run_config(station: dict, lang: str = "hi", template=None, factory_id: str | None = None) -> RunConfig:
     """`template` is the station's register when it is not the original production one; its field names, units
     and choices become the speech hints."""
     pack = config.get_lang(lang)
     if template is not None:
-        terms = register_voice.vocabulary(template, station)
+        terms = register_voice.vocabulary(template, station, factory_id=factory_id)
         terms += [word for words in pack["keywords"].values() for word in words]
     else:
         terms = [m["name"] for m in station["machines"]]
         terms += [word for words in station["machine_aliases"].values() for word in words]
         terms += [word for words in pack["keywords"].values() for word in words]
         terms += ["batch", "reject", "degree"]
+        if factory_id is not None:
+            loaded = accuracy_phrases.get_factory_aliases(factory_id, "production")
+            for words in loaded["field_aliases"].values():
+                terms += words
+            for choices in loaded["choice_aliases"].values():
+                for words in choices.values():
+                    terms += words
     terms += [word for words in pack["numbers"]["words"].values() for word in words.split()]
     return RunConfig(
         streaming_mode=StreamingMode.BIDI,
@@ -62,7 +71,7 @@ def _described(function, text: str):
     return wrapper
 
 
-def build_runner(*, model=None, runner_factory=None, template=None, station=None):
+def build_runner(*, model=None, runner_factory=None, template=None, station=None, factory_id=None):
     """Build without opening a connection. Tests may replace the model or runner. With a register `template`
     (and its `station`) the instructions and the propose_record description list that register's fields."""
     from .guards import before_tool_callback
@@ -83,7 +92,7 @@ def build_runner(*, model=None, runner_factory=None, template=None, station=None
     agent = LlmAgent(
         name=APP_NAME,
         model=model or live_model(),
-        instruction=instruction(template, station),
+        instruction=instruction(template, station, factory_id=factory_id),
         tools=adk_tools,
         before_tool_callback=before_tool_callback,
     )
@@ -91,7 +100,7 @@ def build_runner(*, model=None, runner_factory=None, template=None, station=None
         app_name=APP_NAME, agent=agent, session_service=InMemorySessionService())
 
 
-def instruction(template=None, station=None) -> str:
+def instruction(template=None, station=None, factory_id: str | None = None) -> str:
     """The Live prompt; the camera rule is added only when dial view is on. A register adds its field list."""
     prompts = Path(__file__).with_name("prompts")
     if template is not None:
@@ -99,9 +108,19 @@ def instruction(template=None, station=None) -> str:
                 + register_voice.instruction_block(template, station) + "\n")
     else:
         text = prompts.joinpath("live_hi.md").read_text(encoding="utf-8")
+    if factory_id is not None:
+        reg_id = template.id if template is not None else "production"
+        examples_block = accuracy_examples.instruction_block(factory_id, reg_id)
+        if examples_block:
+            text += "\n" + examples_block + "\n"
     if config.live_video_enabled():
         text += "\n" + prompts.joinpath("live_video.md").read_text(encoding="utf-8")
     return text
+
+
+def prompt_version(template=None, station=None, factory_id: str | None = None) -> str:
+    """Short stable identifier for the active Live prompt + per-factory examples."""
+    return hashlib.sha256(instruction(template, station, factory_id=factory_id).encode("utf-8")).hexdigest()[:12]
 
 
 def vertex_ready() -> bool:

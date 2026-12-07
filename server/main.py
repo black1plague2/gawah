@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import auth, config, obs
+from .accuracy import consent as accuracy_consent, routes as routes_accuracy
 from .api.body_limit import BodyLimitMiddleware
 from .store import backup
 from .api import (routes_analyst, routes_config, routes_demo, routes_downtime, routes_events, routes_export, routes_parse,
@@ -20,6 +21,7 @@ async def lifespan(app):
     obs.configure_logging()
     config.live_configured()
     async with backup.lifespan_hook():  # restore on boot, back up every 5 min and at shutdown
+        accuracy_consent.purge_expired()  # after the restore, so it can't create a fresh database first
         yield
 
 
@@ -29,7 +31,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)  # HTTP only; the WebSocke
 app.add_middleware(obs.RequestContextMiddleware)  # outermost: a request ID on every response and log line
 from .api.routes_witness import router as witness_router; app.include_router(witness_router)
 for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_rows, routes_events, routes_export,
-               routes_downtime, routes_savings, routes_seal, routes_registers):
+               routes_downtime, routes_savings, routes_seal, routes_registers, routes_accuracy):
     app.include_router(module.router)
 app.include_router(ws_live.router)
 from .api import routes_usage; app.include_router(routes_usage.router)
@@ -129,9 +131,14 @@ def audit_page():
     return FileResponse(WEB / "audit.html")
 
 
+@app.get("/accuracy", include_in_schema=False)
+def accuracy_page():
+    return FileResponse(WEB / "accuracy" / "accuracy.html")
+
+
 # The slim image has no system MIME table, so the sample clips went out as application/octet-stream.
 mimetypes.add_type("audio/mp4", ".m4a")
 mimetypes.add_type("font/woff2", ".woff2")
-for prefix in ("shared", "station", "dashboard", "samples", "audit"):
+for prefix in ("shared", "station", "dashboard", "samples", "audit", "accuracy"):
     app.mount(f"/{prefix}", StaticFiles(directory=WEB / prefix), name=prefix)
 app.mount("/audio", StaticFiles(directory=config.data_dir() / "audio"), name="audio")

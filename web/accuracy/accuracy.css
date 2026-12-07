@@ -1,0 +1,150 @@
+/* Paper-and-ink styles for /accuracy. Uses tokens from /shared/tokens.css only. */
+.accuracy-layout {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-6) var(--s-7);
+}
+
+.acc-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.acc-kpi {
+  padding: var(--s-4);
+  gap: var(--s-2);
+}
+
+.acc-kpi > span {
+  font: 700 var(--t-xs)/1.2 var(--font-ui);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.acc-kpi b {
+  font: 600 var(--t-xl)/1.15 var(--font-num);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.acc-grid,
+.acc-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+
+.warn-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+
+.warn-list li {
+  padding: var(--s-3) var(--s-4);
+  background: var(--warn-tint);
+  border-left: var(--line-heavy) solid var(--warn-mark);
+  color: var(--warn-ink);
+  font-weight: 700;
+}
+
+.acc-form {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.acc-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.acc-check input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+}
+
+.acc-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.acc-reviewer-row {
+  max-width: 320px;
+}
+
+.acc-reviewer-row label,
+.acc-form select {
+  display: grid;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.acc-form select,
+.acc-form input[type="file"] {
+  font: 500 var(--t-body) var(--font-ui);
+  min-height: 48px;
+  padding: var(--s-2) var(--s-3);
+  border: var(--line) solid var(--rule-strong);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--ink);
+  width: 100%;
+}
+
+.phrase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.phrase-row:last-child {
+  border-bottom: 0;
+}
+
+.phrase-meta {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.phrase-actions {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+}
+
+.empty-note {
+  color: var(--ink-3);
+  font-style: normal;
+}
+
+@media (max-width: 1024px) {
+  .acc-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acc-grid,
+  .acc-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .accuracy-layout {
+    padding: var(--s-4);
+  }
+  .acc-kpis {
+    grid-template-columns: 1fr;
+  }
+}

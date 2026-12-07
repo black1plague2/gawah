@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import binascii
+import inspect
 import re
 from urllib.parse import urlsplit
 from collections import deque
@@ -16,6 +17,7 @@ from pydantic import ValidationError
 
 from .. import config, usage
 from ..auth import settings as auth_settings
+from ..accuracy import consent as accuracy_consent
 from ..agents import live_agent, tools
 from ..domain import live_protocol as protocol
 from ..domain import parser
@@ -126,7 +128,15 @@ async def _upstream(socket, queue, conversation):
             pcm = message["bytes"]
             if not active or not 640 <= len(pcm) <= 1280 or len(pcm) % 2:
                 raise ProtocolError("Send 20–40 ms PCM16 frames inside a talk activity.")
-            tools.get_session_state(conversation.token)["input_source"] = "live"  # spoken, so a voice record
+            state = tools.get_session_state(conversation.token)
+            state["input_source"] = "live"  # spoken, so a voice record
+            if accuracy_consent.is_enabled(state.get("factory_id", "default")):
+                buf = state.get("accuracy_audio_pcm")
+                if buf is None:
+                    buf = bytearray()
+                    state["accuracy_audio_pcm"] = buf
+                if len(buf) + len(pcm) <= 2 * 1024 * 1024:
+                    buf.extend(pcm)
             if not audio_started:
                 queue.send_activity_start()
                 audio_started = True
@@ -276,6 +286,13 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
                         await socket.send_json(message.model_dump(mode="json"))
 
 
+def _call_with_factory(fn, *args, factory_id=None, **kwargs):
+    params = inspect.signature(fn).parameters
+    if "factory_id" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        kwargs["factory_id"] = factory_id
+    return fn(*args, **kwargs)
+
+
 @router.websocket("/ws/live")
 async def live(socket: WebSocket, station: str = "", lang: str = "hi", register: str = ""):
     global _active
@@ -323,9 +340,12 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi", register:
                 "Gemini Live is unavailable. Use browser speech or typed input.").model_dump())
             code = 1013
             return
-        runner = (live_agent.build_runner(template=template, station=station_data) if template is not None
-                  else live_agent.build_runner())
+        runner = (_call_with_factory(live_agent.build_runner, template=template, station=station_data, factory_id=factory_id)
+                  if template is not None
+                  else _call_with_factory(live_agent.build_runner, factory_id=factory_id))
+        prompt_ver = live_agent.prompt_version(template=template, station=station_data, factory_id=factory_id)
         token = tools.register_session({"station_id": station, "lang": lang, "factory_id": factory_id,
+                                        "prompt_version": prompt_ver,
                                         **({"register_session": register_session} if register_session else {})})
         conversation = Conversation(token, queue)
         session = await runner.session_service.create_session(
@@ -333,11 +353,11 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi", register:
             state={"station_id": station, "lang": lang, "live_session_token": token},
         )
         meter = usage.start_live(usage.live_model_name())  # before the tasks, so the reader task sees it
+        run_cfg = (_call_with_factory(live_agent.build_run_config, station_data, lang, template, factory_id=factory_id)
+                   if template is not None
+                   else _call_with_factory(live_agent.build_run_config, station_data, lang, factory_id=factory_id))
         tasks = [asyncio.create_task(_upstream(socket, queue, conversation)),
-                 asyncio.create_task(_downstream(socket, runner, session, queue,
-                                                live_agent.build_run_config(station_data, lang, template)
-                                                if template is not None
-                                                else live_agent.build_run_config(station_data, lang), conversation))]
+                 asyncio.create_task(_downstream(socket, runner, session, queue, run_cfg, conversation))]
         done, _ = await asyncio.wait(tasks, timeout=SESSION_TIMEOUT, return_when=asyncio.FIRST_COMPLETED)
         if not done:
             raise TimeoutError

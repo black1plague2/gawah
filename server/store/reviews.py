@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, StrictInt, field_validator
 
+from ..accuracy import dial as accuracy_dial, log as accuracy_log
 from ..tenancy import DEFAULT_FACTORY
 from . import db, events, seal
 
@@ -87,15 +88,36 @@ def create(row_id: int, data: ReviewIn, factory_id: str = DEFAULT_FACTORY) -> di
         sql = f"INSERT INTO reviews ({', '.join(columns)}) VALUES ({', '.join([placeholder] * len(columns))})"
         params = [values[c] for c in columns]
         if postgres:
-            return dict(conn.execute(sql + " RETURNING *", params).fetchone())
-        review_id = conn.execute(sql, params).lastrowid
-        return {"id": review_id, **{k: v for k, v in values.items() if k != "factory_id"}}
+            saved = dict(conn.execute(sql + " RETURNING *", params).fetchone())
+        else:
+            review_id = conn.execute(sql, params).lastrowid
+            saved = {"id": review_id, **{k: v for k, v in values.items() if k != "factory_id"}}
+        return saved, dict(row), temperature
 
     if postgres:
-        return db._pg(save)
-    with closing(db._connect()) as conn, conn:
-        conn.execute("BEGIN IMMEDIATE")
-        return save(conn)
+        saved, row_snapshot, labelled = db._pg(save)
+    else:
+        with closing(db._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            saved, row_snapshot, labelled = save(conn)
+    accuracy_dial.record_dial_example(
+        factory_id,
+        register_id="production",
+        field_key="temperature_c",
+        station_id=row_snapshot["station_id"],
+        machine=row_snapshot.get("machine") or "",
+        row_id=row_id,
+        spoken_value=row_snapshot.get("temperature_c"),
+        dial_reading=row_snapshot.get("witness_reading"),
+        witness_status=row_snapshot.get("witness_status") or "none",
+        decision=data.decision,
+        labelled_reading=labelled,
+        photo_url=row_snapshot.get("photo_url"),
+        photo_sha256=row_snapshot.get("photo_sha256"),
+        reviewer=data.reviewer,
+    )
+    accuracy_log.update_review_choice(factory_id, data.decision, row_id=row_id)
+    return saved
 
 
 def attach(rows: list[dict]) -> list[dict]:

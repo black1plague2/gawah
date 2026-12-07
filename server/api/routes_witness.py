@@ -8,8 +8,9 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from .. import config
 from ..auth import require_role
+from ..accuracy import dial as accuracy_dial
 from ..agents import witness
-from ..registers import store as registers
+from ..registers import builtin, store as registers
 from ..store import witness_store
 from ..tenancy import current_factory_id
 from . import limits
@@ -44,11 +45,16 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
     if station is None or (spoken_c is not None and not math.isfinite(spoken_c)):
         return _error(422, "invalid_witness", "Unknown station or invalid temperature")
     dial_field = None
+    register_id = builtin.PRODUCTION_ID
     if field:
-        templates = (registers.template_for_station(factory_id, station, rid) for rid in station["register_ids"])
-        dial_field = next((f for t in templates if t for f in t.dial_fields() if f.key == field), None)
-        if dial_field is None:
+        templates = [t for rid in station["register_ids"] if (t := registers.template_for_station(factory_id, station, rid))]
+        match = next(((t, f) for t in templates for f in t.dial_fields() if f.key == field), None)
+        if match is None:
             return _error(422, "invalid_witness", "That field has no dial photo check")
+        register_id = match[0].id
+        dial_field = match[1]
+    field_key = dial_field.key if dial_field else "temperature_c"
+    dk = accuracy_dial.get_knowledge(factory_id, register_id, field_key)
     image = file.file.read(MAX_BYTES + 1)
     if len(image) > MAX_BYTES:
         return _error(413, "photo_too_large", "Dial photo must be at most 5 MB")
@@ -62,8 +68,12 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
         return _error(429, "busy", "Too many photo checks right now; wait a moment and try again")
     try:
         hint = (dial_field.dial_hint if dial_field else "") or station.get("dial_hint", "")
-        result = (witness.read_dial(image, mime, dial_hint=hint, field=dial_field) if dial_field
-                  else witness.read_dial(image, mime, dial_hint=hint))
+        kwargs = {"dial_hint": hint}
+        if dk is not None:
+            kwargs["dial_knowledge"] = dk
+        if dial_field:
+            kwargs["field"] = dial_field
+        result = witness.read_dial(image, mime, **kwargs)
     except witness.NotConfigured:
         return _error(503, "gemini_not_configured", "Vertex AI is not configured")
     except witness.DialTimeout:

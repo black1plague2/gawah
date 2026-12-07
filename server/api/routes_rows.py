@@ -8,9 +8,11 @@ from pydantic import BaseModel
 
 from .. import config
 from ..auth import require_role
-from ..registers import idempotency
+from ..accuracy import log as accuracy_log, phrases as accuracy_phrases
+from ..domain import parser
+from ..registers import builtin, idempotency, store as register_store
 from ..store import db, witness_store, reviews, events
-from ..tenancy import current_factory_id, legacy_station
+from ..tenancy import current_factory_id, current_user_id, legacy_station
 from . import limits
 from ..domain.contracts import ErrorBody, Row, RowIn, RowsResponse
 
@@ -78,8 +80,8 @@ def add_row(data: RowIn, request: Request, _: str = Depends(require_role("worker
         except ValueError:
             return _invalid("unknown or invalid witness ID")
     try:
-        return db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached,
-                          factory_id=factory_id, idempotency_key=key, render=_render)
+        row = db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached,
+                         factory_id=factory_id, idempotency_key=key, render=_render)
     except idempotency.Replay as again:  # a twin request with this key saved first
         if data.witness_id is not None:
             witness_store.release(data.witness_id)
@@ -88,6 +90,31 @@ def add_row(data: RowIn, request: Request, _: str = Depends(require_role("worker
         if data.witness_id is not None:
             witness_store.release(data.witness_id)
         raise
+    if data.source in ("mic_browser", "live", "sample") and data.transcript:
+        proposed = parser.parse(data.transcript, station, factory_id=factory_id)["fields"]
+        final = {
+            "batch_no": row["batch_no"],
+            "machine": row["machine"],
+            "temperature_c": row["temperature_c"],
+            "rejects": row["rejects"],
+        }
+        saved_log = accuracy_log.record_correction(
+            factory_id,
+            row_id=row["id"],
+            register_id=builtin.PRODUCTION_ID,
+            template_version=builtin.PRODUCTION.version,
+            station_id=data.station_id,
+            worker_id=current_user_id(request),
+            transcript=data.transcript,
+            proposed_values=proposed,
+            final_values=final,
+        )
+        legacy_st = register_store._legacy_station(station)
+        tpl = builtin.for_station(builtin.PRODUCTION, legacy_st)
+        accuracy_phrases.record_phrases_from_correction(
+            factory_id, tpl, legacy_st, data.transcript, saved_log["changed_fields"], final
+        )
+    return row
 
 
 @router.get("/api/rows", response_model=ReviewedRowsResponse)
