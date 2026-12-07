@@ -1,0 +1,79 @@
+{
+  "id": "loom_production",
+  "name_en": "Loom production log",
+  "name_hi": "लूम उत्पादन रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "machine",
+      "label_en": "Loom / machine",
+      "label_hi": "लूम / मशीन",
+      "type": "choice",
+      "choices_from": "station_machines",
+      "required": true,
+      "spoken_aliases": ["loom", "machine", "mashin", "लूम", "मशीन"]
+    },
+    {
+      "key": "beam_no",
+      "label_en": "Beam number",
+      "label_hi": "बीम नंबर",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["beam", "beem", "beam number", "बीम", "बीम नंबर"]
+    },
+    {
+      "key": "meters",
+      "label_en": "Cloth woven",
+      "label_hi": "बना कपड़ा",
+      "type": "number",
+      "integer": false,
+      "unit": "m",
+      "unit_hi": "मीटर",
+      "required": true,
+      "min": 0,
+      "max": 10000,
+      "spoken_aliases": ["meter", "metres", "cloth", "kapda", "मीटर", "कपड़ा", "कितना मीटर"],
+      "spoken_units": ["meter", "meters", "metres", "m", "मीटर"]
+    },
+    {
+      "key": "picks",
+      "label_en": "Picks per inch",
+      "label_hi": "पिक्स",
+      "type": "number",
+      "integer": true,
+      "unit": "PPI",
+      "unit_hi": "पिक",
+      "required": true,
+      "min": 0,
+      "max": 500,
+      "spoken_aliases": ["picks", "pick", "ppi", "पिक", "पिक्स"],
+      "spoken_units": ["pick", "picks", "ppi", "पिक"]
+    },
+    {
+      "key": "warp_breaks",
+      "label_en": "Thread breaks",
+      "label_hi": "धागा टूटना",
+      "type": "number",
+      "integer": true,
+      "unit": "breaks",
+      "unit_hi": "बार",
+      "required": true,
+      "min": 0,
+      "max": 500,
+      "spoken_aliases": ["break", "breaks", "dhaga", "taar", "धागा", "टूटा", "ब्रेक"],
+      "spoken_units": ["break", "breaks", "baar", "बार"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "high_breaks",
+      "field": "warp_breaks",
+      "op": "above",
+      "max": 10,
+      "action": "needs_review",
+      "message_en": "Example limit: thread breaks above 10",
+      "message_hi": "उदाहरण सीमा: धागा 10 से ज़्यादा बार टूटा"
+    }
+  ],
+  "confirm_required": true
+}

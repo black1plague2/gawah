@@ -1,0 +1,79 @@
+{
+  "id": "cnc_job_card",
+  "name_en": "CNC job card",
+  "name_hi": "सीएनसी जॉब कार्ड",
+  "version": 1,
+  "fields": [
+    {
+      "key": "machine",
+      "label_en": "CNC / machine",
+      "label_hi": "सीएनसी / मशीन",
+      "type": "choice",
+      "choices_from": "station_machines",
+      "required": true,
+      "spoken_aliases": ["machine", "cnc", "mashin", "मशीन", "सीएनसी"]
+    },
+    {
+      "key": "part_no",
+      "label_en": "Part number",
+      "label_hi": "पार्ट नंबर",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["part", "part number", "job", "पार्ट", "जॉब", "पुर्ज़ा"]
+    },
+    {
+      "key": "quantity",
+      "label_en": "Total parts",
+      "label_hi": "कुल पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 50000,
+      "spoken_aliases": ["total", "quantity", "kul", "कुल", "मात्रा", "टोटल"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग"]
+    },
+    {
+      "key": "ok_qty",
+      "label_en": "OK parts",
+      "label_hi": "सही पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 50000,
+      "spoken_aliases": ["ok", "good", "pass", "sahi", "सही", "पास"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग"]
+    },
+    {
+      "key": "ng_qty",
+      "label_en": "Not-good / reject parts",
+      "label_hi": "खराब / एनजी पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 5000,
+      "spoken_aliases": ["ng", "not good", "reject", "kharab", "खराब", "रिजेक्ट", "एनजी"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "high_ng",
+      "field": "ng_qty",
+      "op": "above",
+      "max": 5,
+      "action": "needs_review",
+      "message_en": "Example limit: NG parts above 5 pcs",
+      "message_hi": "उदाहरण सीमा: खराब पीस 5 से ज़्यादा हैं"
+    }
+  ],
+  "confirm_required": true
+}

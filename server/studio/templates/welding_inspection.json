@@ -1,0 +1,97 @@
+{
+  "id": "welding_inspection",
+  "name_en": "Welding inspection",
+  "name_hi": "वेल्डिंग जाँच",
+  "version": 1,
+  "fields": [
+    {
+      "key": "batch_no",
+      "label_en": "Batch / lot number",
+      "label_hi": "बैच / लॉट नंबर",
+      "type": "number",
+      "integer": true,
+      "required": true,
+      "min": 1,
+      "max": 9999,
+      "spoken_aliases": ["batch", "lot", "बैच", "लॉट"]
+    },
+    {
+      "key": "amperes",
+      "label_en": "Welding current",
+      "label_hi": "वेल्डिंग करंट",
+      "type": "number",
+      "integer": true,
+      "unit": "A",
+      "unit_hi": "एम्पियर",
+      "required": true,
+      "min": 20,
+      "max": 600,
+      "spoken_aliases": ["current", "ampere", "amp", "करंट", "एम्पियर"],
+      "spoken_units": ["amp", "amps", "ampere", "amperes", "एम्पियर"]
+    },
+    {
+      "key": "weld_ok",
+      "label_en": "Weld joint OK",
+      "label_hi": "वेल्ड जोड़ सही",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["weld", "joint", "tank", "वेल्ड", "जोड़", "टांका"]
+    },
+    {
+      "key": "defect_type",
+      "label_en": "Weld defect",
+      "label_hi": "वेल्ड खराबी",
+      "type": "choice",
+      "required": false,
+      "choices": [
+        {
+          "value": "none",
+          "label_en": "None",
+          "label_hi": "कोई नहीं",
+          "spoken_aliases": ["none", "nahi", "कोई नहीं"]
+        },
+        {
+          "value": "porosity",
+          "label_en": "Porosity / pinholes",
+          "label_hi": "छेद / पोरोसिटी",
+          "spoken_aliases": ["porosity", "hole", "pinhole", "छेद"]
+        },
+        {
+          "value": "undercut",
+          "label_en": "Undercut",
+          "label_hi": "अंडरकट",
+          "spoken_aliases": ["undercut", "cut", "अंडरकट", "कट"]
+        },
+        {
+          "value": "crack",
+          "label_en": "Crack",
+          "label_hi": "दरार",
+          "spoken_aliases": ["crack", "darar", "दरार"]
+        }
+      ],
+      "spoken_aliases": ["defect", "fault", "kharabi", "खराबी", "नुक्स"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "current_out_of_limit",
+      "field": "amperes",
+      "op": "outside",
+      "min": 120,
+      "max": 180,
+      "action": "needs_review",
+      "message_en": "Example limit: welding current outside 120-180 A",
+      "message_hi": "उदाहरण सीमा: करंट 120-180 एम्पियर से बाहर है"
+    },
+    {
+      "id": "weld_failed",
+      "field": "weld_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Weld joint failed inspection",
+      "message_hi": "वेल्ड जोड़ जाँच में फेल हुआ"
+    }
+  ],
+  "confirm_required": true
+}

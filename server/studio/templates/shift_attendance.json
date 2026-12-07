@@ -1,0 +1,92 @@
+{
+  "id": "shift_attendance",
+  "name_en": "Shift attendance headcount",
+  "name_hi": "शिफ्ट हाज़िरी गिनती",
+  "version": 1,
+  "fields": [
+    {
+      "key": "shift",
+      "label_en": "Shift",
+      "label_hi": "शिफ्ट",
+      "type": "choice",
+      "required": true,
+      "choices": [
+        {
+          "value": "shift_a",
+          "label_en": "Shift A (Morning)",
+          "label_hi": "शिफ्ट A (सुबह)",
+          "spoken_aliases": ["shift a", "morning", "सुबह", "शिफ्ट ए"]
+        },
+        {
+          "value": "shift_b",
+          "label_en": "Shift B (Evening)",
+          "label_hi": "शिफ्ट B (शाम)",
+          "spoken_aliases": ["shift b", "evening", "शाम", "शिफ्ट बी"]
+        },
+        {
+          "value": "shift_c",
+          "label_en": "Shift C (Night)",
+          "label_hi": "शिफ्ट C (रात)",
+          "spoken_aliases": ["shift c", "night", "रात", "शिफ्ट सी"]
+        }
+      ],
+      "spoken_aliases": ["shift", "pali", "शिफ्ट", "पाली"]
+    },
+    {
+      "key": "section",
+      "label_en": "Line / section",
+      "label_hi": "लाइन / विभाग",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["section", "department", "vibhag", "विभाग", "सेक्शन"]
+    },
+    {
+      "key": "present_count",
+      "label_en": "Workers present",
+      "label_hi": "हाज़िर वर्कर",
+      "type": "number",
+      "integer": true,
+      "unit": "staff",
+      "unit_hi": "लोग",
+      "required": true,
+      "min": 0,
+      "max": 1000,
+      "spoken_aliases": ["present", "hazir", "came", "हाज़िर", "आए", "मौजूद"],
+      "spoken_units": ["worker", "workers", "staff", "log", "लोग", "वर्कर"]
+    },
+    {
+      "key": "absent_count",
+      "label_en": "Workers absent",
+      "label_hi": "गैरहाज़िर वर्कर",
+      "type": "number",
+      "integer": true,
+      "unit": "staff",
+      "unit_hi": "लोग",
+      "required": true,
+      "min": 0,
+      "max": 1000,
+      "spoken_aliases": ["absent", "chutti", "nahi aaye", "गैरहाज़िर", "छुट्टी", "एब्सेंट"],
+      "spoken_units": ["worker", "workers", "staff", "log", "लोग", "वर्कर"]
+    },
+    {
+      "key": "shortage",
+      "label_en": "Line short-staffed",
+      "label_hi": "लोगों की कमी",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["shortage", "kami", "short", "कमी", "शॉर्टेज"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "staff_shortage",
+      "field": "shortage",
+      "op": "is",
+      "value": true,
+      "action": "needs_review",
+      "message_en": "Line reported short-staffed",
+      "message_hi": "शिफ्ट में वर्करों की कमी दर्ज"
+    }
+  ],
+  "confirm_required": true
+}

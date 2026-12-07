@@ -1,0 +1,91 @@
+{
+  "id": "cold_store_temp",
+  "name_en": "Cold-store temperature log",
+  "name_hi": "कोल्ड-स्टोर तापमान रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "chamber",
+      "label_en": "Chamber / room",
+      "label_hi": "चैम्बर / कमरा",
+      "type": "choice",
+      "required": true,
+      "choices": [
+        {
+          "value": "chiller_1",
+          "label_en": "Chiller 1",
+          "label_hi": "चिलर 1",
+          "spoken_aliases": ["chiller 1", "chiller ek", "चिलर एक", "चिलर 1"]
+        },
+        {
+          "value": "chiller_2",
+          "label_en": "Chiller 2",
+          "label_hi": "चिलर 2",
+          "spoken_aliases": ["chiller 2", "chiller do", "चिलर दो", "चिलर 2"]
+        },
+        {
+          "value": "freezer_1",
+          "label_en": "Freezer 1",
+          "label_hi": "फ़्रीज़र 1",
+          "spoken_aliases": ["freezer", "freezer 1", "फ़्रीज़र", "फ्रीजर"]
+        }
+      ],
+      "spoken_aliases": ["chamber", "room", "chiller", "कमरा", "चैम्बर"]
+    },
+    {
+      "key": "temperature_c",
+      "label_en": "Chamber temperature",
+      "label_hi": "चैम्बर तापमान",
+      "type": "number",
+      "integer": true,
+      "unit": "°C",
+      "unit_hi": "डिग्री",
+      "required": true,
+      "min": -40,
+      "max": 30,
+      "witness": "dial",
+      "tolerance": 2,
+      "dial_hint": "Read the cold-room digital controller or dial thermometer in degrees Celsius.",
+      "spoken_aliases": ["temperature", "temp", "tapman", "तापमान", "ठंडक", "टेम्परेचर"],
+      "spoken_units": ["degree", "degrees", "celsius", "digri", "डिग्री"]
+    },
+    {
+      "key": "door_sealed",
+      "label_en": "Door gasket closed",
+      "label_hi": "दरवाज़ा ठीक बंद",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["door", "darwaza", "gate", "दरवाज़ा", "बंद"]
+    },
+    {
+      "key": "notes",
+      "label_en": "Remarks",
+      "label_hi": "टिप्पणी",
+      "type": "text",
+      "required": false,
+      "spoken_aliases": ["note", "notes", "remark", "नोट", "टिप्पणी"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "temp_out_of_limit",
+      "field": "temperature_c",
+      "op": "outside",
+      "min": 0,
+      "max": 6,
+      "action": "needs_review",
+      "message_en": "Example limit: chiller temperature outside 0-6 °C",
+      "message_hi": "उदाहरण सीमा: तापमान 0-6 डिग्री से बाहर है"
+    },
+    {
+      "id": "door_open",
+      "field": "door_sealed",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Cold-store door not sealed properly",
+      "message_hi": "दरवाज़ा ठीक से बंद नहीं है"
+    }
+  ],
+  "confirm_required": true
+}
