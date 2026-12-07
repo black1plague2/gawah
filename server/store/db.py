@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from threading import Lock
 
 from .. import config
+from ..accuracy import schema as accuracy_schema
 from ..registers import idempotency, schema as register_schema
 from ..tenancy import DEFAULT_FACTORY
 from . import seed, seal
@@ -153,10 +154,14 @@ def _connect() -> sqlite3.Connection:
     conn.execute(EVENTS_SCHEMA)
     for ddl in register_schema.ENTRY_TABLES:
         conn.execute(ddl)
+    for ddl in accuracy_schema.ACCURACY_TABLES:
+        conn.execute(ddl)
     for table in FACTORY_TABLES:
         if "factory_id" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN factory_id {FACTORY_COLUMN}")
     for ddl in register_schema.INDEXES:
+        conn.execute(ddl)
+    for ddl in accuracy_schema.ACCURACY_INDEXES:
         conn.execute(ddl)
     if conn.execute("SELECT COUNT(*) FROM rows").fetchone()[0] == 0:
         for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
@@ -225,9 +230,13 @@ def _pg(work):
                                  .replace("first_try INTEGER", "first_try BOOLEAN"))
                     for ddl in register_schema.ENTRY_TABLES:
                         conn.execute(ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
+                    for ddl in accuracy_schema.ACCURACY_TABLES:
+                        conn.execute(ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
                     for table in FACTORY_TABLES:
                         conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS factory_id {FACTORY_COLUMN}")
                     for ddl in register_schema.INDEXES:
+                        conn.execute(ddl)
+                    for ddl in accuracy_schema.ACCURACY_INDEXES:
                         conn.execute(ddl)
                     if conn.execute("SELECT COUNT(*) AS n FROM rows").fetchone()["n"] == 0:
                         for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
