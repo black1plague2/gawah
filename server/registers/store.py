@@ -84,7 +84,9 @@ def get_station(factory_id: str, station_id: str) -> dict | None:
     rows = db.query("SELECT * FROM stations WHERE factory_id = ? AND id = ?", (factory_id, station_id))
     if rows:
         r = rows[0]
-        return {"id": r["id"], "name": r["name"], "name_hi": r["name_hi"], "machines": json.loads(r["machines_json"]),
+        # A station with no machines listed is its own single machine, so a required Machine field can still be filled.
+        machines = json.loads(r["machines_json"]) or [{"name": r["name"], "name_hi": r["name_hi"]}]
+        return {"id": r["id"], "name": r["name"], "name_hi": r["name_hi"], "machines": machines,
                 "register_ids": json.loads(r["register_ids_json"]), "legacy": False}
     if factory_id == DEFAULT_FACTORY and station_id in config.STATIONS:
         return _legacy_station(config.STATIONS[station_id])

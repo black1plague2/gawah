@@ -106,3 +106,11 @@ def test_pressure_rules_use_the_template_not_the_temperature():
     p = RegisterTemplate.model_validate(PRESSURE)
     assert engine.entry_status(engine.fired_rules(p, {"pressure": 14, "approved": True})) == "needs_review"
     assert engine.entry_status(engine.fired_rules(p, {"pressure": 8, "approved": True})) == "saved"
+
+
+def test_machine_choice_falls_back_to_the_station_name():
+    from server.registers import builtin, engine
+    field = next(f for f in builtin.PRODUCTION.fields if f.key == "machine")
+    options = engine.choice_options(field, {"name": "Bare Press", "name_hi": "", "machines": []})
+    assert [o.value for o in options] == ["Bare Press"]
+    assert engine.choice_options(field, {"name": "X", "machines": [{"name": "M1"}]})[0].value == "M1"

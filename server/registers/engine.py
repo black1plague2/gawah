@@ -13,7 +13,10 @@ def choice_options(field: FieldDef, station: dict | None) -> list[Choice]:
     """The choices a worker may pick: the field's own, or the station's machines."""
     if field.choices_from == "station_machines":
         options = []
-        for machine in (station or {}).get("machines", []):
+        machines = (station or {}).get("machines") or []
+        if not machines and station and station.get("name"):  # no machines listed: the station is its own machine
+            machines = [{"name": station["name"], "name_hi": station.get("name_hi", "")}]
+        for machine in machines:
             name = machine["name"]
             hindi = machine.get("name_hi", "")
             options.append(Choice(value=name, label_en=name, label_hi=hindi,
