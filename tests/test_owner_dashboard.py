@@ -239,3 +239,14 @@ def test_a_reviewed_entry_leaves_the_needs_attention_list(decision):
     r = post(owner, f"/api/entries/{entry['id']}/review", {"decision": decision})
     assert r.status_code == 200, r.text
     assert get(owner)["needs_attention"] == []
+
+
+def test_entry_summary_puts_the_field_that_broke_a_limit_first():
+    from types import SimpleNamespace
+    from server.owner.summary import _entry_summary_text
+    tpl = SimpleNamespace(rules=[SimpleNamespace(id="temp_out_of_limit", field="temperature_c")])
+    entry = {"id": 7, "flags": ["temp_out_of_limit"],
+             "values": {"batch_no": 502, "quantity": 150, "machine": "Press 1", "rejects": 1, "temperature_c": 260}}
+    text = _entry_summary_text(entry, tpl)
+    assert text.startswith("temperature_c: 260")
+    assert _entry_summary_text({"id": 8, "values": {"a": 1}}) == "a: 1"

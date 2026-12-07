@@ -19,10 +19,13 @@ def _safe_photo_url(url: str | None) -> str | None:
     return None
 
 
-def _entry_summary_text(entry: dict) -> str:
+def _entry_summary_text(entry: dict, tpl: Any = None) -> str:
     vals = entry.get("values") or {}
+    # The fields that broke a limit come first, so the reviewer sees why the entry is here.
+    flagged = {r.field for r in (getattr(tpl, "rules", None) or []) if r.id in (entry.get("flags") or [])}
+    ordered = sorted(vals.items(), key=lambda kv: kv[0] not in flagged)
     parts = []
-    for k, v in vals.items():
+    for k, v in ordered:
         if isinstance(v, bool):
             parts.append(f"{k}: {'yes' if v else 'no'}")
         elif v is not None:
@@ -68,7 +71,7 @@ def build_summary(factory_id: str) -> dict[str, Any]:
 
     stations = register_store.list_stations(factory_id)
     stations_by_id = {s["id"]: s for s in stations}
-    registers_list = register_store.list_registers(factory_id)
+    registers_list = register_store.visible_registers(factory_id)
 
     tpl_cache: dict[tuple[str, int], Any] = {}
 
@@ -304,7 +307,7 @@ def build_summary(factory_id: str) -> dict[str, Any]:
             "register_label": f"{reg_name} v{e['register_version']}",
             "created_at": e["created_at"],
             "reasons": reasons,
-            "summary": _entry_summary_text(e),
+            "summary": _entry_summary_text(e, get_tpl(e["register_id"], e["register_version"])),
             "photo_url": _safe_photo_url(first_w.get("photo_url")),
             "dial_status": first_w.get("status", "none"),
             "dial_reading": first_w.get("reading"),
@@ -365,7 +368,7 @@ def build_summary(factory_id: str) -> dict[str, Any]:
             "register_version": e["register_version"],
             "register_label": f"{reg_name} v{e['register_version']}",
             "created_at": e["created_at"],
-            "summary": _entry_summary_text(e),
+            "summary": _entry_summary_text(e, get_tpl(e["register_id"], e["register_version"])),
             "has_dial": bool(witness),
             "field_key": first_fk,
             "spoken_value": (e.get("values") or {}).get(first_fk) if first_fk else None,
