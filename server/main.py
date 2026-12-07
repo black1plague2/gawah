@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
+from . import auth
 from .api.body_limit import BodyLimitMiddleware
 from .api import (routes_analyst, routes_config, routes_demo, routes_downtime, routes_events, routes_export, routes_parse,
                   routes_rows, routes_savings, routes_seal, ws_live)
@@ -28,6 +29,7 @@ for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_
                routes_downtime, routes_savings, routes_seal):
     app.include_router(module.router)
 app.include_router(ws_live.router)
+auth.install(app)  # sign-in, people, shared-phone picker; middleware sets request.state (see server/auth/README.md)
 
 
 @app.exception_handler(RequestValidationError)
