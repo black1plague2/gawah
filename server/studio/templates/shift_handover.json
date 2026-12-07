@@ -1,0 +1,80 @@
+{
+  "id": "shift_handover",
+  "name_en": "Shift handover",
+  "name_hi": "शिफ्ट हैंडओवर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "shift",
+      "label_en": "Shift",
+      "label_hi": "शिफ्ट",
+      "type": "choice",
+      "required": true,
+      "choices": [
+        {
+          "value": "shift_a",
+          "label_en": "Shift A (Morning)",
+          "label_hi": "शिफ्ट A (सुबह)",
+          "spoken_aliases": ["shift a", "a", "morning", "सुबह", "शिफ्ट ए"]
+        },
+        {
+          "value": "shift_b",
+          "label_en": "Shift B (Evening)",
+          "label_hi": "शिफ्ट B (शाम)",
+          "spoken_aliases": ["shift b", "b", "evening", "शाम", "शिफ्ट बी"]
+        },
+        {
+          "value": "shift_c",
+          "label_en": "Shift C (Night)",
+          "label_hi": "शिफ्ट C (रात)",
+          "spoken_aliases": ["shift c", "c", "night", "रात", "शिफ्ट सी"]
+        }
+      ],
+      "spoken_aliases": ["shift", "pali", "शिफ्ट", "पाली"]
+    },
+    {
+      "key": "pending_work",
+      "label_en": "Pending work",
+      "label_hi": "बाकी काम",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["pending", "remaining work", "baki", "बाकी काम", "बकाया", "पेंडिंग"]
+    },
+    {
+      "key": "incidents",
+      "label_en": "Any incident in shift",
+      "label_hi": "शिफ्ट में कोई घटना",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["incident", "issue", "ghatna", "घटना", "हादसा", "दिक्कत"]
+    },
+    {
+      "key": "incident_notes",
+      "label_en": "Incident details",
+      "label_hi": "घटना का विवरण",
+      "type": "text",
+      "required": false,
+      "spoken_aliases": ["incident details", "details", "vivran", "विवरण", "नोट"]
+    },
+    {
+      "key": "instructions",
+      "label_en": "Instructions for next shift",
+      "label_hi": "अगली शिफ्ट के लिए निर्देश",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["instructions", "next shift", "nirdesh", "निर्देश", "संदेश"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "shift_incident",
+      "field": "incidents",
+      "op": "is",
+      "value": true,
+      "action": "needs_review",
+      "message_en": "Shift incident logged for supervisor review",
+      "message_hi": "शिफ्ट में घटना दर्ज — सुपरवाइज़र जाँच"
+    }
+  ],
+  "confirm_required": true
+}

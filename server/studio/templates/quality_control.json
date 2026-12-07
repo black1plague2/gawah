@@ -1,0 +1,120 @@
+{
+  "id": "quality_control",
+  "name_en": "Quality control",
+  "name_hi": "गुणवत्ता जाँच",
+  "version": 1,
+  "fields": [
+    {
+      "key": "batch_no",
+      "label_en": "Batch number",
+      "label_hi": "बैच नंबर",
+      "type": "number",
+      "integer": true,
+      "required": true,
+      "min": 1,
+      "max": 9999,
+      "spoken_aliases": ["batch", "bach", "बैच", "बैच नंबर"]
+    },
+    {
+      "key": "measurement",
+      "label_en": "Measurement",
+      "label_hi": "माप",
+      "type": "number",
+      "integer": false,
+      "unit": "mm",
+      "unit_hi": "मिमी",
+      "required": true,
+      "min": 0,
+      "max": 10000,
+      "spoken_aliases": ["measurement", "size", "width", "thickness", "maap", "नाप", "माप", "साइज़"],
+      "spoken_units": ["mm", "millimeter", "मिमी", "मिलीमीटर"]
+    },
+    {
+      "key": "defects",
+      "label_en": "Defects",
+      "label_hi": "खराबी / डिफ़ेक्ट",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 1000,
+      "spoken_aliases": ["defect", "defects", "faults", "kharab", "डिफ़ेक्ट", "खराबी", "नुक्स"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग"]
+    },
+    {
+      "key": "approved",
+      "label_en": "Approved",
+      "label_hi": "मंज़ूर",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["approved", "pass", "ok", "manzoor", "मंज़ूर", "पास", "सही"]
+    },
+    {
+      "key": "defect_type",
+      "label_en": "Main defect",
+      "label_hi": "मुख्य खराबी",
+      "type": "choice",
+      "required": false,
+      "choices": [
+        {
+          "value": "none",
+          "label_en": "None",
+          "label_hi": "कोई नहीं",
+          "spoken_aliases": ["none", "nahi", "कोई नहीं"]
+        },
+        {
+          "value": "dimension",
+          "label_en": "Size / dimension",
+          "label_hi": "माप गलत",
+          "spoken_aliases": ["size", "dimension", "माप"]
+        },
+        {
+          "value": "surface",
+          "label_en": "Surface / crack",
+          "label_hi": "सतह / दरार",
+          "spoken_aliases": ["surface", "crack", "दरार", "सतह"]
+        },
+        {
+          "value": "finish",
+          "label_en": "Colour / finish",
+          "label_hi": "रंग / फ़िनिश",
+          "spoken_aliases": ["colour", "color", "finish", "रंग"]
+        }
+      ],
+      "spoken_aliases": ["defect type", "reason", "वजह", "खराबी का प्रकार"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "measurement_out_of_spec",
+      "field": "measurement",
+      "op": "outside",
+      "min": 9.5,
+      "max": 10.5,
+      "action": "needs_review",
+      "message_en": "Measurement outside 9.5-10.5 mm",
+      "message_hi": "माप 9.5-10.5 मिमी सीमा से बाहर है"
+    },
+    {
+      "id": "defects_high",
+      "field": "defects",
+      "op": "above",
+      "max": 3,
+      "action": "needs_review",
+      "message_en": "Defects are above 3 pcs",
+      "message_hi": "डिफ़ेक्ट 3 पीस से ज़्यादा हैं"
+    },
+    {
+      "id": "qc_rejected",
+      "field": "approved",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Batch not approved",
+      "message_hi": "बैच मंज़ूर नहीं हुआ"
+    }
+  ],
+  "confirm_required": true
+}

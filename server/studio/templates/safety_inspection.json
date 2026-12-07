@@ -1,0 +1,78 @@
+{
+  "id": "safety_inspection",
+  "name_en": "Safety inspection",
+  "name_hi": "सुरक्षा जाँच",
+  "version": 1,
+  "fields": [
+    {
+      "key": "checklist_ok",
+      "label_en": "PPE & safety guards checked",
+      "label_hi": "सुरक्षा सामान व गार्ड जाँच",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["checklist", "ppe", "guard", "helmet", "gloves", "suraksha", "सुरक्षा", "हेलमेट", "दस्ताने", "चेकलिस्ट"]
+    },
+    {
+      "key": "exit_clear",
+      "label_en": "Fire exit & floor clear",
+      "label_hi": "फ़ायर रास्ता और फ़र्श साफ़",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["exit", "fire", "floor", "clear", "rasta", "रास्ता", "फ़र्श", "फर्श", "आग"]
+    },
+    {
+      "key": "hazards_found",
+      "label_en": "Any hazard found",
+      "label_hi": "कोई खतरा मिला",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["hazard", "hazards", "danger", "khatra", "खतरा", "दिक्कत"]
+    },
+    {
+      "key": "hazard_notes",
+      "label_en": "Hazard details",
+      "label_hi": "खतरे का विवरण",
+      "type": "text",
+      "required": false,
+      "spoken_aliases": ["details", "notes", "hazard note", "vivran", "विवरण", "नोट"]
+    },
+    {
+      "key": "inspection_photo",
+      "label_en": "Inspection photo",
+      "label_hi": "जाँच की फ़ोटो",
+      "type": "photo",
+      "required": false,
+      "spoken_aliases": ["photo", "picture", "tasveer", "फ़ोटो", "फोटो", "तस्वीर"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "hazard_needs_review",
+      "field": "hazards_found",
+      "op": "is",
+      "value": true,
+      "action": "needs_review",
+      "message_en": "Hazard reported for supervisor review",
+      "message_hi": "खतरा मिला — सुपरवाइज़र जाँच ज़रूरी"
+    },
+    {
+      "id": "checklist_failed",
+      "field": "checklist_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "PPE or guard check failed",
+      "message_hi": "सुरक्षा सामान जाँच पूरी नहीं हुई"
+    },
+    {
+      "id": "exit_blocked",
+      "field": "exit_clear",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Fire exit or floor is not clear",
+      "message_hi": "फ़ायर रास्ता या फ़र्श साफ़ नहीं है"
+    }
+  ],
+  "confirm_required": true
+}

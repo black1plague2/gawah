@@ -1,0 +1,78 @@
+{
+  "id": "inventory",
+  "name_en": "Inventory log",
+  "name_hi": "स्टॉक रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "material",
+      "label_en": "Material name",
+      "label_hi": "सामग्री का नाम",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["material", "item", "saman", "maal", "सामग्री", "सामान", "माल", "कच्चा माल"]
+    },
+    {
+      "key": "received_qty",
+      "label_en": "Material received",
+      "label_hi": "आया स्टॉक",
+      "type": "number",
+      "integer": false,
+      "unit": "kg",
+      "unit_hi": "किलो",
+      "required": true,
+      "min": 0,
+      "max": 100000,
+      "spoken_aliases": ["received", "inward", "aaya", "आया", "प्राप्त", "रिसीव"],
+      "spoken_units": ["kg", "kilo", "kilogram", "किलो", "लीटर", "पीस"]
+    },
+    {
+      "key": "used_qty",
+      "label_en": "Material used",
+      "label_hi": "खर्च हुआ",
+      "type": "number",
+      "integer": false,
+      "unit": "kg",
+      "unit_hi": "किलो",
+      "required": true,
+      "min": 0,
+      "max": 100000,
+      "spoken_aliases": ["used", "consumed", "kharch", "लगा", "खर्च", "इस्तेमाल"],
+      "spoken_units": ["kg", "kilo", "kilogram", "किलो", "लीटर", "पीस"]
+    },
+    {
+      "key": "remaining_qty",
+      "label_en": "Remaining stock",
+      "label_hi": "बचा स्टॉक",
+      "type": "number",
+      "integer": false,
+      "unit": "kg",
+      "unit_hi": "किलो",
+      "required": true,
+      "min": 0,
+      "max": 100000,
+      "spoken_aliases": ["remaining", "balance", "stock", "bacha", "बचा", "बाकी", "स्टॉक"],
+      "spoken_units": ["kg", "kilo", "kilogram", "किलो", "लीटर", "पीस"]
+    },
+    {
+      "key": "supplier_note",
+      "label_en": "Supplier / lot note",
+      "label_hi": "सप्लायर नोट",
+      "type": "text",
+      "required": false,
+      "spoken_aliases": ["note", "supplier", "lot", "नोट", "सप्लायर"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "low_stock",
+      "field": "remaining_qty",
+      "op": "below",
+      "min": 10,
+      "action": "needs_review",
+      "message_en": "Remaining stock below 10 kg",
+      "message_hi": "बचा स्टॉक 10 किलो से कम है"
+    }
+  ],
+  "confirm_required": true
+}

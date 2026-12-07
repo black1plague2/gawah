@@ -1,0 +1,95 @@
+{
+  "id": "production",
+  "name_en": "Production log",
+  "name_hi": "उत्पादन रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "batch_no",
+      "label_en": "Batch number",
+      "label_hi": "बैच नंबर",
+      "type": "number",
+      "integer": true,
+      "required": true,
+      "min": 1,
+      "max": 9999,
+      "spoken_aliases": ["batch", "bach", "baich", "batch number", "बैच", "बॅच", "बेच", "बैच नंबर"]
+    },
+    {
+      "key": "quantity",
+      "label_en": "Quantity",
+      "label_hi": "मात्रा",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 100000,
+      "spoken_aliases": ["quantity", "qty", "matra", "count", "मात्रा", "गिनती", "पीस", "माल"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग", "unit", "units"]
+    },
+    {
+      "key": "machine",
+      "label_en": "Machine",
+      "label_hi": "मशीन",
+      "type": "choice",
+      "choices_from": "station_machines",
+      "required": true,
+      "spoken_aliases": ["machine", "mashin", "मशीन"]
+    },
+    {
+      "key": "temperature_c",
+      "label_en": "Temperature",
+      "label_hi": "तापमान",
+      "type": "number",
+      "integer": true,
+      "unit": "°C",
+      "unit_hi": "डिग्री",
+      "required": true,
+      "min": 0,
+      "max": 400,
+      "witness": "dial",
+      "tolerance": 5,
+      "dial_hint": "Read the temperature gauge needle or digital display in degrees Celsius.",
+      "spoken_aliases": ["temperature", "temp", "tapman", "taapmaan", "तापमान", "टेम्परेचर", "टेंपरेचर"],
+      "spoken_units": ["degree", "degrees", "celsius", "centigrade", "digri", "डिग्री", "सेल्सियस"]
+    },
+    {
+      "key": "rejects",
+      "label_en": "Rejects",
+      "label_hi": "रिजेक्ट",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 1000,
+      "spoken_aliases": ["reject", "rejects", "rejected", "rejection", "rijekt", "रिजेक्ट", "रिजेक्टेड", "kharab", "kharaab", "खराब"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "temp_out_of_limit",
+      "field": "temperature_c",
+      "op": "outside",
+      "min": 170,
+      "max": 190,
+      "action": "needs_review",
+      "message_en": "Temperature is outside 170-190 °C",
+      "message_hi": "तापमान 170-190 डिग्री सीमा से बाहर है"
+    },
+    {
+      "id": "rejects_over_limit",
+      "field": "rejects",
+      "op": "above",
+      "max": 5,
+      "action": "needs_review",
+      "message_en": "Rejects are above 5 pcs",
+      "message_hi": "रिजेक्ट 5 पीस से ज़्यादा हैं"
+    }
+  ],
+  "confirm_required": true
+}

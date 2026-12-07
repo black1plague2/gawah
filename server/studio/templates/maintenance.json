@@ -1,0 +1,76 @@
+{
+  "id": "maintenance",
+  "name_en": "Maintenance log",
+  "name_hi": "मरम्मत रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "machine",
+      "label_en": "Machine",
+      "label_hi": "मशीन",
+      "type": "choice",
+      "choices_from": "station_machines",
+      "required": true,
+      "spoken_aliases": ["machine", "mashin", "मशीन"]
+    },
+    {
+      "key": "breakdown",
+      "label_en": "Breakdown / problem",
+      "label_hi": "खराबी",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["breakdown", "problem", "fault", "kharabi", "खराबी", "ब्रेकडाउन", "दिक्कत"]
+    },
+    {
+      "key": "repair_done",
+      "label_en": "Repair done",
+      "label_hi": "मरम्मत हो गई",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["repair", "repaired", "fixed", "marammat", "मरम्मत", "ठीक"]
+    },
+    {
+      "key": "downtime_min",
+      "label_en": "Downtime",
+      "label_hi": "बंद समय",
+      "type": "number",
+      "integer": true,
+      "unit": "min",
+      "unit_hi": "मिनट",
+      "required": true,
+      "min": 0,
+      "max": 1440,
+      "spoken_aliases": ["downtime", "band", "ruka", "बंद", "डाउनटाइम", "रुकना"],
+      "spoken_units": ["minute", "minutes", "min", "मिनट"]
+    },
+    {
+      "key": "parts_used",
+      "label_en": "Parts replaced",
+      "label_hi": "बदले गए पुर्ज़े",
+      "type": "text",
+      "required": false,
+      "spoken_aliases": ["parts", "spare", "purze", "पुर्ज़े", "पार्ट्स"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "long_downtime",
+      "field": "downtime_min",
+      "op": "above",
+      "max": 60,
+      "action": "needs_review",
+      "message_en": "Downtime over 60 minutes",
+      "message_hi": "मशीन 60 मिनट से ज़्यादा बंद रही"
+    },
+    {
+      "id": "repair_pending",
+      "field": "repair_done",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Repair not finished yet",
+      "message_hi": "मरम्मत अभी पूरी नहीं हुई"
+    }
+  ],
+  "confirm_required": true
+}
