@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config
 from .api.body_limit import BodyLimitMiddleware
 from .api import (routes_analyst, routes_config, routes_demo, routes_downtime, routes_events, routes_export, routes_parse,
-                  routes_rows, routes_savings, routes_seal, ws_live)
+                  routes_registers, routes_rows, routes_savings, routes_seal, ws_live)
 
 
 @asynccontextmanager
@@ -25,7 +25,7 @@ app.add_middleware(BodyLimitMiddleware)  # innermost: its 413 still gets gzip an
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # HTTP only; the WebSocket is untouched
 from .api.routes_witness import router as witness_router; app.include_router(witness_router)
 for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_rows, routes_events, routes_export,
-               routes_downtime, routes_savings, routes_seal):
+               routes_downtime, routes_savings, routes_seal, routes_registers):
     app.include_router(module.router)
 app.include_router(ws_live.router)
 

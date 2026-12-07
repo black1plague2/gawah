@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from .. import config
 from ..domain.contracts import SavingsInputs, SavingsResponse
 from ..store import events, savings
+from ..tenancy import current_factory_id, legacy_station
 
 router = APIRouter()
 
@@ -17,7 +18,7 @@ router = APIRouter()
 def estimate(request: Request, response: Response, station_id: str = config.STATION["id"],
              from_date: date | None = Query(None, alias="from"),
              to_date: date | None = Query(None, alias="to")):
-    station = config.get_station(station_id)
+    station = legacy_station(request, station_id)
     if station is None:
         return JSONResponse(status_code=404, content={"error": "unknown_station", "message": station_id})
     if events.out_of_bounds(from_date, to_date):
@@ -29,7 +30,7 @@ def estimate(request: Request, response: Response, station_id: str = config.STAT
     overrides = {key: request.query_params[key] for key in SavingsInputs.model_fields
                  if key in request.query_params}
     try:
-        result, provenance = savings.estimate(station, first, last, overrides)
+        result, provenance = savings.estimate(station, first, last, overrides, current_factory_id(request))
     except (ValidationError, ValueError):
         return JSONResponse(status_code=422, content={"error": "invalid_savings",
                             "message": "Savings inputs must be finite numbers within their allowed ranges"})

@@ -14,9 +14,11 @@ def save_error(state) -> dict | None:
         return {"error": "already_saved", "message": "This draft has already been saved."}
     draft = state.get("draft") or {}
     fields = draft.get("fields") or {}
+    kind = state.get("draft_kind")
+    # A register draft is complete only when the register engine says so: it checked every required field.
+    missing = kind != "entry" and any(fields.get(key) is None for key in (DOWNTIME_FIELDS if kind == "downtime" else FIELDS))
     if (not draft_id or draft.get("draft_id") != draft_id or draft.get("status") != "complete" or draft.get("problems")
-            or any(fields.get(key) is None for key in
-                (DOWNTIME_FIELDS if state.get("draft_kind") == "downtime" else FIELDS))):
+            or missing):
         return {"error": "incomplete_draft", "message": "Complete the draft and read it back before saving."}
     if state.get("confirmed_draft_id") != draft_id:
         return {"error": "unconfirmed_draft", "message": "Wait for haan for the current read-back."}

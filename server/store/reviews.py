@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, StrictInt, field_validator
 
+from ..tenancy import DEFAULT_FACTORY
 from . import db, events, seal
 
 Decision = Literal["accept_spoken", "accept_dial", "reject"]
@@ -49,7 +50,7 @@ class ReviewError(ValueError):
         self.status_code = status_code
 
 
-def create(row_id: int, data: ReviewIn) -> dict:
+def create(row_id: int, data: ReviewIn, factory_id: str = DEFAULT_FACTORY) -> dict:
     """Return the sealed review, or raise ReviewError (404, 409 or 422).
 
     Accepted temperatures come from the original observation. An optional
@@ -61,7 +62,8 @@ def create(row_id: int, data: ReviewIn) -> dict:
         placeholder = "%s" if postgres else "?"
         if postgres:
             conn.execute("SELECT pg_advisory_xact_lock(%s)", (db.PG_SEED_LOCK,))
-        row = conn.execute(f"SELECT * FROM rows WHERE id = {placeholder}", (row_id,)).fetchone()
+        row = conn.execute(f"SELECT * FROM rows WHERE id = {placeholder} AND factory_id = {placeholder}",
+                           (row_id, factory_id)).fetchone()
         if row is None:
             raise ReviewError(404, "Record not found")
         if not row["needs_review"]:
@@ -79,14 +81,15 @@ def create(row_id: int, data: ReviewIn) -> dict:
             raise ReviewError(422, "Temperature must match the selected observation")
         values = {"row_id": row_id, "decision": data.decision, "temperature_c": temperature,
                   "note": data.note, "reviewer": data.reviewer, "created_at": db.iso(db.now())}
+        values["factory_id"] = factory_id
         values["prev_hash"], values["seal_hash"] = seal.stamp(conn, "reviews", values)
-        columns = db.REVIEW_COLUMNS
+        columns = (*db.REVIEW_COLUMNS, "factory_id")
         sql = f"INSERT INTO reviews ({', '.join(columns)}) VALUES ({', '.join([placeholder] * len(columns))})"
         params = [values[c] for c in columns]
         if postgres:
             return dict(conn.execute(sql + " RETURNING *", params).fetchone())
         review_id = conn.execute(sql, params).lastrowid
-        return {"id": review_id, **values}
+        return {"id": review_id, **{k: v for k, v in values.items() if k != "factory_id"}}
 
     if postgres:
         return db._pg(save)
@@ -105,9 +108,9 @@ def attach(rows: list[dict]) -> list[dict]:
     return [{**r, "review": by_row.get(r["id"])} for r in rows]
 
 
-def between(station_id: str, first: date, last: date) -> list[dict]:
+def between(station_id: str, first: date, last: date, factory_id: str = DEFAULT_FACTORY) -> list[dict]:
     """Reviews created on these IST days, including reviews of older records."""
     start, end = events.day_bounds(first, last)
     return db.query("SELECT reviews.* FROM reviews JOIN rows ON rows.id = reviews.row_id "
-                    "WHERE rows.station_id = ? AND reviews.created_at >= ? AND reviews.created_at < ? "
-                    "ORDER BY reviews.id", (station_id, start, end))
+                    "WHERE reviews.factory_id = ? AND rows.station_id = ? AND reviews.created_at >= ? "
+                    "AND reviews.created_at < ? ORDER BY reviews.id", (factory_id, station_id, start, end))

@@ -18,7 +18,9 @@ from .. import config
 from ..agents import live_agent, tools
 from ..domain import live_protocol as protocol
 from ..domain import parser
+from ..registers import store as register_store
 from ..store import witness_store
+from ..tenancy import current_factory_id, legacy_station
 from . import limits
 
 router = APIRouter()
@@ -84,7 +86,7 @@ class Conversation:
                 self.request_speech(draft)
                 return True
             if result.get("answer") == "yes" and result.get("confirmed_draft_id"):
-                is_record = state.get("draft_kind") != "downtime"
+                is_record = state.get("draft_kind") not in ("downtime", "entry")
                 row = tools.save_record(context)
                 await socket.send_json(protocol.Tool(name="save_record", result=row).model_dump(mode="json"))
                 if is_record and "id" in row:
@@ -95,10 +97,10 @@ class Conversation:
         await socket.send_json(draft.model_dump(mode="json"))
         self.visible_id = draft.draft_id
 
-    async def show_downtime(self, socket, result):
-        """Downtime drafts have no frozen Draft message; the tool result carries them."""
+    async def show_downtime(self, socket, result, name="log_downtime"):
+        """Downtime and register drafts have no frozen Draft message; the tool result carries them."""
         self.visible_id = result["draft_id"]
-        await socket.send_json(protocol.Tool(name="log_downtime", result=result).model_dump(mode="json"))
+        await socket.send_json(protocol.Tool(name=name, result=result).model_dump(mode="json"))
         self.speak(result["say"].get("text") or result["say"]["hi"])
 
     def request_speech(self, draft):
@@ -189,7 +191,7 @@ async def _upstream(socket, queue, conversation):
         elif isinstance(event, protocol.WitnessAttach):
             state = tools.get_session_state(conversation.token)
             try:  # The station comes from the session; the reading stays server-held.
-                witness_store.resolve(event.witness_id, state["station_id"], None)
+                witness_store.resolve(event.witness_id, state["station_id"], None, state.get("factory_id", "default"))
                 received = witness_store.received_at(event.witness_id)
                 if received is None or received < state.get("last_closed_at", 0.0):
                     raise ValueError("Photo upload started before the last record was closed")
@@ -261,18 +263,19 @@ async def _downstream(socket, runner, session, queue, run_config, conversation):
                                 continue
                             await conversation.show_draft(socket, message)
                             conversation.request_speech(message)
-                    elif (isinstance(message, protocol.Tool) and message.name == "log_downtime"
-                          and message.result.get("draft_id")):
+                    elif (isinstance(message, protocol.Tool) and message.result.get("draft_id")
+                          and (message.name == "log_downtime"
+                               or (message.name in {"propose_record", "confirm"} and "values" in message.result))):
                         async with conversation.lock:
                             state = tools.get_session_state(conversation.token)
                             if state.get("draft_id") == message.result["draft_id"]:
-                                await conversation.show_downtime(socket, message.result)
+                                await conversation.show_downtime(socket, message.result, message.name)
                     else:
                         await socket.send_json(message.model_dump(mode="json"))
 
 
 @router.websocket("/ws/live")
-async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
+async def live(socket: WebSocket, station: str = "", lang: str = "hi", register: str = ""):
     global _active
     origin = socket.headers.get("origin")
     if origin is not None and urlsplit(origin).netloc != socket.headers.get("host", ""):
@@ -293,7 +296,18 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
     queue = LiveRequestQueue()
     code = 1000
     try:
-        station_data = config.get_station(station)
+        factory_id = current_factory_id(socket)
+        station_data = legacy_station(socket, station)  # the original production stations: the original flow
+        template = register_session = None
+        if station_data is None and config.get_lang(lang) is not None:
+            station_data = register_store.get_station(factory_id, station)
+            register_id = register or (station_data["register_ids"][0] if station_data else "")
+            template = station_data and register_store.template_for_station(factory_id, station_data, register_id)
+            if template is None:
+                station_data = None
+            else:
+                register_session = {"factory_id": factory_id, "template": template, "station": station_data,
+                                    "worker_id": getattr(socket.state, "user_id", None)}
         if station_data is None or config.get_lang(lang) is None:
             raise ProtocolError("Choose a known station and language.")
         if not live_agent.vertex_ready():
@@ -301,8 +315,10 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
                 "Gemini Live is unavailable. Use browser speech or typed input.").model_dump())
             code = 1013
             return
-        runner = live_agent.build_runner()
-        token = tools.register_session({"station_id": station, "lang": lang})
+        runner = (live_agent.build_runner(template=template, station=station_data) if template is not None
+                  else live_agent.build_runner())
+        token = tools.register_session({"station_id": station, "lang": lang, "factory_id": factory_id,
+                                        **({"register_session": register_session} if register_session else {})})
         conversation = Conversation(token, queue)
         session = await runner.session_service.create_session(
             app_name=live_agent.APP_NAME, user_id=uuid4().hex,
@@ -310,7 +326,9 @@ async def live(socket: WebSocket, station: str = "", lang: str = "hi"):
         )
         tasks = [asyncio.create_task(_upstream(socket, queue, conversation)),
                  asyncio.create_task(_downstream(socket, runner, session, queue,
-                                                live_agent.build_run_config(station_data, lang), conversation))]
+                                                live_agent.build_run_config(station_data, lang, template)
+                                                if template is not None
+                                                else live_agent.build_run_config(station_data, lang), conversation))]
         done, _ = await asyncio.wait(tasks, timeout=SESSION_TIMEOUT, return_when=asyncio.FIRST_COMPLETED)
         if not done:
             raise TimeoutError

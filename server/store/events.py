@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from .. import config
 from ..store import db
+from ..tenancy import DEFAULT_FACTORY
 
 # ponytail: India has kept UTC+05:30 with no daylight saving since 1945, so a fixed offset is exact and needs no tzdata
 # in the slim container. Use zoneinfo if a station ever sits in a zone with daylight saving.
@@ -33,22 +34,24 @@ def to_ist(created_at: str) -> str:
     return datetime.strptime(created_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(IST).isoformat()
 
 
-def add_event(station_id: str, kind: str, first_try: bool, engine: str, lang: str) -> None:
-    db.query("INSERT INTO events (created_at, station_id, kind, first_try, engine, lang) VALUES (?, ?, ?, ?, ?, ?)",
-           (db.iso(db.now()), station_id, kind, first_try, engine, lang))
+def add_event(station_id: str, kind: str, first_try: bool, engine: str, lang: str,
+              factory_id: str = DEFAULT_FACTORY) -> None:
+    db.query("INSERT INTO events (created_at, station_id, kind, first_try, engine, lang, factory_id) "
+             "VALUES (?, ?, ?, ?, ?, ?, ?)",
+             (db.iso(db.now()), station_id, kind, first_try, engine, lang, factory_id))
 
 
-def events_on(station_id: str, day: date) -> list[dict]:
+def events_on(station_id: str, day: date, factory_id: str = DEFAULT_FACTORY) -> list[dict]:
     start, end = day_bounds(day, day)
-    return db.query("SELECT * FROM events WHERE station_id = ? AND created_at >= ? AND created_at < ? ORDER BY id",
-                  (station_id, start, end))
+    return db.query("SELECT * FROM events WHERE factory_id = ? AND station_id = ? AND created_at >= ? "
+                    "AND created_at < ? ORDER BY id", (factory_id, station_id, start, end))
 
 
-def rows_between(station_id: str, first: date, last: date) -> list[dict]:
+def rows_between(station_id: str, first: date, last: date, factory_id: str = DEFAULT_FACTORY) -> list[dict]:
     """Rows logged on the Asia/Kolkata days first to last, oldest first, with the flags as booleans."""
     start, end = day_bounds(first, last)
-    rows = db.query("SELECT * FROM rows WHERE station_id = ? AND created_at >= ? AND created_at < ? ORDER BY id",
-                  (station_id, start, end))
+    rows = db.query("SELECT * FROM rows WHERE factory_id = ? AND station_id = ? AND created_at >= ? "
+                    "AND created_at < ? ORDER BY id", (factory_id, station_id, start, end))
     for r in rows:
         r["temp_out_of_limit"], r["rejects_over_limit"] = bool(r["temp_out_of_limit"]), bool(r["rejects_over_limit"])
         r["needs_review"] = bool(r["needs_review"])
@@ -84,14 +87,14 @@ def shift_summary(rows: list[dict], station: dict) -> dict:
             "last_log_at": max((r["created_at"] for r in rows), default=None)}
 
 
-def stats(station_id: str, day: date) -> dict:
-    events = events_on(station_id, day)
+def stats(station_id: str, day: date, factory_id: str = DEFAULT_FACTORY) -> dict:
+    events = events_on(station_id, day, factory_id)
     return {"date": day.isoformat(), "station_id": station_id, "total": tally(events),
             "by_engine": tally_by(events, "engine"), "by_lang": tally_by(events, "lang"),
-            "shift": shift_summary(rows_between(station_id, day, day), config.get_station(station_id))}
+            "shift": shift_summary(rows_between(station_id, day, day, factory_id), config.get_station(station_id))}
 
 
-def pareto(station_id: str, day: date) -> dict:
+def pareto(station_id: str, day: date, factory_id: str = DEFAULT_FACTORY) -> dict:
     """Sorted totals and cumulative percentages for one station's IST day."""
     from . import downtime
 
@@ -106,10 +109,10 @@ def pareto(station_id: str, day: date) -> dict:
         return result
 
     rejects = {}
-    for row in rows_between(station_id, day, day):
+    for row in rows_between(station_id, day, day, factory_id):
         rejects[row["machine"]] = rejects.get(row["machine"], 0) + row["rejects"]
     durations = {}
-    for row in downtime.list_downtime(station_id, day):
+    for row in downtime.list_downtime(station_id, day, factory_id):
         durations[row.reason_code] = durations.get(row.reason_code, 0) + row.minutes
     return {"date": day.isoformat(), "station_id": station_id,
             "rejects_by_machine": summarize(rejects, "machine", "rejects"),

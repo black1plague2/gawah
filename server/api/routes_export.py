@@ -5,11 +5,12 @@ import io
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, Response
 
 from .. import config
 from ..store import events, reviews
+from ..tenancy import current_factory_id
 from ..domain.contracts import ErrorBody, RowsRangeResponse
 from .routes_rows import ReviewedRow
 
@@ -50,7 +51,7 @@ def csv_cell(column: str, value) -> str:
 
 
 @router.get("/api/rows.csv", responses={200: {"content": {"text/csv": {}}}, 422: {"model": ErrorBody}})
-def rows_csv(from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
+def rows_csv(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
     span = _range(from_date, to_date)
     if span is None:
         return _bad_range()
@@ -58,7 +59,7 @@ def rows_csv(from_date: Optional[date] = Query(None, alias="from"), to_date: Opt
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
-    for row in events.rows_between(station, *span):
+    for row in events.rows_between(station, *span, current_factory_id(request)):
         writer.writerow([csv_cell(c, row[c]) for c in CSV_COLUMNS])
     name = f"gawah-{station}-{span[0].isoformat()}-to-{span[1].isoformat()}.csv"
     return Response(content="﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
@@ -66,9 +67,9 @@ def rows_csv(from_date: Optional[date] = Query(None, alias="from"), to_date: Opt
 
 
 @router.get("/api/rows.json", response_model=ReviewedRowsRangeResponse, responses={422: {"model": ErrorBody}})
-def rows_json(from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
+def rows_json(request: Request, from_date: Optional[date] = Query(None, alias="from"), to_date: Optional[date] = Query(None, alias="to")):
     span = _range(from_date, to_date)
     if span is None:
         return _bad_range()
     return {"from_date": span[0].isoformat(), "to_date": span[1].isoformat(),
-            "rows": reviews.attach(events.rows_between(config.STATION["id"], *span))}
+            "rows": reviews.attach(events.rows_between(config.STATION["id"], *span, current_factory_id(request)))}

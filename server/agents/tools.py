@@ -12,6 +12,7 @@ from .. import config
 from ..domain import parser
 from ..domain.parser import downtime as downtime_parser
 from ..domain.contracts import DowntimeIn, RowIn
+from ..registers import entries as register_entries, store as register_store, voice as register_voice
 from ..store import db, events, witness_store
 from . import witness
 from .guards import save_error
@@ -58,6 +59,8 @@ def _source(state) -> str:
 def propose_record(utterance: str, tool_context: ToolContext) -> dict:
     """Parse the worker's exact words; return the question or read-back to speak."""
     state = _state(tool_context)
+    if state.get("register_session"):
+        return _propose_entry(state, utterance)
     previous = state.get("draft") or {}
     if state.get("draft_kind") == "downtime":  # a record never continues a downtime draft
         previous, state["expect"] = {}, None
@@ -68,6 +71,51 @@ def propose_record(utterance: str, tool_context: ToolContext) -> dict:
     _set_draft(state, result)
     state["transcript"] = " ".join(filter(None, [state.get("transcript", ""), utterance]))[-1000:]
     return result
+
+
+def _propose_entry(state, utterance):
+    """The register-driven version of propose_record: the station's register decides the fields."""
+    reg = state["register_session"]
+    continuing = state.get("draft_kind") == "entry"
+    result = register_voice.parse(
+        reg["template"], reg["station"], utterance, draft=(state.get("draft") or {}).get("values") if continuing else None,
+        expect=state.get("expect") if continuing else None, lang=state.get("lang", "hi"),
+        attachments=state.get("attachments"))
+    _set_draft(state, result, kind="entry")
+    state["transcript"] = " ".join(filter(None, [state.get("transcript", "") if continuing else "", utterance]))[-1000:]
+    return result
+
+
+def _save_entry(state):
+    """Save the confirmed register draft through the same entry engine as POST /api/entries."""
+    reg = state["register_session"]
+    template, draft_id = reg["template"], state["draft_id"]
+    values = state["draft"]["values"]
+    witnesses = {}
+    if state.get("witness_id"):  # the one uploaded dial photo belongs to the first dial field that has a value
+        dial = next((f.key for f in template.dial_fields() if f.key in values), None)
+        if dial:
+            witnesses[dial] = state["witness_id"]
+    data = dict(register_id=template.id, register_version=template.version, station_id=reg["station"]["id"],
+                values=values, source=_entry_source(state), transcript=state.get("transcript", ""))
+    try:
+        try:
+            entry = register_entries.create(reg["factory_id"], register_entries.EntryIn(**data, witnesses=witnesses),
+                                            worker_id=reg.get("worker_id"))
+        except register_entries.EntryError as exc:
+            if not witnesses or "witness" not in exc.message:
+                raise
+            entry = register_entries.create(reg["factory_id"], register_entries.EntryIn(**data),  # photo gone: no witness
+                                            worker_id=reg.get("worker_id"))
+    except register_entries.EntryError as exc:
+        return {"error": exc.error, "message": exc.message}
+    state["saved_draft_ids"] = [*state.get("saved_draft_ids", []), draft_id]
+    _reset_draft(state)
+    return entry.model_dump(mode="json")
+
+
+def _entry_source(state) -> str:
+    return "typed" if state.get("input_source") == "typed" else "voice"
 
 
 def _set_draft(state, result, kind="record"):
@@ -115,6 +163,8 @@ def save_record(tool_context: ToolContext) -> dict:
     state = _state(tool_context)
     if refusal := save_error(state):
         return refusal
+    if state.get("register_session"):
+        return _save_entry(state)
     if db.table_full("downtime" if state.get("draft_kind") == "downtime" else "rows"):
         return {"error": "log_full", "message": "The demo log is full; the record was not saved."}
     draft_id = state["draft_id"]
@@ -168,6 +218,8 @@ def _downtime_say(result, station, lang):
 def log_downtime(utterance: str, tool_context: ToolContext) -> dict:
     """Parse the worker's exact words as a downtime draft; only the worker's answer saves it."""
     state = _state(tool_context)
+    if state.get("register_session"):
+        return {"error": "not_available", "message": "This station keeps a register without a downtime tool."}
     station = config.get_station(state["station_id"])
     lang = state.get("lang", "hi")
     continuing = state.get("draft_kind") == "downtime"
@@ -184,6 +236,8 @@ def log_downtime(utterance: str, tool_context: ToolContext) -> dict:
 def check_dial(tool_context: ToolContext) -> dict:
     """Compare the uploaded dial photo with the current draft temperature."""
     state = _state(tool_context)
+    if state.get("register_session"):
+        return _check_entry_dial(state)
     fields = (state.get("draft") or {}).get("fields") or {}
     if not state.get("witness_id"):
         return {"status": "not_available"}
@@ -195,6 +249,25 @@ def check_dial(tool_context: ToolContext) -> dict:
         return {"status": "not_available"}
 
 
+def _check_entry_dial(state) -> dict:
+    reg = state["register_session"]
+    values = (state.get("draft") or {}).get("values") or {}
+    field = next((f for f in reg["template"].dial_fields() if f.key in values), None)
+    if field is None or not state.get("witness_id"):
+        return {"status": "not_available"}
+    try:
+        attached = witness_store.resolve(state["witness_id"], reg["station"]["id"], values[field.key],
+                                         reg["factory_id"], field)
+    except ValueError:
+        return {"status": "not_available"}
+    return {"result": attached["witness"].model_dump(), "photo_url": attached["photo_url"]}
+
+
 def shift_status(tool_context: ToolContext) -> dict:
     """Return this station's existing shift summary for today in India."""
-    return events.stats(_state(tool_context)["station_id"], events.today())["shift"]
+    state = _state(tool_context)
+    if reg := state.get("register_session"):
+        today = events.today()
+        found = register_store.list_entries(reg["factory_id"], station_id=reg["station"]["id"], first=today, last=today)
+        return {"entries_today": len(found), "needs_review": sum(1 for e in found if e["status"] == "needs_review")}
+    return events.stats(state["station_id"], events.today())["shift"]

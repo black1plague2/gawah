@@ -11,6 +11,7 @@ from .. import config
 from ..domain import demo_day
 from ..domain.contracts import DowntimeIn
 from ..store import db, events
+from ..tenancy import legacy_station
 from . import limits
 
 router = APIRouter()
@@ -42,6 +43,8 @@ def _real_rows_today() -> int:
 def seed_day(request: Request):
     if refusal := limits.write_refusal(request):
         return refusal
+    if legacy_station(request, config.STATION["id"]) is None:  # sample data belongs to the demo factory only
+        return JSONResponse(status_code=404, content={"error": "not_demo", "message": "Sample shifts are only for the demo."})
     has_records = JSONResponse(status_code=409, content={
         "error": "has_records", "message": "Today already has records, so nothing was added. Carry on to step 2."})
     # The records check comes first so a second judge on a shared IP gets the friendly answer, not "wait a minute".

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from .. import config
 from ..agents import analyst
+from ..tenancy import legacy_station
 from . import limits
 
 router = APIRouter()
@@ -29,7 +30,7 @@ async def ask(body: AnalystQuestion, request: Request):
     if refusal := limits.analyst_refusal(request):
         return refusal
     station_id = body.station_id if body.station_id is not None else config.STATION["id"]
-    if config.get_station(station_id) is None:
+    if legacy_station(request, station_id) is None:
         return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
     try:
         return await analyst.answer(body.question, station_id)
@@ -48,7 +49,7 @@ async def handover(body: HandoverRequest, request: Request):
     if refusal := limits.analyst_refusal(request):
         return refusal
     station_id = body.station_id if body.station_id is not None else config.STATION["id"]
-    if config.get_station(station_id) is None:
+    if legacy_station(request, station_id) is None:
         return JSONResponse(status_code=422, content={"error": "unknown_station", "message": "Unknown station."})
     try:
         return await analyst.handover(station_id, body.lang)

@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from threading import Lock
 
 from .. import config
+from ..registers import idempotency, schema as register_schema
+from ..tenancy import DEFAULT_FACTORY
 from . import seed, seal
 from ..domain.contracts import DowntimeIn, WitnessResult
 
@@ -41,6 +43,10 @@ ROW_ADDITIONS = {
     "prev_hash": "TEXT",
 }
 COLUMNS += tuple(ROW_ADDITIONS)
+# Every data table also says which factory a record belongs to. It is not part of the seal for the older tables
+# (their seals were made before it existed); each factory has its own chain, so moving a record breaks the chain.
+FACTORY_TABLES = ("rows", "downtime", "events", "reviews")
+FACTORY_COLUMN = f"TEXT NOT NULL DEFAULT '{DEFAULT_FACTORY}'"
 ROW_DEFAULTS = {"photo_url": None, "photo_sha256": None, "witness_reading": None, "witness_status": "none",
                 "needs_review": False, "seal_hash": None, "prev_hash": None}
 DOWNTIME_SCHEMA = """CREATE TABLE IF NOT EXISTS downtime (
@@ -122,9 +128,11 @@ def _insert_values(station, fields, created_at, table):
 
 
 def _insert(conn: sqlite3.Connection, station: dict | None, fields: dict, created_at: datetime,
-            *, table: str = "rows") -> int:
+            *, table: str = "rows", factory_id: str = DEFAULT_FACTORY) -> int:
     row, columns = _insert_values(station, fields, created_at, table)
+    row["factory_id"] = factory_id  # picks the chain; the older tables do not hash it
     row["prev_hash"], row["seal_hash"] = seal.stamp(conn, table, row)
+    columns = (*columns, "factory_id")
     cur = conn.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
                        [row[c] for c in columns])
     return cur.lastrowid
@@ -143,6 +151,13 @@ def _connect() -> sqlite3.Connection:
     conn.execute(DOWNTIME_SCHEMA)
     conn.execute(REVIEWS_SCHEMA)
     conn.execute(EVENTS_SCHEMA)
+    for ddl in register_schema.ENTRY_TABLES:
+        conn.execute(ddl)
+    for table in FACTORY_TABLES:
+        if "factory_id" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN factory_id {FACTORY_COLUMN}")
+    for ddl in register_schema.INDEXES:
+        conn.execute(ddl)
     if conn.execute("SELECT COUNT(*) FROM rows").fetchone()[0] == 0:
         for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
             _insert(conn, config.STATION, fields, created_at)
@@ -175,11 +190,14 @@ def _pg_url() -> str:
     return os.environ.get("DATABASE_URL", "").strip()
 
 
-def _pg_insert(conn, station: dict | None, fields: dict, created_at: datetime, *, table: str = "rows") -> dict:
+def _pg_insert(conn, station: dict | None, fields: dict, created_at: datetime, *, table: str = "rows",
+               factory_id: str = DEFAULT_FACTORY) -> dict:
     row, columns = _insert_values(station, fields, created_at, table)
     # Serializes chain advancement across both observation tables, including seeds.
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (PG_SEED_LOCK,))
+    row["factory_id"] = factory_id
     row["prev_hash"], row["seal_hash"] = seal.stamp(conn, table, row)
+    columns = (*columns, "factory_id")
     return conn.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(['%s'] * len(columns))}) RETURNING *",
                         [row[c] for c in columns]).fetchone()
 
@@ -205,6 +223,12 @@ def _pg(work):
                                  .replace("row_id INTEGER", "row_id BIGINT"))
                     conn.execute(EVENTS_SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
                                  .replace("first_try INTEGER", "first_try BOOLEAN"))
+                    for ddl in register_schema.ENTRY_TABLES:
+                        conn.execute(ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
+                    for table in FACTORY_TABLES:
+                        conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS factory_id {FACTORY_COLUMN}")
+                    for ddl in register_schema.INDEXES:
+                        conn.execute(ddl)
                     if conn.execute("SELECT COUNT(*) AS n FROM rows").fetchone()["n"] == 0:
                         for created_at, fields in seed.seed_rows(now() - timedelta(hours=3)):
                             _pg_insert(conn, config.STATION, fields, created_at)
@@ -214,37 +238,59 @@ def _pg(work):
 
 
 def add_row(station: dict, fields: dict, *, witness: WitnessResult | None = None,
-            photo_url: str | None = None, photo_sha256: str | None = None) -> dict:
-    """Insert validated fields with server-owned witness and photo metadata."""
+            photo_url: str | None = None, photo_sha256: str | None = None,
+            factory_id: str = DEFAULT_FACTORY, idempotency_key: str | None = None, render=None) -> dict:
+    """Insert validated fields with server-owned witness and photo metadata.
+
+    With an idempotency key the answer `render(row)` returns is stored in the same transaction; a second call with
+    the key raises idempotency.Replay (the first answer) and saves nothing."""
     fields = {**fields, **ROW_DEFAULTS, "photo_url": photo_url, "photo_sha256": photo_sha256,
               "witness_reading": witness.reading if witness else None,
               "witness_status": witness.status if witness else "none"}
+
+    def remember(conn, row):
+        if idempotency_key:
+            idempotency.remember(conn, factory_id, "rows", idempotency_key, 201,
+                                 render(row) if render else row, iso(now()))
+
     if _pg_url():
-        return dict(_pg(lambda conn: _pg_insert(conn, station, fields, now())))
+        def work(conn):
+            if idempotency_key:
+                conn.execute("SELECT pg_advisory_xact_lock(%s)", (PG_SEED_LOCK,))
+                idempotency.check(conn, factory_id, "rows", idempotency_key)
+            row = dict(_pg_insert(conn, station, fields, now(), factory_id=factory_id))
+            remember(conn, row)
+            return row
+        return _pg(work)
     with closing(_connect()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
-        row_id = _insert(conn, station, fields, now())
-        return dict(conn.execute("SELECT * FROM rows WHERE id = ?", (row_id,)).fetchone())
+        if idempotency_key:
+            idempotency.check(conn, factory_id, "rows", idempotency_key)
+        row_id = _insert(conn, station, fields, now(), factory_id=factory_id)
+        row = dict(conn.execute("SELECT * FROM rows WHERE id = ?", (row_id,)).fetchone())
+        remember(conn, row)
+        return row
 
 
-def add_downtime(data: DowntimeIn) -> dict:
+def add_downtime(data: DowntimeIn, factory_id: str = DEFAULT_FACTORY) -> dict:
     """Insert validated downtime through the same transactional seal hook as rows."""
     fields = data.model_dump()
     if _pg_url():
-        return dict(_pg(lambda conn: _pg_insert(conn, None, fields, now(), table="downtime")))
+        return dict(_pg(lambda conn: _pg_insert(conn, None, fields, now(), table="downtime", factory_id=factory_id)))
     with closing(_connect()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
-        row_id = _insert(conn, None, fields, now(), table="downtime")
+        row_id = _insert(conn, None, fields, now(), table="downtime", factory_id=factory_id)
         return dict(conn.execute("SELECT * FROM downtime WHERE id = ?", (row_id,)).fetchone())
 
 
-def list_rows(after_id: int, limit: int) -> list[dict]:
+def list_rows(after_id: int, limit: int, factory_id: str = DEFAULT_FACTORY) -> list[dict]:
     """Rows with id > after_id, newest first."""
     if _pg_url():
         return _pg(lambda conn: [dict(r) for r in conn.execute(
-            "SELECT * FROM rows WHERE id > %s ORDER BY id DESC LIMIT %s", (after_id, limit))])
+            "SELECT * FROM rows WHERE factory_id = %s AND id > %s ORDER BY id DESC LIMIT %s", (factory_id, after_id, limit))])
     with closing(_connect()) as conn:
-        cur = conn.execute("SELECT * FROM rows WHERE id > ? ORDER BY id DESC LIMIT ?", (after_id, limit))
+        cur = conn.execute("SELECT * FROM rows WHERE factory_id = ? AND id > ? ORDER BY id DESC LIMIT ?",
+                           (factory_id, after_id, limit))
         return [dict(r) for r in cur]
 
 
@@ -275,3 +321,28 @@ def query(sql: str, params: tuple = ()) -> list[dict]:
     with closing(_connect()) as conn:
         cur = conn.execute(sql, params)
         return [dict(r) for r in cur.fetchall()] if cur.description else []
+
+
+class Tx:
+    """One write transaction. `execute` takes ? placeholders on either database and returns rows as dicts;
+    `conn` is the raw connection for code (the seal) that needs it."""
+
+    def __init__(self, conn, postgres: bool):
+        self.conn, self.postgres = conn, postgres
+
+    def execute(self, sql: str, params=()) -> list[dict]:
+        cur = self.conn.execute(sql.replace("?", "%s") if self.postgres else sql, tuple(params))
+        return [dict(r) for r in cur.fetchall()] if cur.description else []
+
+
+def transaction(work):
+    """Run work(Tx) as the only writer: the same lock rows, downtime and reviews take, so seal links never fork.
+    Commits when work returns, rolls back when it raises."""
+    if _pg_url():
+        def run(conn):
+            conn.execute("SELECT pg_advisory_xact_lock(%s)", (PG_SEED_LOCK,))
+            return work(Tx(conn, True))
+        return _pg(run)
+    with closing(_connect()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        return work(Tx(conn, False))
