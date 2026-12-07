@@ -378,10 +378,19 @@ def startup() -> None:
 
 
 def tick() -> None:
-    """One scheduled pass: retry a pending restore, then back up."""
-    if _restore_pending:
-        restore_if_needed()
-    backup_once()
+    """One scheduled pass: retry a pending restore, back up, and purge expired consented audio."""
+    if config.backup_bucket():
+        if _restore_pending:
+            restore_if_needed()
+        backup_once()
+    try:
+        from ..accuracy import consent as accuracy_consent
+
+        purged = accuracy_consent.purge_expired()
+        if purged:
+            obs.log_event(log, logging.INFO, "expired_audio_purged", count=purged)
+    except Exception as error:
+        obs.log_event(log, logging.ERROR, "audio_purge_failed", error=type(error).__name__)
 
 
 async def _loop(interval: float) -> None:
@@ -392,16 +401,14 @@ async def _loop(interval: float) -> None:
 
 @asynccontextmanager
 async def lifespan_hook(interval: float | None = None):
-    """Use inside the app lifespan: restore on boot, back up every 5 minutes, back up once more at shutdown."""
+    """Use inside the app lifespan: restore on boot, back up and purge audio on timer, back up at shutdown."""
     await asyncio.to_thread(startup)
-    task = None
-    if config.backup_bucket():
-        task = asyncio.create_task(_loop(interval or config.BACKUP_INTERVAL_S))
+    task = asyncio.create_task(_loop(interval or config.BACKUP_INTERVAL_S))
     try:
         yield
     finally:
-        if task is not None:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        if config.backup_bucket():
             with suppress(Exception):
                 await asyncio.wait_for(asyncio.to_thread(backup_once), SHUTDOWN_TIMEOUT_S)

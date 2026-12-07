@@ -265,3 +265,34 @@ def test_has_records_covers_entries_and_accounts_tables(tmp_path):
         )
         conn.commit()
     assert backup.has_records(p_user) is True
+
+
+def test_lifespan_purges_expired_audio_on_timer_even_without_bucket(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from server.accuracy import consent
+
+    monkeypatch.delenv("GAWAH_BACKUP_BUCKET", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("GAWAH_DATA_DIR", str(tmp_path))
+    backup.reset_state()
+
+    clock = [datetime(2026, 12, 7, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(db, "now", lambda: clock[0])
+
+    consent.set_consent("f1", enabled=True, retention_days=3, agreed_by="Owner")
+    clip = consent.save_audio("f1", b"WAVDATA", mime_type="audio/wav")
+    assert clip is not None
+    clip_file = tmp_path / clip["file_path"]
+    assert clip_file.is_file()
+
+    async def run():
+        async with backup.lifespan_hook(interval=0.05):
+            await asyncio.sleep(0.15)
+            assert clip_file.is_file()
+            assert len(consent.list_audio("f1")) == 1
+            clock[0] = clock[0] + timedelta(days=4)
+            await asyncio.sleep(0.25)
+
+    asyncio.run(run())
+    assert not clip_file.exists()
+    assert consent.list_audio("f1") == []
