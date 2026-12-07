@@ -36,6 +36,7 @@ for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_
 app.include_router(ws_live.router)
 from .api import routes_usage; app.include_router(routes_usage.router)
 auth.install(app)  # sign-in, people, shared-phone picker; middleware sets request.state (see server/auth/README.md)
+from .worker import routes as routes_worker; routes_worker.install(app)
 
 
 @app.exception_handler(RequestValidationError)
