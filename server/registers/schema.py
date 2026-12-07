@@ -64,4 +64,16 @@ INDEXES = (
 ENTRY_COLUMNS = ("factory_id", "register_id", "register_version", "station_id", "worker_id", "values_json",
                  "flags_json", "witness_json", "status", "source", "transcript", "idempotency_key",
                  "client_created_at", "created_at", "prev_hash", "seal_hash")
-ENTRY_TABLES = (REGISTERS, STATIONS, ENTRIES, IDEMPOTENCY)
+# A supervisor's decision on an entry that needed review but has no dial photo (a range rule fired).
+ENTRY_REVIEWS = """CREATE TABLE IF NOT EXISTS entry_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    factory_id TEXT NOT NULL,
+    entry_id INTEGER NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('accept_spoken', 'accept_dial', 'approve', 'reject')),
+    note TEXT CHECK (length(note) <= 200),
+    reviewer TEXT NOT NULL CHECK (length(reviewer) BETWEEN 1 AND 60),
+    created_at TEXT NOT NULL,
+    UNIQUE (factory_id, entry_id)
+)"""
+
+ENTRY_TABLES = (REGISTERS, STATIONS, ENTRIES, IDEMPOTENCY, ENTRY_REVIEWS)

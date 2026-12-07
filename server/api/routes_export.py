@@ -3,13 +3,15 @@ Both cover whole days in Asia/Kolkata, oldest row first. Wording: a production r
 import csv
 import io
 from datetime import date
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
+from pydantic import BaseModel, Field
 
 from .. import config, exports
 from ..auth import require_role
+from ..registers import builtin, store as register_store
 from ..store import events, reviews
 from ..tenancy import current_factory_id
 from ..domain.contracts import ErrorBody, RowsRangeResponse
@@ -18,8 +20,32 @@ from .routes_rows import ReviewedRow
 router = APIRouter()
 
 
+class AuditEntry(BaseModel):
+    id: int
+    register_id: str
+    register_version: int
+    register_name: str
+    register_name_hi: str = ""
+    register_label: str
+    station_id: str
+    station_name: str = ""
+    worker_id: Optional[str] = None
+    values: dict[str, Any]
+    status: str
+    flags: list[str]
+    witness: dict[str, dict[str, Any]]
+    source: str
+    transcript: str
+    created_at: str
+    seal_hash: Optional[str] = None
+    prev_hash: Optional[str] = None
+    review: Optional[dict[str, Any]] = None
+
+
 class ReviewedRowsRangeResponse(RowsRangeResponse):
     rows: list[ReviewedRow]
+    entries: list[AuditEntry] = Field(default_factory=list)
+    records: list[dict[str, Any]] = Field(default_factory=list)
 
 CSV_COLUMNS = ["id", "created_at", "station_id", "station_name", "operator", "batch_no", "machine", "temperature_c",
                "rejects", "temp_out_of_limit", "rejects_over_limit", "transcript", "source", "audio_url",
@@ -112,5 +138,59 @@ def rows_json(request: Request, from_date: Optional[date] = Query(None, alias="f
     span = _range(from_date, to_date)
     if span is None:
         return _bad_range()
-    return {"from_date": span[0].isoformat(), "to_date": span[1].isoformat(),
-            "rows": reviews.attach(events.rows_between(config.STATION["id"], *span, current_factory_id(request)))}
+    factory_id = current_factory_id(request)
+    rows = reviews.attach(events.rows_between(config.STATION["id"], *span, factory_id))
+    entries_raw = list(reversed(register_store.list_entries(factory_id, first=span[0], last=span[1], limit=10000)))
+    entries_attached = reviews.attach_entries(factory_id, entries_raw)
+
+    reg_cache: dict[tuple[str, int], tuple[str, str]] = {}
+
+    def reg_names(reg_id: str, version: int) -> tuple[str, str]:
+        key = (reg_id, version)
+        if key not in reg_cache:
+            tpl = register_store.get_register(factory_id, reg_id, version) or register_store.get_register(factory_id, reg_id)
+            if tpl:
+                reg_cache[key] = (tpl.name_en, tpl.name_hi)
+            else:
+                reg_cache[key] = (reg_id.replace("_", " ").replace("-", " ").title(), "")
+        return reg_cache[key]
+
+    stations_by_id = {s["id"]: s["name"] for s in register_store.list_stations(factory_id)}
+    labeled_entries = []
+    for e in entries_attached:
+        name_en, name_hi = reg_names(e["register_id"], e["register_version"])
+        labeled_entries.append({
+            **e,
+            "register_name": name_en,
+            "register_name_hi": name_hi,
+            "register_label": f"{name_en} v{e['register_version']}",
+            "station_name": stations_by_id.get(e["station_id"], e["station_id"]),
+        })
+
+    prod_name, prod_name_hi = builtin.PRODUCTION.name_en, builtin.PRODUCTION.name_hi
+    combined = [
+        {
+            **r,
+            "kind": "row",
+            "register_id": builtin.PRODUCTION_ID,
+            "register_version": builtin.PRODUCTION.version,
+            "register_name": prod_name,
+            "register_name_hi": prod_name_hi,
+            "register_label": f"{prod_name} v{builtin.PRODUCTION.version}",
+        }
+        for r in rows
+    ] + [
+        {
+            **e,
+            "kind": "entry",
+        }
+        for e in labeled_entries
+    ]
+    combined.sort(key=lambda item: (item["created_at"], 0 if item["kind"] == "row" else 1, item["id"]))
+    return {
+        "from_date": span[0].isoformat(),
+        "to_date": span[1].isoformat(),
+        "rows": rows,
+        "entries": labeled_entries,
+        "records": combined,
+    }

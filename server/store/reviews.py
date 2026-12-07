@@ -3,6 +3,7 @@
 Both backends hold the common chain write lock before checking eligibility,
 so concurrent attempts cannot clear the same record twice or fork the seal.
 """
+import json
 from contextlib import closing
 from datetime import date
 from typing import Literal
@@ -14,6 +15,7 @@ from ..tenancy import DEFAULT_FACTORY
 from . import db, events, seal
 
 Decision = Literal["accept_spoken", "accept_dial", "reject"]
+EntryDecision = Literal["accept_spoken", "accept_dial", "approve", "reject"]
 
 
 class ReviewIn(BaseModel):
@@ -136,3 +138,108 @@ def between(station_id: str, first: date, last: date, factory_id: str = DEFAULT_
     return db.query("SELECT reviews.* FROM reviews JOIN rows ON rows.id = reviews.row_id "
                     "WHERE reviews.factory_id = ? AND rows.station_id = ? AND reviews.created_at >= ? "
                     "AND reviews.created_at < ? ORDER BY reviews.id", (factory_id, station_id, start, end))
+
+
+def attach_entries(factory_id: str, entries: list[dict]) -> list[dict]:
+    """Attach dial or rule review summaries to register entries for one factory."""
+    if not entries:
+        return entries
+    ids = [e["id"] for e in entries]
+    marks = ", ".join("?" for _ in ids)
+    by_entry: dict[int, dict] = {}
+    dial_rows = db.query(
+        f"SELECT * FROM dial_examples WHERE factory_id = ? AND entry_id IN ({marks}) ORDER BY id DESC",
+        (factory_id, *ids),
+    )
+    for r in dial_rows:
+        eid = r["entry_id"]
+        if eid is not None and eid not in by_entry:
+            by_entry[eid] = {
+                "decision": r["decision"],
+                "labelled_reading": r["labelled_reading"],
+                "field_key": r["field_key"],
+                "reviewer": r["reviewer"],
+                "created_at": r["created_at"],
+                "kind": "dial",
+            }
+    rule_rows = db.query(
+        f"SELECT * FROM entry_reviews WHERE factory_id = ? AND entry_id IN ({marks}) ORDER BY id DESC",
+        (factory_id, *ids),
+    )
+    for r in rule_rows:
+        eid = r["entry_id"]
+        if eid not in by_entry:
+            by_entry[eid] = {
+                "decision": r["decision"],
+                "labelled_reading": None,
+                "field_key": None,
+                "note": r["note"],
+                "reviewer": r["reviewer"],
+                "created_at": r["created_at"],
+                "kind": "rule",
+            }
+    return [{**e, "review": by_entry.get(e["id"])} for e in entries]
+
+
+def resolve_entry(
+    factory_id: str,
+    entry_id: int,
+    *,
+    decision: str,
+    reviewer: str,
+    note: str | None = None,
+    field_key: str | None = None,
+) -> dict:
+    """Resolve a needs_review register entry (via dial review when a dial witness exists, else rule review)."""
+    if decision not in ("accept_spoken", "accept_dial", "approve", "reject"):
+        raise ReviewError(422, "Invalid review decision")
+    clean_reviewer = (reviewer or "").strip()[:60]
+    if not clean_reviewer:
+        raise ReviewError(422, "Enter the reviewer's name")
+    clean_note = note.strip()[:200] if note and note.strip() else None
+
+    rows = db.query("SELECT * FROM entries WHERE id = ? AND factory_id = ?", (entry_id, factory_id))
+    if not rows:
+        raise ReviewError(404, "Entry not found")
+    entry = rows[0]
+    if entry["status"] != "needs_review":
+        raise ReviewError(409, "This entry does not need review")
+
+    if (
+        db.query("SELECT id FROM dial_examples WHERE factory_id = ? AND entry_id = ?", (factory_id, entry_id))
+        or db.query("SELECT id FROM entry_reviews WHERE factory_id = ? AND entry_id = ?", (factory_id, entry_id))
+    ):
+        raise ReviewError(409, "This entry has already been reviewed")
+
+    witness = json.loads(entry["witness_json"])
+    if witness:
+        mapped = "accept_spoken" if decision == "approve" else decision
+        try:
+            saved = accuracy_dial.resolve_entry_review(
+                factory_id,
+                entry_id,
+                decision=mapped,
+                reviewer=clean_reviewer,
+                field_key=field_key,
+            )
+        except accuracy_dial.EntryReviewError as exc:
+            raise ReviewError(exc.status_code, str(exc)) from None
+        return {**saved, "review_kind": "dial"}
+
+    if decision == "accept_dial":
+        raise ReviewError(422, "The entry has no dial photo observation")
+
+    now_iso = db.iso(db.now())
+
+    def save_rule(tx):
+        if tx.execute("SELECT id FROM entry_reviews WHERE factory_id = ? AND entry_id = ?", (factory_id, entry_id)):
+            raise ReviewError(409, "This entry has already been reviewed")
+        return tx.execute(
+            "INSERT INTO entry_reviews (factory_id, entry_id, decision, note, reviewer, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
+            (factory_id, entry_id, decision, clean_note, clean_reviewer, now_iso),
+        )[0]
+
+    saved = db.transaction(save_rule)
+    accuracy_log.update_review_choice(factory_id, decision, entry_id=entry_id)
+    return {**dict(saved), "review_kind": "rule"}

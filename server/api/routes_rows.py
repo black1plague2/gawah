@@ -136,6 +136,32 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request,
         return JSONResponse(status_code=exc.status_code, content={"error": "invalid_review", "message": str(exc)})
 
 
+class EntryReviewRequest(BaseModel):
+    decision: reviews.EntryDecision
+    reviewer: str
+    note: str | None = None
+    field_key: str | None = None
+
+
+@router.post("/api/entries/{entry_id}/review",
+             responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}, 422: {"model": ErrorBody}})
+def review_entry(entry_id: int, data: EntryReviewRequest, request: Request,
+                 _: str = Depends(require_role("supervisor", "owner"))):
+    if refusal := limits.write_refusal(request):
+        return refusal
+    try:
+        return reviews.resolve_entry(
+            current_factory_id(request),
+            entry_id,
+            decision=data.decision,
+            reviewer=data.reviewer,
+            note=data.note,
+            field_key=data.field_key,
+        )
+    except reviews.ReviewError as exc:
+        return JSONResponse(status_code=exc.status_code, content={"error": "invalid_review", "message": str(exc)})
+
+
 @router.get("/api/reviews", response_model=ReviewsResponse)
 def list_reviews(request: Request, from_date: date | None = Query(None, alias="from"),
                  to_date: date | None = Query(None, alias="to"),
