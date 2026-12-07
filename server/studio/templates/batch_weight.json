@@ -1,0 +1,77 @@
+{
+  "id": "batch_weight",
+  "name_en": "Batch weight check",
+  "name_hi": "पैकेट वज़न जाँच",
+  "version": 1,
+  "fields": [
+    {
+      "key": "batch_no",
+      "label_en": "Batch number",
+      "label_hi": "बैच नंबर",
+      "type": "number",
+      "integer": true,
+      "required": true,
+      "min": 1,
+      "max": 9999,
+      "spoken_aliases": ["batch", "bach", "बैच", "बैच नंबर"]
+    },
+    {
+      "key": "target_weight_g",
+      "label_en": "Target weight",
+      "label_hi": "तय वज़न",
+      "type": "number",
+      "integer": false,
+      "unit": "g",
+      "unit_hi": "ग्राम",
+      "required": true,
+      "min": 1,
+      "max": 50000,
+      "spoken_aliases": ["target", "pack weight", "tay wazan", "तय वज़न", "टारगेट"],
+      "spoken_units": ["g", "gram", "grams", "ग्राम"]
+    },
+    {
+      "key": "actual_weight_g",
+      "label_en": "Measured weight",
+      "label_hi": "नापा गया वज़न",
+      "type": "number",
+      "integer": false,
+      "unit": "g",
+      "unit_hi": "ग्राम",
+      "required": true,
+      "min": 1,
+      "max": 50000,
+      "spoken_aliases": ["weight", "actual", "wazan", "वज़न", "तौल", "मिला वज़न"],
+      "spoken_units": ["g", "gram", "grams", "ग्राम"]
+    },
+    {
+      "key": "seal_ok",
+      "label_en": "Packet seal OK",
+      "label_hi": "पैकेट सील सही",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["seal", "packet seal", "packing", "सील", "पैकिंग"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "weight_out_of_limit",
+      "field": "actual_weight_g",
+      "op": "outside",
+      "min": 490,
+      "max": 510,
+      "action": "needs_review",
+      "message_en": "Example limit: weight outside 490-510 g (for 500 g pack)",
+      "message_hi": "उदाहरण सीमा: वज़न 490-510 ग्राम से बाहर है"
+    },
+    {
+      "id": "bad_seal",
+      "field": "seal_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Packet seal failed",
+      "message_hi": "पैकेट की सील सही नहीं है"
+    }
+  ],
+  "confirm_required": true
+}

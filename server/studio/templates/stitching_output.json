@@ -1,0 +1,87 @@
+{
+  "id": "stitching_output",
+  "name_en": "Stitching line output",
+  "name_hi": "सिलाई लाइन उत्पादन",
+  "version": 1,
+  "fields": [
+    {
+      "key": "line_name",
+      "label_en": "Line / table",
+      "label_hi": "लाइन / टेबल",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["line", "table", "लाइन", "टेबल"]
+    },
+    {
+      "key": "style_no",
+      "label_en": "Style / design",
+      "label_hi": "स्टाइल नंबर",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["style", "design", "स्टाइल", "डिज़ाइन"]
+    },
+    {
+      "key": "pieces_done",
+      "label_en": "Pieces stitched",
+      "label_hi": "तैयार पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 20000,
+      "spoken_aliases": ["pieces", "output", "taiyar", "बना", "तैयार", "पीस"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस", "नग"]
+    },
+    {
+      "key": "alter_pcs",
+      "label_en": "Alter pieces",
+      "label_hi": "ऑल्टर पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 5000,
+      "spoken_aliases": ["alter", "alteration", "rework", "ऑल्टर", "दोबारा", "सुधार"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस"]
+    },
+    {
+      "key": "rejects",
+      "label_en": "Reject pieces",
+      "label_hi": "रिजेक्ट पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 0,
+      "max": 2000,
+      "spoken_aliases": ["reject", "rejects", "kharab", "रिजेक्ट", "खराब"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "high_alter",
+      "field": "alter_pcs",
+      "op": "above",
+      "max": 15,
+      "action": "needs_review",
+      "message_en": "Example limit: alter pieces above 15",
+      "message_hi": "उदाहरण सीमा: ऑल्टर 15 पीस से ज़्यादा हैं"
+    },
+    {
+      "id": "high_rejects",
+      "field": "rejects",
+      "op": "above",
+      "max": 10,
+      "action": "needs_review",
+      "message_en": "Example limit: rejects above 10",
+      "message_hi": "उदाहरण सीमा: रिजेक्ट 10 पीस से ज़्यादा हैं"
+    }
+  ],
+  "confirm_required": true
+}

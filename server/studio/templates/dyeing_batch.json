@@ -1,0 +1,80 @@
+{
+  "id": "dyeing_batch",
+  "name_en": "Dyeing batch log",
+  "name_hi": "रंगाई बैच रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "batch_no",
+      "label_en": "Batch number",
+      "label_hi": "बैच नंबर",
+      "type": "number",
+      "integer": true,
+      "required": true,
+      "min": 1,
+      "max": 9999,
+      "spoken_aliases": ["batch", "lot", "बैच", "लॉट"]
+    },
+    {
+      "key": "temperature_c",
+      "label_en": "Bath temperature",
+      "label_hi": "रंगाई तापमान",
+      "type": "number",
+      "integer": true,
+      "unit": "°C",
+      "unit_hi": "डिग्री",
+      "required": true,
+      "min": 20,
+      "max": 160,
+      "witness": "dial",
+      "tolerance": 5,
+      "dial_hint": "Read the dyeing vat temperature gauge or digital controller in degrees Celsius.",
+      "spoken_aliases": ["temperature", "temp", "tapman", "तापमान", "टेम्परेचर", "गरमी"],
+      "spoken_units": ["degree", "degrees", "celsius", "digri", "डिग्री"]
+    },
+    {
+      "key": "duration_min",
+      "label_en": "Dyeing time",
+      "label_hi": "रंगाई समय",
+      "type": "number",
+      "integer": true,
+      "unit": "min",
+      "unit_hi": "मिनट",
+      "required": true,
+      "min": 1,
+      "max": 600,
+      "spoken_aliases": ["time", "duration", "samay", "समय", "टाइम", "देर"],
+      "spoken_units": ["minute", "minutes", "min", "मिनट"]
+    },
+    {
+      "key": "shade_ok",
+      "label_en": "Shade matched OK",
+      "label_hi": "शेड सही मिला",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["shade", "colour", "rang", "match", "शेड", "रंग", "मैच"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "temp_out_of_limit",
+      "field": "temperature_c",
+      "op": "outside",
+      "min": 90,
+      "max": 130,
+      "action": "needs_review",
+      "message_en": "Example limit: bath temperature outside 90-130 °C",
+      "message_hi": "उदाहरण सीमा: तापमान 90-130 डिग्री से बाहर है"
+    },
+    {
+      "id": "shade_mismatch",
+      "field": "shade_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Shade did not match sample",
+      "message_hi": "रंग / शेड सैंपल से नहीं मिला"
+    }
+  ],
+  "confirm_required": true
+}

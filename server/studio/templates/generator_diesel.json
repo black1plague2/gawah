@@ -1,0 +1,79 @@
+{
+  "id": "generator_diesel",
+  "name_en": "Generator & diesel log",
+  "name_hi": "जनरेटर व डीज़ल रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "run_hours",
+      "label_en": "DG run hours",
+      "label_hi": "जनरेटर चलने का समय",
+      "type": "number",
+      "integer": false,
+      "unit": "hrs",
+      "unit_hi": "घंटे",
+      "required": true,
+      "min": 0,
+      "max": 24,
+      "spoken_aliases": ["hours", "run hours", "ghante", "चला", "घंटे", "रन टाइम"],
+      "spoken_units": ["hour", "hours", "hrs", "hr", "घंटा", "घंटे"]
+    },
+    {
+      "key": "diesel_liters",
+      "label_en": "Diesel filled",
+      "label_hi": "डीज़ल भरा",
+      "type": "number",
+      "integer": false,
+      "unit": "L",
+      "unit_hi": "लीटर",
+      "required": true,
+      "min": 0,
+      "max": 2000,
+      "spoken_aliases": ["diesel", "fuel", "tel", "डीज़ल", "तेल", "ईंधन"],
+      "spoken_units": ["liter", "liters", "litre", "litres", "L", "लीटर"]
+    },
+    {
+      "key": "tank_level_pct",
+      "label_en": "Tank level left",
+      "label_hi": "टैंक में बचा स्तर",
+      "type": "number",
+      "integer": true,
+      "unit": "%",
+      "unit_hi": "प्रतिशत",
+      "required": true,
+      "min": 0,
+      "max": 100,
+      "spoken_aliases": ["tank", "level", "tanki", "टंकी", "टैंक", "लेवल"],
+      "spoken_units": ["percent", "%", "प्रतिशत"]
+    },
+    {
+      "key": "coolant_ok",
+      "label_en": "Oil & coolant OK",
+      "label_hi": "ऑयल व कूलेंट सही",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["coolant", "oil", "mobiloil", "कूलेंट", "ऑयल", "पानी"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "low_diesel",
+      "field": "tank_level_pct",
+      "op": "below",
+      "min": 20,
+      "action": "needs_review",
+      "message_en": "Example limit: diesel tank level below 20%",
+      "message_hi": "उदाहरण सीमा: डीज़ल टैंक 20% से कम है"
+    },
+    {
+      "id": "coolant_issue",
+      "field": "coolant_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Oil or coolant check failed",
+      "message_hi": "ऑयल या कूलेंट स्तर सही नहीं है"
+    }
+  ],
+  "confirm_required": true
+}

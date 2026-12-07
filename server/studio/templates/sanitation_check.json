@@ -1,0 +1,69 @@
+{
+  "id": "sanitation_check",
+  "name_en": "Cleaning & sanitation check",
+  "name_hi": "सफ़ाई व स्वच्छता जाँच",
+  "version": 1,
+  "fields": [
+    {
+      "key": "area",
+      "label_en": "Area / line",
+      "label_hi": "जगह / लाइन",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["area", "zone", "jagah", "जगह", "एरिया"]
+    },
+    {
+      "key": "cleaned_ok",
+      "label_en": "Floor & table cleaned",
+      "label_hi": "फ़र्श व टेबल साफ़",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["cleaned", "safai", "clean", "सफ़ाई", "साफ़", "धुलाई"]
+    },
+    {
+      "key": "sanitizer_used",
+      "label_en": "Sanitizer applied",
+      "label_hi": "सैनिटाइज़र लगाया",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["sanitizer", "chemical", "dawai", "सैनिटाइज़र", "दवाई"]
+    },
+    {
+      "key": "pest_signs",
+      "label_en": "Any pest sign seen",
+      "label_hi": "कीट / चूहे का निशान",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["pest", "keeda", "chuha", "कीट", "चूहा", "कॉकरोच"]
+    },
+    {
+      "key": "clean_photo",
+      "label_en": "Area photo",
+      "label_hi": "सफ़ाई की फ़ोटो",
+      "type": "photo",
+      "required": false,
+      "spoken_aliases": ["photo", "picture", "फ़ोटो", "तस्वीर"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "not_cleaned",
+      "field": "cleaned_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Cleaning not completed",
+      "message_hi": "सफ़ाई पूरी नहीं हुई है"
+    },
+    {
+      "id": "pest_alert",
+      "field": "pest_signs",
+      "op": "is",
+      "value": true,
+      "action": "needs_review",
+      "message_en": "Pest activity spotted for supervisor review",
+      "message_hi": "कीट / चूहे का निशान दिखा — सुपरवाइज़र जाँच"
+    }
+  ],
+  "confirm_required": true
+}

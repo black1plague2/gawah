@@ -1,0 +1,77 @@
+{
+  "id": "boiler_compressor",
+  "name_en": "Boiler & compressor log",
+  "name_hi": "बॉयलर व कम्प्रेसर रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "machine",
+      "label_en": "Unit / machine",
+      "label_hi": "बॉयलर / मशीन",
+      "type": "choice",
+      "choices_from": "station_machines",
+      "required": true,
+      "spoken_aliases": ["boiler", "compressor", "machine", "बॉयलर", "कम्प्रेसर", "मशीन"]
+    },
+    {
+      "key": "pressure_bar",
+      "label_en": "Gauge pressure",
+      "label_hi": "गेज प्रेशर",
+      "type": "number",
+      "integer": true,
+      "unit": "bar",
+      "unit_hi": "बार",
+      "required": true,
+      "min": 0,
+      "max": 40,
+      "witness": "dial",
+      "tolerance": 1,
+      "dial_hint": "Read the round analog pressure gauge needle in bar.",
+      "spoken_aliases": ["pressure", "dabav", "gage", "प्रेशर", "दबाव", "गेज"],
+      "spoken_units": ["bar", "kg", "psi", "बार"]
+    },
+    {
+      "key": "temperature_c",
+      "label_en": "Temperature",
+      "label_hi": "तापमान",
+      "type": "number",
+      "integer": true,
+      "unit": "°C",
+      "unit_hi": "डिग्री",
+      "required": true,
+      "min": 0,
+      "max": 350,
+      "spoken_aliases": ["temperature", "temp", "tapman", "तापमान", "टेम्परेचर"],
+      "spoken_units": ["degree", "degrees", "celsius", "digri", "डिग्री"]
+    },
+    {
+      "key": "safety_valve_ok",
+      "label_en": "Safety valve OK",
+      "label_hi": "सेफ़्टी वाल्व सही",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["valve", "safety valve", "वाल्व", "सेफ्टी वाल्व"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "pressure_high",
+      "field": "pressure_bar",
+      "op": "above",
+      "max": 10,
+      "action": "needs_review",
+      "message_en": "Example limit: gauge pressure above 10 bar",
+      "message_hi": "उदाहरण सीमा: प्रेशर 10 बार से ज़्यादा है"
+    },
+    {
+      "id": "valve_issue",
+      "field": "safety_valve_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Safety valve check failed",
+      "message_hi": "सेफ़्टी वाल्व सही नहीं मिला"
+    }
+  ],
+  "confirm_required": true
+}

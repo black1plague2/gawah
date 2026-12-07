@@ -1,0 +1,73 @@
+{
+  "id": "print_run",
+  "name_en": "Print run log",
+  "name_hi": "प्रिंटिंग रन रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "job_no",
+      "label_en": "Job / order number",
+      "label_hi": "जॉब / ऑर्डर नंबर",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["job", "order", "जॉब", "ऑर्डर"]
+    },
+    {
+      "key": "sheets",
+      "label_en": "Sheets printed",
+      "label_hi": "छपी शीट",
+      "type": "number",
+      "integer": true,
+      "unit": "sheets",
+      "unit_hi": "शीट",
+      "required": true,
+      "min": 0,
+      "max": 500000,
+      "spoken_aliases": ["sheets", "printed", "run", "शीट", "प्रिंट", "कागज़"],
+      "spoken_units": ["sheet", "sheets", "शीट"]
+    },
+    {
+      "key": "waste_sheets",
+      "label_en": "Waste sheets",
+      "label_hi": "रद्दी / खराब शीट",
+      "type": "number",
+      "integer": true,
+      "unit": "sheets",
+      "unit_hi": "शीट",
+      "required": true,
+      "min": 0,
+      "max": 50000,
+      "spoken_aliases": ["waste", "wastage", "raddi", "kharab", "रद्दी", "वेस्ट", "खराब"],
+      "spoken_units": ["sheet", "sheets", "शीट"]
+    },
+    {
+      "key": "colour_ok",
+      "label_en": "Colour & registration OK",
+      "label_hi": "रंग व सेटिंग सही",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["colour", "color", "registration", "rang", "रंग", "सेटिंग"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "high_waste",
+      "field": "waste_sheets",
+      "op": "above",
+      "max": 50,
+      "action": "needs_review",
+      "message_en": "Example limit: waste sheets above 50",
+      "message_hi": "उदाहरण सीमा: रद्दी 50 शीट से ज़्यादा है"
+    },
+    {
+      "id": "colour_issue",
+      "field": "colour_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "Colour or registration mismatch",
+      "message_hi": "रंग या प्रिंट सेटिंग सही नहीं है"
+    }
+  ],
+  "confirm_required": true
+}

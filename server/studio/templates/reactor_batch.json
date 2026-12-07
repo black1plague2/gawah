@@ -1,0 +1,86 @@
+{
+  "id": "reactor_batch",
+  "name_en": "Reactor batch log",
+  "name_hi": "रिएक्टर बैच रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "batch_no",
+      "label_en": "Batch number",
+      "label_hi": "बैच नंबर",
+      "type": "number",
+      "integer": true,
+      "required": true,
+      "min": 1,
+      "max": 9999,
+      "spoken_aliases": ["batch", "lot", "बैच", "बैच नंबर"]
+    },
+    {
+      "key": "temperature_c",
+      "label_en": "Reactor temperature",
+      "label_hi": "रिएक्टर तापमान",
+      "type": "number",
+      "integer": true,
+      "unit": "°C",
+      "unit_hi": "डिग्री",
+      "required": true,
+      "min": 0,
+      "max": 350,
+      "witness": "dial",
+      "tolerance": 5,
+      "dial_hint": "Read the reactor vessel temperature dial or digital display in degrees Celsius.",
+      "spoken_aliases": ["temperature", "temp", "tapman", "तापमान", "टेम्परेचर"],
+      "spoken_units": ["degree", "degrees", "celsius", "digri", "डिग्री"]
+    },
+    {
+      "key": "pressure_bar",
+      "label_en": "Reactor pressure",
+      "label_hi": "रिएक्टर प्रेशर",
+      "type": "number",
+      "integer": false,
+      "unit": "bar",
+      "unit_hi": "बार",
+      "required": true,
+      "min": 0,
+      "max": 50,
+      "spoken_aliases": ["pressure", "dabav", "pressure gauge", "प्रेशर", "दबाव"],
+      "spoken_units": ["bar", "kg", "psi", "बार"]
+    },
+    {
+      "key": "hold_min",
+      "label_en": "Hold time",
+      "label_hi": "होल्ड समय",
+      "type": "number",
+      "integer": true,
+      "unit": "min",
+      "unit_hi": "मिनट",
+      "required": true,
+      "min": 1,
+      "max": 1440,
+      "spoken_aliases": ["hold", "time", "duration", "samay", "होल्ड", "समय"],
+      "spoken_units": ["minute", "minutes", "min", "मिनट"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "temp_out_of_limit",
+      "field": "temperature_c",
+      "op": "outside",
+      "min": 60,
+      "max": 95,
+      "action": "needs_review",
+      "message_en": "Example limit: reactor temperature outside 60-95 °C",
+      "message_hi": "उदाहरण सीमा: तापमान 60-95 डिग्री से बाहर है"
+    },
+    {
+      "id": "pressure_high",
+      "field": "pressure_bar",
+      "op": "above",
+      "max": 6,
+      "action": "needs_review",
+      "message_en": "Example limit: pressure above 6 bar",
+      "message_hi": "उदाहरण सीमा: प्रेशर 6 बार से ज़्यादा है"
+    }
+  ],
+  "confirm_required": true
+}

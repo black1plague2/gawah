@@ -1,0 +1,82 @@
+{
+  "id": "mould_change",
+  "name_en": "Mould change log",
+  "name_hi": "मोल्ड बदलाव रजिस्टर",
+  "version": 1,
+  "fields": [
+    {
+      "key": "machine",
+      "label_en": "Machine",
+      "label_hi": "मशीन",
+      "type": "choice",
+      "choices_from": "station_machines",
+      "required": true,
+      "spoken_aliases": ["machine", "mashin", "मशीन"]
+    },
+    {
+      "key": "mould_no",
+      "label_en": "Mould / die number",
+      "label_hi": "मोल्ड / डाई नंबर",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["mould", "mold", "die", "saancha", "मोल्ड", "सांचा", "डाई"]
+    },
+    {
+      "key": "changeover_min",
+      "label_en": "Changeover time",
+      "label_hi": "बदलने का समय",
+      "type": "number",
+      "integer": true,
+      "unit": "min",
+      "unit_hi": "मिनट",
+      "required": true,
+      "min": 0,
+      "max": 480,
+      "spoken_aliases": ["changeover", "badlav", "setting time", "बदलाव", "समय", "सेटिंग"],
+      "spoken_units": ["minute", "minutes", "min", "मिनट"]
+    },
+    {
+      "key": "trial_shots",
+      "label_en": "Trial shots",
+      "label_hi": "ट्रायल शॉट",
+      "type": "number",
+      "integer": true,
+      "unit": "shots",
+      "unit_hi": "शॉट",
+      "required": true,
+      "min": 0,
+      "max": 500,
+      "spoken_aliases": ["trial", "shots", "trial shot", "ट्रायल", "शॉट", "ट्रायल पीस"],
+      "spoken_units": ["shot", "shots", "शॉट", "पीस"]
+    },
+    {
+      "key": "first_piece_ok",
+      "label_en": "First piece OK",
+      "label_hi": "पहला पीस सही",
+      "type": "yes_no",
+      "required": true,
+      "spoken_aliases": ["first piece", "first ok", "pahla piece", "पहला पीस", "चेक सही"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "long_changeover",
+      "field": "changeover_min",
+      "op": "above",
+      "max": 45,
+      "action": "needs_review",
+      "message_en": "Example limit: changeover exceeded 45 min",
+      "message_hi": "उदाहरण सीमा: मोल्ड बदलने में 45 मिनट से ज़्यादा लगे"
+    },
+    {
+      "id": "trial_failed",
+      "field": "first_piece_ok",
+      "op": "is",
+      "value": false,
+      "action": "needs_review",
+      "message_en": "First piece check failed",
+      "message_hi": "पहला पीस जाँच में पास नहीं हुआ"
+    }
+  ],
+  "confirm_required": true
+}

@@ -1,0 +1,88 @@
+{
+  "id": "auto_dimension_check",
+  "name_en": "Auto parts dimension check",
+  "name_hi": "ऑटो पार्ट्स माप जाँच",
+  "version": 1,
+  "fields": [
+    {
+      "key": "part_no",
+      "label_en": "Part number",
+      "label_hi": "पार्ट नंबर",
+      "type": "text",
+      "required": true,
+      "spoken_aliases": ["part", "part number", "पार्ट", "पार्ट नंबर"]
+    },
+    {
+      "key": "sample_qty",
+      "label_en": "Samples checked",
+      "label_hi": "जाँचे गए पीस",
+      "type": "number",
+      "integer": true,
+      "unit": "pcs",
+      "unit_hi": "पीस",
+      "required": true,
+      "min": 1,
+      "max": 500,
+      "spoken_aliases": ["sample", "samples", "checked", "सैंपल", "जाँच पीस"],
+      "spoken_units": ["piece", "pieces", "pcs", "पीस"]
+    },
+    {
+      "key": "dimension_mm",
+      "label_en": "Measured dimension",
+      "label_hi": "मापा गया साइज",
+      "type": "number",
+      "integer": false,
+      "unit": "mm",
+      "unit_hi": "मिमी",
+      "required": true,
+      "min": 0,
+      "max": 5000,
+      "spoken_aliases": ["dimension", "size", "maap", "reading", "माप", "साइज", "नाप"],
+      "spoken_units": ["mm", "millimeter", "मिमी", "मिलीमीटर"]
+    },
+    {
+      "key": "go_nogo",
+      "label_en": "Go / No-Go gauge",
+      "label_hi": "गो / नो-गो गेज",
+      "type": "choice",
+      "required": true,
+      "choices": [
+        {
+          "value": "go",
+          "label_en": "Go (Pass)",
+          "label_hi": "गो (सही)",
+          "spoken_aliases": ["go", "pass", "go pass", "गो", "सही"]
+        },
+        {
+          "value": "no_go",
+          "label_en": "No-Go (Fail)",
+          "label_hi": "नो-गो (फेल)",
+          "spoken_aliases": ["no go", "nogo", "fail", "नो गो", "फेल"]
+        }
+      ],
+      "spoken_aliases": ["gauge", "gage", "go nogo", "गेज"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "dim_out_of_limit",
+      "field": "dimension_mm",
+      "op": "outside",
+      "min": 24.8,
+      "max": 25.2,
+      "action": "needs_review",
+      "message_en": "Example limit: dimension outside 24.8-25.2 mm",
+      "message_hi": "उदाहरण सीमा: माप 24.8-25.2 मिमी से बाहर है"
+    },
+    {
+      "id": "nogo_fail",
+      "field": "go_nogo",
+      "op": "is",
+      "value": "no_go",
+      "action": "needs_review",
+      "message_en": "No-Go gauge failed",
+      "message_hi": "नो-गो गेज में फेल हुआ"
+    }
+  ],
+  "confirm_required": true
+}
