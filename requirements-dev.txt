@@ -3,3 +3,4 @@ pytest==9.2.0
 httpx==0.29.0
 pytest-cov==7.1.0
 hypothesis==6.170.28
+playwright==1.65.3  # optional: tests/test_offline_browser.py (skipped without it; uses Edge or Chrome if no bundled browser)
