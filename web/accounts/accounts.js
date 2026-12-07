@@ -43,6 +43,11 @@ const TEXT = {
   network: ["इंटरनेट नहीं है। फिर कोशिश करें", "No connection. Try again"],
 };
 
+/* [Hindi, English] for a code, or null: lets a page show one language. */
+export function sayPair(code) {
+  return TEXT[code] || null;
+}
+
 export function say(code, fallback) {
   const pair = TEXT[code];
   return pair ? `${pair[0]} · ${pair[1]}` : (fallback || code || "Error");

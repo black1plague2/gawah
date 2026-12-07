@@ -1,41 +1,45 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en" data-default-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gawah · QR Stickers</title>
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <script src="/shared/lang.js"></script>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/shared/ui.css">
   <link rel="stylesheet" href="/setup/qr.css">
 </head>
 <body>
-  <header class="band noprint">
+  <header class="band qr-hide">
     <div class="desk-nav desk">
       <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
       <nav aria-label="Pages">
-        <a href="/setup">Setup</a>
-        <a href="/setup/qr" aria-current="page">QR</a>
-        <a href="/studio">Studio</a>
-        <a href="/dashboard">Dashboard</a>
+        <a href="/owner" data-en="Owner" data-hi="मालिक"></a>
+        <a href="/studio" data-en="Studio" data-hi="स्टूडियो"></a>
+        <a href="/setup" data-en="Setup" data-hi="सेटअप"></a>
+        <a href="/setup/qr" aria-current="page" data-en="QR stickers" data-hi="QR स्टीकर"></a>
+        <a href="/team" data-en="Team" data-hi="टीम"></a>
       </nav>
       <span class="grow"></span>
       <span class="muted" id="who"></span>
+      <span data-lang-toggle></span>
     </div>
   </header>
 
-  <div class="qr-controls noprint">
+  <div class="qr-controls qr-hide">
     <div>
-      <h1 lang="hi">स्टेशन QR स्टीकर · Station QR stickers</h1>
-      <p class="muted" id="qr-count">A4 sheet, 8 stickers per page · हर पेज पर 8 स्टीकर</p>
+      <h1 data-en="Station QR stickers" data-hi="स्टेशन QR स्टीकर"></h1>
+      <p class="muted" id="qr-count"></p>
     </div>
     <div class="qr-controls-acts">
-      <a class="btn btn--quiet" href="/setup">← Back to Setup</a>
-      <button class="btn btn--primary btn--quiet" type="button" id="print-btn">Print A4 sheet · प्रिंट करें</button>
+      <a class="btn btn--ghost" href="/setup" data-en="Back to Setup" data-hi="सेटअप पर वापस"></a>
+      <button class="btn btn--primary" type="button" id="print-btn" data-en="Print A4 sheet" data-hi="A4 शीट प्रिंट करें"></button>
     </div>
   </div>
 
-  <p class="notice noprint" id="qr-msg" role="alert" hidden></p>
+  <p class="notice qr-hide" id="qr-msg" role="alert" hidden></p>
 
   <main class="qr-sheets" id="qr-sheets"></main>
 

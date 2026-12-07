@@ -16,9 +16,9 @@
 .acct .links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--voice); font-weight: 700; }
 
 /* Messages: always text plus a border, never colour alone. */
-.notice { padding: var(--s-3) var(--s-4); border: var(--line) solid var(--ink); border-radius: var(--r-2); background: var(--surface); font-weight: 700; }
-.notice[data-kind=error] { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
-.notice[data-kind=ok] { border-color: var(--seal); background: var(--seal-tint); color: var(--seal-ink); }
+.notice { padding: var(--s-4) var(--s-5); border: 0; border-inline-start: var(--line-heavy) solid var(--tint-strong); border-radius: var(--r-2); background: var(--tint-2); color: var(--voice-deep); font-weight: 600; }
+.notice[data-kind=error] { border-inline-start-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
+.notice[data-kind=ok] { border-inline-start-color: var(--seal); background: var(--seal-tint); color: var(--seal-ink); }
 .notice[hidden] { display: none; }
 
 /* Worker picker */
@@ -42,3 +42,33 @@
 .acct .card h2 { font: 400 var(--t-xl)/1.2 var(--font-voice); }
 .acct .card h2 small { font: 600 var(--t-sm) var(--font-ui); color: var(--ink-3); margin-inline-start: var(--s-2); }
 .acct .center { text-align: center; }
+
+/* ---- calmer: more room, tinted surfaces instead of boxes (shared by sign-in, team and worker picker) ---- */
+.acct { gap: var(--s-6); padding-top: var(--s-6); }
+.acct--wide { max-width: 760px; }
+.acct-head h1 { margin: 0; }
+.acct-head .lede { margin: var(--s-2) 0 0; font-size: var(--t-lg); }
+.acct form { gap: var(--s-5); }
+.acct label { font: 700 var(--t-body) var(--font-ui); gap: var(--s-2); }
+.acct input[type=email], .acct input[type=password], .acct input[type=text], .acct input[type=tel] { border-width: var(--line-hair); border-color: var(--tint-4); padding: 0 var(--s-4); }
+.acct input:focus-visible { border-color: var(--tint-strong); }
+.acct .btn--quiet { background: var(--tint-2); border-color: var(--tint-4); color: var(--voice-deep); }
+.acct .btn--ghost { background: transparent; border-color: transparent; color: var(--voice-deep); }
+.acct .btn-row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+.acct .btn-row .btn { width: auto; }
+.acct .card .lede { font-size: var(--t-body); margin: 0; }
+.acct .card > h2 { font-size: var(--t-xl); }
+
+.people { gap: var(--s-4); }
+.person { background: var(--tint-1); border-top: 0; border-radius: var(--r-2); padding: var(--s-4) var(--s-5); gap: var(--s-3); }
+.person[data-active=false] { background: var(--well); color: var(--ink-2); }
+.person-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+.person-badges { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.person .meta { color: var(--ink-2); overflow-wrap: anywhere; }
+.person .row-actions { gap: var(--s-3); }
+.person .btn { min-height: 48px; }
+@media (max-width: 600px) {
+  .acct { padding-inline: var(--s-4); }
+  .acct .btn-row .btn, .acct .btn--wide-auto { width: 100%; }
+  .person { padding: var(--s-4); }
+}

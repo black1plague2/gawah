@@ -1,3 +1,7 @@
+const L = window.GawahLang;
+const p = (en, hi) => L.pick(en, hi);
+const bi = (text) => L.splitBi(text);
+
 const msgEl = document.getElementById("setup-msg");
 const whoEl = document.getElementById("who");
 const stepTabs = Array.from(document.querySelectorAll(".step-tab"));
@@ -50,14 +54,17 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// Messages are kept as "English / Hindi" in data-raw and shown in one language; they are redrawn when the language changes.
 function showMsg(kind, text) {
   msgEl.dataset.kind = kind;
-  msgEl.textContent = text;
+  msgEl.dataset.raw = text || "";
+  msgEl.textContent = bi(text || "");
   msgEl.hidden = !text;
 }
 
 function setErr(errEl, text) {
-  errEl.textContent = text || "";
+  errEl.dataset.raw = text || "";
+  errEl.textContent = bi(text || "");
   errEl.hidden = !text;
 }
 
@@ -110,21 +117,21 @@ function renderTemplateChoices() {
         el(
           "div",
           {},
-          el("span", { lang: "hi" }, t.name_hi || t.name_en),
-          el("strong", {}, t.name_en),
-          el("small", {}, `${fieldCount} fields`)
+          el("strong", {}, p(t.name_en, t.name_hi || t.name_en)),
+          el("small", {}, p(`${fieldCount} fields`, `${fieldCount} खाने`))
         )
       )
     );
   }
 }
 
-function renderStationRegisterChoices() {
+function renderStationRegisterChoices(keepSelection = false) {
+  const prevChecked = new Set(Array.from(stationRegChoicesEl.querySelectorAll("input:checked")).map((i) => i.value));
   stationRegChoicesEl.replaceChildren();
   const customRegs = registers.filter((r) => !r.builtin);
   const defaultChecked = customRegs.length ? customRegs[0].id : registers[0]?.id;
   for (const r of registers) {
-    const cb = el("input", { type: "checkbox", value: r.id, checked: r.id === defaultChecked });
+    const cb = el("input", { type: "checkbox", value: r.id, checked: keepSelection ? prevChecked.has(r.id) : r.id === defaultChecked });
     stationRegChoicesEl.append(
       el(
         "label",
@@ -133,9 +140,8 @@ function renderStationRegisterChoices() {
         el(
           "div",
           {},
-          el("span", { lang: "hi" }, r.name_hi || r.name_en),
-          el("strong", {}, r.name_en),
-          el("small", {}, `${r.id} · v${r.version}`)
+          el("strong", {}, p(r.name_en, r.name_hi || r.name_en)),
+          el("small", {}, `v${r.version}`)
         )
       )
     );
@@ -145,7 +151,7 @@ function renderStationRegisterChoices() {
 function renderStations() {
   stationsListEl.replaceChildren();
   if (!stations.length) {
-    stationsListEl.append(el("li", { class: "item-row" }, el("span", { class: "muted" }, "No stations yet. / अभी कोई स्टेशन नहीं।")));
+    stationsListEl.append(el("li", { class: "item-row" }, el("span", { class: "muted" }, p("No stations yet.", "अभी कोई स्टेशन नहीं।"))));
     return;
   }
   for (const s of stations) {
@@ -158,10 +164,10 @@ function renderStations() {
         el(
           "div",
           {},
-          el("b", {}, `${s.name}${s.name_hi ? ` · ${s.name_hi}` : ""}`),
-          el("small", {}, `ID: ${s.id} · Registers: ${regs}${machines ? ` · Machines: ${machines}` : ""}`)
+          el("b", {}, p(s.name, s.name_hi || s.name)),
+          el("small", {}, p(`Registers: ${regs}`, `रजिस्टर: ${regs}`) + (machines ? p(` · Machines: ${machines}`, ` · मशीनें: ${machines}`) : ""))
         ),
-        el("a", { class: "btn btn--quiet", href: `/s/${encodeURIComponent(s.id)}` }, "Open")
+        el("a", { class: "btn btn--quiet", href: `/s/${encodeURIComponent(s.id)}` }, p("Open", "खोलें"))
       )
     );
   }
@@ -170,7 +176,7 @@ function renderStations() {
 function renderWorkers() {
   workersListEl.replaceChildren();
   if (!workers.length) {
-    workersListEl.append(el("li", { class: "item-row" }, el("span", { class: "muted" }, "No workers added yet. / अभी कोई कर्मचारी नहीं।")));
+    workersListEl.append(el("li", { class: "item-row" }, el("span", { class: "muted" }, p("No workers added yet.", "अभी कोई कर्मचारी नहीं।"))));
     return;
   }
   for (const w of workers) {
@@ -178,7 +184,7 @@ function renderWorkers() {
       el(
         "li",
         { class: "item-row" },
-        el("div", {}, el("b", {}, w.name), el("small", {}, w.active ? "Active · चालू" : "Inactive"))
+        el("div", {}, el("b", {}, w.name), el("small", {}, w.active ? p("Active", "चालू") : p("Inactive", "बंद")))
       )
     );
   }
@@ -187,10 +193,10 @@ function renderWorkers() {
 function renderSummary() {
   const customCount = registers.filter((r) => !r.builtin).length;
   setupSummaryEl.replaceChildren(
-    el("div", { class: "summary-box" }, el("span", {}, "Factory · कारखाना"), el("b", {}, factoryNameIn.value.trim() || "—")),
-    el("div", { class: "summary-box" }, el("span", {}, "Registers · रजिस्टर"), el("b", {}, String(customCount || registers.length))),
-    el("div", { class: "summary-box" }, el("span", {}, "Stations · स्टेशन"), el("b", {}, String(stations.length))),
-    el("div", { class: "summary-box" }, el("span", {}, "Workers · कर्मचारी"), el("b", {}, String(workers.length)))
+    el("div", { class: "summary-box" }, el("span", {}, p("Factory", "कारखाना")), el("b", {}, factoryNameIn.value.trim() || "—")),
+    el("div", { class: "summary-box" }, el("span", {}, p("Registers", "रजिस्टर")), el("b", {}, String(customCount || registers.length))),
+    el("div", { class: "summary-box" }, el("span", {}, p("Stations", "स्टेशन")), el("b", {}, String(stations.length))),
+    el("div", { class: "summary-box" }, el("span", {}, p("Workers", "कर्मचारी")), el("b", {}, String(workers.length)))
   );
 }
 
@@ -236,7 +242,7 @@ factoryForm.addEventListener("submit", async (event) => {
     showMsg("error", data.message || "Could not update factory name.");
     return;
   }
-  showMsg("ok", `Factory saved: ${data.name}`);
+  showMsg("ok", `Factory saved: ${data.name} / कारखाना सेव हुआ: ${data.name}`);
   goToStep(2);
 });
 
@@ -264,7 +270,7 @@ saveTemplatesBtn.addEventListener("click", async () => {
     }
   }
   await refreshData();
-  showMsg("ok", "Registers ready! Now add your stations or machines. / रजिस्टर तैयार हैं।");
+  showMsg("ok", "Registers ready. Now add your stations. / रजिस्टर तैयार हैं। अब स्टेशन जोड़ें।");
   goToStep(3);
 });
 
@@ -314,7 +320,7 @@ stationForm.addEventListener("submit", async (event) => {
   stationForm.reset();
   delete stIdIn.dataset.touched;
   await refreshData();
-  showMsg("ok", `Station '${data.name}' added ✓`);
+  showMsg("ok", `Station '${data.name}' added ✓ / स्टेशन '${data.name}' जुड़ गया ✓`);
 });
 
 workerForm.addEventListener("submit", async (event) => {
@@ -344,7 +350,16 @@ workerForm.addEventListener("submit", async (event) => {
   }
   workerForm.reset();
   await refreshData();
-  showMsg("ok", `Worker '${data.user.name}' added ✓`);
+  showMsg("ok", `Worker '${data.user.name}' added ✓ / कर्मचारी '${data.user.name}' जुड़ गया ✓`);
+});
+
+L.onChange(() => {
+  for (const e of document.querySelectorAll("[data-raw]")) e.textContent = bi(e.dataset.raw);
+  renderTemplateChoices();
+  renderStationRegisterChoices(true);
+  renderStations();
+  renderWorkers();
+  renderSummary();
 });
 
 stepTabs.forEach((tab) => {
@@ -362,7 +377,7 @@ async function init() {
     return;
   }
   if (authState.role !== "owner" && authState.role !== "demo") {
-    showMsg("error", "Owner sign-in required for factory setup. / सेटअप केवल मालिक के लिए है।");
+    showMsg("error", "Owner sign-in required for setup. / सेटअप केवल मालिक के लिए है।");
   }
   whoEl.textContent = [authState.factory?.name, authState.user?.name].filter(Boolean).join(" · ");
   factoryNameIn.value = authState.factory?.name || "";

@@ -1,10 +1,10 @@
 /* Printable A4 QR sticker sheets: 8 stickers per A4 page (2 columns x 4 rows). */
-.qr-controls { max-width: 210mm; margin: var(--s-4) auto; padding: 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: space-between; align-items: center; }
-.qr-controls h1 { font: 400 var(--t-xl)/1.2 var(--font-voice); }
-.qr-controls-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.qr-controls { max-width: 210mm; margin: var(--s-5) auto; padding: 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-4); justify-content: space-between; align-items: center; }
+.qr-controls h1 { font: 400 var(--t-2xl)/1.15 var(--font-voice); margin: 0; }
+.qr-controls p { margin: var(--s-1) 0 0; }
+.qr-controls-acts { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
 
-.notice { max-width: 210mm; margin: var(--s-3) auto; padding: var(--s-3) var(--s-4); border: var(--line) solid var(--ink); border-radius: var(--r-2); background: var(--surface); font-weight: 700; }
-.notice[data-kind="error"] { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
+.notice { max-width: 210mm; margin: var(--s-4) auto; }
 .notice[hidden] { display: none; }
 
 .qr-sheets { display: grid; gap: var(--s-6); padding-bottom: var(--s-8); }
@@ -61,7 +61,7 @@
 @media print {
   @page { size: A4 portrait; margin: 0; }
   body { background: var(--surface); background-image: none; }
-  .noprint { display: none !important; }
+  .qr-hide { display: none !important; }
   .qr-sheets { gap: 0; padding: 0; display: block; }
   .qr-page {
     box-shadow: none;
@@ -76,3 +76,4 @@
   .qr-page:last-child { page-break-after: auto; break-after: auto; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+@media (max-width: 840px) { .notice { margin-inline: var(--s-3); } }

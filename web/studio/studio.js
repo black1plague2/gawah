@@ -12,6 +12,10 @@ import {
   validateDraft,
 } from "/studio/studio-model.js";
 
+const L = window.GawahLang;
+const p = (en, hi) => L.pick(en, hi);
+const bi = (text) => L.splitBi(text);
+
 const msgEl = document.getElementById("studio-msg");
 const whoEl = document.getElementById("who");
 const registerListEl = document.getElementById("register-list");
@@ -62,14 +66,16 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+let lastNotice = { kind: "", text: "" };
 function showNotice(kind, text) {
+  lastNotice = { kind, text };
   msgEl.dataset.kind = kind;
-  msgEl.textContent = text;
+  msgEl.textContent = bi(text);
   msgEl.hidden = !text;
 }
 
 function setFieldError(errEl, inputEl, message) {
-  errEl.textContent = message || "";
+  errEl.textContent = message ? bi(message) : "";
   errEl.hidden = !message;
   if (inputEl) inputEl.setAttribute("aria-invalid", message ? "true" : "false");
 }
@@ -84,8 +90,8 @@ function renderRegisterPicker() {
         class: "picker-btn",
         "aria-current": !draft.isNew && draft.id === r.id ? "true" : "false",
       },
-      el("span", {}, `${r.name_en}${r.name_hi ? ` · ${r.name_hi}` : ""}`),
-      el("small", {}, `${r.id} · v${r.version}${r.builtin ? " (built-in)" : ""}`)
+      el("span", {}, p(r.name_en, r.name_hi || r.name_en)),
+      el("small", {}, `v${r.version}${r.builtin ? p(" · built-in", " · पहले से बना") : ""}`)
     );
     btn.addEventListener("click", () => {
       draft = fromTemplateJson(r);
@@ -103,8 +109,7 @@ function renderTemplatePicker() {
     const btn = el(
       "button",
       { type: "button", class: "tpl-btn", disabled: !canEdit },
-      el("span", { lang: "hi" }, t.name_hi || t.name_en),
-      el("small", {}, t.name_en)
+      el("span", {}, p(t.name_en, t.name_hi || t.name_en))
     );
     btn.addEventListener("click", () => createFromTemplate(t));
     templateListEl.append(btn);
@@ -122,7 +127,7 @@ async function createFromTemplate(tpl) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    showNotice("error", data.message || "Could not create from template.");
+    showNotice("error", data.message || "Could not create from template. / टेम्पलेट से रजिस्टर नहीं बन सका।");
     return;
   }
   await loadRegisters(data.id);
@@ -144,9 +149,9 @@ function renderMeta() {
   publishBtn.disabled = locked;
 
   if (draft.isNew) {
-    versionBadgeEl.textContent = "New draft · नया";
+    versionBadgeEl.textContent = p("New draft", "नया ड्राफ़्ट");
   } else {
-    versionBadgeEl.textContent = `Version ${draft.version}${draft.builtin ? " (Built-in)" : ""}`;
+    versionBadgeEl.textContent = p(`Version ${draft.version}${draft.builtin ? " (built-in)" : ""}`, `संस्करण ${draft.version}${draft.builtin ? " (पहले से बना)" : ""}`);
   }
 
   const rErr = lastValidation.registerErrors || {};
@@ -160,9 +165,9 @@ function renderFieldCard(f, index) {
   const fErr = (lastValidation.fieldErrors && lastValidation.fieldErrors[index]) || {};
 
   const card = el("div", { class: "field-card", "data-field-index": String(index) });
-  const upBtn = el("button", { type: "button", class: "btn btn--mini", disabled: locked || index === 0, "aria-label": "Move field up" }, "↑");
-  const downBtn = el("button", { type: "button", class: "btn btn--mini", disabled: locked || index === draft.fields.length - 1, "aria-label": "Move field down" }, "↓");
-  const delBtn = el("button", { type: "button", class: "btn btn--mini", disabled: locked || draft.fields.length <= 1, "aria-label": "Remove field" }, "×");
+  const upBtn = el("button", { type: "button", class: "btn btn--mini", disabled: locked || index === 0, "aria-label": p("Move field up", "खाना ऊपर करें") }, "↑");
+  const downBtn = el("button", { type: "button", class: "btn btn--mini", disabled: locked || index === draft.fields.length - 1, "aria-label": p("Move field down", "खाना नीचे करें") }, "↓");
+  const delBtn = el("button", { type: "button", class: "btn btn--mini", disabled: locked || draft.fields.length <= 1, "aria-label": p("Remove field", "खाना हटाएँ") }, "×");
 
   upBtn.addEventListener("click", () => {
     draft.fields = moveField(draft.fields, index, -1);
@@ -184,19 +189,19 @@ function renderFieldCard(f, index) {
   const head = el(
     "div",
     { class: "field-head" },
-    el("span", { class: "field-title" }, `#${index + 1} ${f.label_en || f.key || "Field"}`),
+    el("span", { class: "field-title" }, `${index + 1}. ${p(f.label_en, f.label_hi || f.label_en) || f.key || p("Field", "खाना")}`),
     el("div", { class: "field-acts" }, upBtn, downBtn, delBtn)
   );
 
   // Inputs
-  const keyIn = el("input", { type: "text", maxlength: "40", value: f.key, disabled: locked, placeholder: "e.g. temperature_c", "aria-invalid": fErr.key ? "true" : "false" });
+  const keyIn = el("input", { type: "text", maxlength: "40", value: f.key, disabled: locked, placeholder: p("e.g. temperature_c", "जैसे temperature_c"), "aria-invalid": fErr.key ? "true" : "false" });
   const keyErr = el("p", { class: "fld-err", hidden: !fErr.key }, fErr.key || "");
   keyIn.addEventListener("input", () => {
     f.key = keyIn.value;
     renderPreview();
   });
 
-  const labelEnIn = el("input", { type: "text", maxlength: "80", value: f.label_en, disabled: locked, placeholder: "English label", "aria-invalid": fErr.label_en ? "true" : "false" });
+  const labelEnIn = el("input", { type: "text", maxlength: "80", value: f.label_en, disabled: locked, placeholder: p("English label", "अंग्रेज़ी नाम"), "aria-invalid": fErr.label_en ? "true" : "false" });
   const labelEnErr = el("p", { class: "fld-err", hidden: !fErr.label_en }, fErr.label_en || "");
   labelEnIn.addEventListener("input", () => {
     const oldSlug = slugify(f.label_en, "");
@@ -209,7 +214,7 @@ function renderFieldCard(f, index) {
     renderPreview();
   });
 
-  const labelHiIn = el("input", { type: "text", maxlength: "80", value: f.label_hi, disabled: locked, placeholder: "हिन्दी लेबल", dir: "auto" });
+  const labelHiIn = el("input", { type: "text", maxlength: "80", value: f.label_hi, disabled: locked, placeholder: p("Hindi label", "हिन्दी नाम"), dir: "auto" });
   labelHiIn.addEventListener("input", () => {
     f.label_hi = labelHiIn.value;
     renderPreview();
@@ -217,7 +222,7 @@ function renderFieldCard(f, index) {
 
   const typeSel = el("select", { disabled: locked });
   for (const t of FIELD_TYPES) {
-    const opt = el("option", { value: t.value }, `${t.label_en} · ${t.label_hi}`);
+    const opt = el("option", { value: t.value }, p(t.label_en, t.label_hi));
     if (f.type === t.value) opt.selected = true;
     typeSel.append(opt);
   }
@@ -228,7 +233,7 @@ function renderFieldCard(f, index) {
     renderPreview();
   });
 
-  const aliasIn = el("input", { type: "text", value: f.spokenAliasesText, disabled: locked, placeholder: "temp, तापमान, tapman", dir: "auto" });
+  const aliasIn = el("input", { type: "text", value: f.spokenAliasesText, disabled: locked, placeholder: p("temp, tapman, तापमान", "temp, tapman, तापमान"), dir: "auto" });
   aliasIn.addEventListener("input", () => { f.spokenAliasesText = aliasIn.value; });
 
   const reqCheck = el("input", { type: "checkbox", checked: f.required, disabled: locked });
@@ -240,26 +245,26 @@ function renderFieldCard(f, index) {
   const grid = el(
     "div",
     { class: "form-grid" },
-    el("div", { class: "fld" }, el("label", {}, "Field key · कोड"), keyIn, keyErr),
-    el("div", { class: "fld" }, el("label", {}, "Label (English) · अंग्रेज़ी"), labelEnIn, labelEnErr),
-    el("div", { class: "fld" }, el("label", {}, "Label (Hindi) · हिन्दी"), labelHiIn),
-    el("div", { class: "fld" }, el("label", {}, "Type · प्रकार"), typeSel),
-    el("div", { class: "fld" }, el("label", {}, "Spoken words · बोलने के शब्द"), aliasIn)
+    el("div", { class: "fld" }, el("label", {}, p("Field code", "खाने का कोड")), keyIn, keyErr),
+    el("div", { class: "fld" }, el("label", {}, p("Name in English", "अंग्रेज़ी नाम")), labelEnIn, labelEnErr),
+    el("div", { class: "fld" }, el("label", {}, p("Name in Hindi", "हिन्दी नाम")), labelHiIn),
+    el("div", { class: "fld" }, el("label", {}, p("Type", "प्रकार")), typeSel),
+    el("div", { class: "fld" }, el("label", {}, p("Words people say", "बोलने के शब्द")), aliasIn)
   );
 
   const checks = el(
     "div",
     { class: "check-row" },
-    el("label", { class: "check-lbl" }, reqCheck, "Required · ज़रूरी")
+    el("label", { class: "check-lbl" }, reqCheck, p("Required", "ज़रूरी"))
   );
 
   card.append(head, grid, checks);
 
   if (f.type === "number") {
-    const unitIn = el("input", { type: "text", maxlength: "20", value: f.unit, disabled: locked, placeholder: "°C, kg, pcs" });
+    const unitIn = el("input", { type: "text", maxlength: "20", value: f.unit, disabled: locked, placeholder: p("°C, kg, pcs", "°C, kg, पीस") });
     unitIn.addEventListener("input", () => { f.unit = unitIn.value; renderPreview(); });
 
-    const spokenUnitsIn = el("input", { type: "text", value: f.spokenUnitsText, disabled: locked, placeholder: "degree, डिग्री" });
+    const spokenUnitsIn = el("input", { type: "text", value: f.spokenUnitsText, disabled: locked, placeholder: p("degree, डिग्री", "degree, डिग्री") });
     spokenUnitsIn.addEventListener("input", () => { f.spokenUnitsText = spokenUnitsIn.value; });
 
     const minIn = el("input", { type: "number", step: "any", value: f.min, disabled: locked, placeholder: "0", "aria-invalid": fErr.min ? "true" : "false" });
@@ -289,26 +294,26 @@ function renderFieldCard(f, index) {
 
     const witnessErr = el("p", { class: "fld-err", hidden: !fErr.witness }, fErr.witness || "");
     checks.append(
-      el("label", { class: "check-lbl" }, intCheck, "Whole number · पूरी संख्या"),
-      el("label", { class: "check-lbl" }, dialCheck, "Dial photo check · डायल फ़ोटो जाँच")
+      el("label", { class: "check-lbl" }, intCheck, p("Whole numbers only", "सिर्फ़ पूरी संख्या")),
+      el("label", { class: "check-lbl" }, dialCheck, p("Check with a dial photo", "डायल फ़ोटो से जाँच"))
     );
 
     const numGrid = el(
       "div",
       { class: "form-grid" },
-      el("div", { class: "fld" }, el("label", {}, "Unit · इकाई"), unitIn),
-      el("div", { class: "fld" }, el("label", {}, "Spoken units · बोली इकाई"), spokenUnitsIn),
-      el("div", { class: "fld" }, el("label", {}, "Hard min · न्यूनतम"), minIn, minErr),
-      el("div", { class: "fld" }, el("label", {}, "Hard max · अधिकतम"), maxIn, maxErr)
+      el("div", { class: "fld" }, el("label", {}, p("Unit", "इकाई")), unitIn),
+      el("div", { class: "fld" }, el("label", {}, p("Units people say", "बोली जाने वाली इकाई")), spokenUnitsIn),
+      el("div", { class: "fld" }, el("label", {}, p("Lowest allowed", "सबसे कम मान्य")), minIn, minErr),
+      el("div", { class: "fld" }, el("label", {}, p("Highest allowed", "सबसे ज़्यादा मान्य")), maxIn, maxErr)
     );
     if (f.witness) {
       const tolIn = el("input", { type: "number", step: "any", min: "0", value: f.tolerance, disabled: locked, placeholder: "5" });
       tolIn.addEventListener("input", () => { f.tolerance = tolIn.value; });
-      numGrid.append(el("div", { class: "fld" }, el("label", {}, "Dial tolerance · अंतर (+/-)"), tolIn));
+      numGrid.append(el("div", { class: "fld" }, el("label", {}, p("Dial tolerance (+/-)", "डायल अंतर (+/-)")), tolIn));
     }
 
-    const rMinIn = el("input", { type: "number", step: "any", value: f.ruleMin, disabled: locked, placeholder: "e.g. 150" });
-    const rMaxIn = el("input", { type: "number", step: "any", value: f.ruleMax, disabled: locked, placeholder: "e.g. 200" });
+    const rMinIn = el("input", { type: "number", step: "any", value: f.ruleMin, disabled: locked, placeholder: p("e.g. 150", "जैसे 150") });
+    const rMaxIn = el("input", { type: "number", step: "any", value: f.ruleMax, disabled: locked, placeholder: p("e.g. 200", "जैसे 200") });
     rMinIn.addEventListener("input", () => { f.ruleMin = rMinIn.value; renderPreview(); });
     rMaxIn.addEventListener("input", () => { f.ruleMax = rMaxIn.value; renderPreview(); });
     const ruleErr = el("p", { class: "fld-err", hidden: !fErr.rule }, fErr.rule || "");
@@ -316,12 +321,12 @@ function renderFieldCard(f, index) {
     const ruleBox = el(
       "div",
       { class: "rule-box" },
-      el("h4", {}, "Range rule: outside X–Y means supervisor review · सीमा से बाहर होने पर सुपरवाइज़र जाँच"),
+      el("h4", {}, p("Send to a supervisor when the value is outside this range", "इस सीमा से बाहर होने पर सुपरवाइज़र जाँच")),
       el(
         "div",
         { class: "rule-row" },
-        el("div", { class: "fld" }, el("label", {}, "From (min) · से"), rMinIn),
-        el("div", { class: "fld" }, el("label", {}, "To (max) · तक"), rMaxIn)
+        el("div", { class: "fld" }, el("label", {}, p("From", "से")), rMinIn),
+        el("div", { class: "fld" }, el("label", {}, p("To", "तक")), rMaxIn)
       ),
       ruleErr
     );
@@ -334,12 +339,12 @@ function renderFieldCard(f, index) {
       renderFields();
       renderPreview();
     });
-    checks.append(el("label", { class: "check-lbl" }, useMachines, "Use station machines · स्टेशन की मशीनें"));
+    checks.append(el("label", { class: "check-lbl" }, useMachines, p("Use the station's machines", "स्टेशन की मशीनें लें")));
 
     if (f.choices_from !== "station_machines") {
       const choicesArea = el("textarea", {
         disabled: locked,
-        placeholder: "One per line: value | English | हिन्दी\ne.g. ok | OK | ठीक",
+        placeholder: p("One per line: code | English | Hindi\ne.g. ok | OK | ठीक", "हर पंक्ति में एक: कोड | अंग्रेज़ी | हिन्दी\nजैसे ok | OK | ठीक"),
         "aria-invalid": fErr.choices ? "true" : "false",
       });
       choicesArea.value = f.choicesText;
@@ -348,21 +353,21 @@ function renderFieldCard(f, index) {
         renderPreview();
       });
       const choicesErr = el("p", { class: "fld-err", hidden: !fErr.choices }, fErr.choices || "");
-      card.append(el("div", { class: "fld" }, el("label", {}, "Choices (one per line) · विकल्प"), choicesArea, choicesErr));
+      card.append(el("div", { class: "fld" }, el("label", {}, p("Choices (one per line)", "विकल्प (हर पंक्ति में एक)")), choicesArea, choicesErr));
     }
   } else if (f.type === "yes_no") {
     const ruleSel = el("select", { disabled: locked });
     for (const [val, text] of [
-      ["", "No review rule · कोई नियम नहीं"],
-      ["true", "When Yes -> supervisor review · हाँ पर जाँच"],
-      ["false", "When No -> supervisor review · नहीं पर जाँच"],
+      ["", p("No review rule", "कोई जाँच नियम नहीं")],
+      ["true", p("Review when the answer is Yes", "'हाँ' पर जाँच")],
+      ["false", p("Review when the answer is No", "'नहीं' पर जाँच")],
     ]) {
       const opt = el("option", { value: val }, text);
       if (f.ruleWhenBool === val) opt.selected = true;
       ruleSel.append(opt);
     }
     ruleSel.addEventListener("change", () => { f.ruleWhenBool = ruleSel.value; });
-    card.append(el("div", { class: "rule-box" }, el("div", { class: "fld" }, el("label", {}, "Supervisor review rule · जाँच नियम"), ruleSel)));
+    card.append(el("div", { class: "rule-box" }, el("div", { class: "fld" }, el("label", {}, p("Supervisor review rule", "सुपरवाइज़र जाँच नियम")), ruleSel)));
   }
 
   return card;
@@ -373,8 +378,7 @@ function renderFields() {
 }
 
 function renderPreview() {
-  const titleHi = draft.name_hi ? `${draft.name_hi} · ` : "";
-  previewTitleEl.textContent = `${titleHi}${draft.name_en || "Register"}`;
+  previewTitleEl.textContent = p(draft.name_en || "Register preview", draft.name_hi || draft.name_en || "रजिस्टर पूर्वावलोकन");
   previewResultEl.hidden = true;
   const schema = fromStationApi(toPreviewStationData(draft));
 
@@ -385,19 +389,19 @@ function renderPreview() {
     const label = el(
       "label",
       { for: `prev-${f.key}` },
-      el("span", { lang: "hi" }, f.label_hi || f.label_en),
-      el("small", {}, f.unit ? `${f.label_en} (${f.unit})` : f.label_en)
+      el("span", {}, p(f.label_en, f.label_hi || f.label_en)),
+      el("small", {}, f.unit ? `(${f.unit})` : "")
     );
     let input;
     if (f.type === "choice") {
       input = el("select", { id: `prev-${f.key}`, name: f.key });
       input.append(el("option", { value: "" }, "—"));
       for (const c of f.choices) {
-        input.append(el("option", { value: c.value }, c.label_hi ? `${c.label_hi} · ${c.label_en}` : c.label_en));
+        input.append(el("option", { value: c.value }, p(c.label_en, c.label_hi || c.label_en)));
       }
     } else if (f.type === "yes_no") {
       input = el("select", { id: `prev-${f.key}`, name: f.key });
-      input.append(el("option", { value: "" }, "—"), el("option", { value: "yes" }, "हाँ · Yes"), el("option", { value: "no" }, "नहीं · No"));
+      input.append(el("option", { value: "" }, "—"), el("option", { value: "yes" }, p("Yes", "हाँ")), el("option", { value: "no" }, p("No", "नहीं")));
     } else {
       input = el("input", {
         id: `prev-${f.key}`,
@@ -408,9 +412,9 @@ function renderPreview() {
       });
     }
     const badges = el("div", { class: "preview-badges" });
-    if (rawField?.witness) badges.append(el("span", { class: "chip chip--live" }, "Dial check"));
+    if (rawField?.witness) badges.append(el("span", { class: "chip chip--live" }, p("Dial check", "डायल जाँच")));
     if (rawField?.ruleMin || rawField?.ruleMax) {
-      badges.append(el("span", { class: "chip chip--warn" }, `Review outside ${rawField.ruleMin || "…"}–${rawField.ruleMax || "…"}`));
+      badges.append(el("span", { class: "chip chip--warn" }, p(`Review outside ${rawField.ruleMin || "…"}–${rawField.ruleMax || "…"}`, `${rawField.ruleMin || "…"}–${rawField.ruleMax || "…"} से बाहर: जाँच`)));
     }
     const err = el("p", { class: "preview-err", "data-prev-err": f.key, hidden: true });
     wrap.append(label, input, badges, err);
@@ -439,17 +443,17 @@ previewForm.addEventListener("submit", (event) => {
     const errEl = previewFieldsEl.querySelector(`[data-prev-err="${CSS.escape(f.key)}"]`);
     if (errEl) {
       const e = errors[f.key];
-      errEl.textContent = e ? `${e.hi} · ${e.en}` : "";
+      errEl.textContent = e ? p(e.en, e.hi) : "";
       errEl.hidden = !e;
     }
   }
   previewResultEl.hidden = false;
   if (Object.keys(errors).length) {
     previewResultEl.dataset.kind = "error";
-    previewResultEl.textContent = "Check highlighted fields above. / ऊपर दिखाए खाने जांचें।";
+    previewResultEl.textContent = p("Check the highlighted fields above.", "ऊपर चिह्नित खाने जाँचें।");
   } else {
     previewResultEl.dataset.kind = "ok";
-    previewResultEl.textContent = `Valid entry: ${JSON.stringify(values)}`;
+    previewResultEl.textContent = p("All good. A worker could save this:", "सब ठीक है। कर्मचारी यह सेव कर सकता है:") + " " + JSON.stringify(values);
   }
 });
 
@@ -488,7 +492,7 @@ copyBuiltinBtn.addEventListener("click", () => {
   if (!raw) return;
   draft = fromTemplateJson(raw, { asCopy: true });
   draft.id = raw.id === "production" ? "production_log" : `${raw.id}_copy`;
-  draft.name_en = `${raw.name_en} (Factory)`;
+  draft.name_en = `${raw.name_en} (${p("our copy", "हमारी कॉपी")})`;
   lastValidation = { valid: true, registerErrors: {}, fieldErrors: [] };
   showNotice("", "");
   renderAll();
@@ -504,7 +508,7 @@ publishBtn.addEventListener("click", () => {
   }
   showNotice("", "");
   const nextVer = draft.isNew ? 1 : (draft.version || 0) + 1;
-  publishDialogBody.textContent = `Publish '${draft.name_en}' (${draft.id}) as version ${nextVer} with ${draft.fields.length} field(s)? Existing entries keep their old version. / '${draft.name_en}' को संस्करण ${nextVer} के रूप में लागू करें?`;
+  publishDialogBody.textContent = p(`Publish '${draft.name_en}' as version ${nextVer} with ${draft.fields.length} field(s)? Entries already saved keep their old version.`, `'${draft.name_hi || draft.name_en}' को संस्करण ${nextVer} के रूप में लागू करें (${draft.fields.length} खाने)? पहले सेव हुई एंट्री पुराने संस्करण में ही रहेंगी।`);
   publishDialog.showModal();
 });
 
@@ -521,7 +525,7 @@ publishConfirmBtn.addEventListener("click", async () => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    showNotice("error", data.message || "Could not publish register.");
+    showNotice("error", data.message || "Could not publish the register. / रजिस्टर लागू नहीं हो सका।");
     return;
   }
   await loadRegisters(data.id);
@@ -555,9 +559,14 @@ async function init() {
   canEdit = status.role === "owner" || status.role === "demo";
   whoEl.textContent = [status.factory?.name, status.user?.name].filter(Boolean).join(" · ");
   if (!canEdit) {
-    showNotice("error", "Owner sign-in required to edit or publish registers. / रजिस्टर बदलने के लिए मालिक लॉग-इन ज़रूरी है।");
+    showNotice("error", "Owner sign-in required to edit or publish registers. / रजिस्टर बदलने के लिए मालिक का साइन-इन ज़रूरी है।");
   }
   await loadRegisters();
 }
+
+L.onChange(() => {
+  renderAll();
+  showNotice(lastNotice.kind, lastNotice.text);
+});
 
 init();

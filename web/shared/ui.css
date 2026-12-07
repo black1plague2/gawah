@@ -1,0 +1,53 @@
+/* Shared by the owner-side pages (Studio, Setup, QR, Owner, Team). Spacing, tonal surfaces, state pills, the language switch.
+   Colours come from tokens.css only. */
+
+/* ---- language switch: a two-button segmented control, one language shows at a time ---- */
+.lang-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-pill); background: var(--tint-2); border: var(--line-hair) solid var(--tint-4); }
+.lang-btn { min-height: 40px; min-width: 64px; padding: 0 var(--s-4); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--voice-deep);
+  font: 700 var(--t-sm)/1 var(--font-ui); cursor: pointer; }
+.lang-btn:hover { background: var(--tint-3); }
+.lang-btn[aria-pressed="true"] { background: var(--tint-strong); color: var(--surface); }
+.lang-btn[lang="hi"] { font-family: var(--font-ui); }
+
+/* ---- calmer page chrome ---- */
+body { line-height: var(--lh-body); }
+.band { margin-bottom: var(--s-5); }
+.desk-nav { gap: var(--s-3) var(--s-4); }
+.desk-nav nav { gap: var(--s-1); }
+.desk-nav a[aria-current="page"] { color: var(--voice-deep); background: var(--tint-2); border-bottom-color: var(--tint-strong); border-radius: var(--r-1) var(--r-1) 0 0; }
+.desk-nav a:not(.brand):hover { background: var(--tint-1); }
+
+/* a card is a white sheet on the tinted page: no heavy top rule, no ruled line under the heading */
+.card { border-top: 0; border-radius: var(--r-2); box-shadow: 0 1px 0 var(--tint-3); padding: var(--s-6); gap: var(--s-5); }
+.card > h2 { border-bottom: 0; padding-bottom: 0; }
+.card > h2 .meta { color: var(--ink-2); }
+body { background-color: var(--tint-1); }
+
+/* ---- buttons: one primary per section, the rest quiet and tinted ---- */
+.btn--quiet { background: var(--tint-2); border-color: var(--tint-4); color: var(--voice-deep); }
+.btn--quiet:hover { background: var(--tint-3); }
+.btn--primary.btn--quiet { background: var(--ink); border-color: var(--ink); color: var(--on-fill); }
+.btn--primary.btn--quiet:hover { background: var(--ink-2); }
+.btn--ghost { background: transparent; border-color: transparent; color: var(--voice-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- state pills: always a word plus a colour, never colour alone ---- */
+.pill { display: inline-flex; align-items: center; min-height: 32px; padding: 2px var(--s-3); border-radius: var(--r-pill); font: 700 var(--t-sm)/1.2 var(--font-ui); border: var(--line-hair) solid transparent; white-space: nowrap; }
+.pill--pending { background: var(--tint-2); color: var(--voice-deep); border-color: var(--tint-4); }
+.pill--saved { background: var(--seal-tint); color: var(--seal-ink); border-color: var(--seal); }
+.pill--review { background: var(--warn-tint); color: var(--warn-ink); border-color: var(--warn-mark); }
+.pill--offline { background: var(--well); color: var(--ink-2); border: var(--line-hair) dashed var(--rule-strong); }
+.pill--bad { background: var(--danger-tint); color: var(--danger-ink); border-color: var(--danger); }
+
+/* ---- messages ---- */
+.notice { padding: var(--s-4) var(--s-5); border: 0; border-inline-start: var(--line-heavy) solid var(--tint-strong); border-radius: var(--r-2); background: var(--tint-2); color: var(--voice-deep); font-weight: 600; }
+.notice[data-kind="error"] { border-inline-start-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
+.notice[data-kind="ok"] { border-inline-start-color: var(--seal); background: var(--seal-tint); color: var(--seal-ink); }
+
+@media (max-width: 600px) {
+  .card { padding: var(--s-5) var(--s-4); }
+  .lang-btn { min-width: 56px; }
+}
+
+.desk-nav a:not(.brand) { white-space: nowrap; }
+.card .btn--primary { font-size: var(--t-lg); }
+[hidden] { display: none !important; }

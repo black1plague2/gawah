@@ -449,3 +449,15 @@ def test_second_factory_can_publish_same_id_without_touching_first():
     assert _req(owner_a, "POST", "/api/registers", edited).json()["version"] == 2
     assert owner_b.get("/api/registers/inventory").json()["version"] == 1
     assert owner_b.get("/api/registers/inventory").json()["name_en"] != "Alpha stock"
+
+
+def test_every_template_choice_has_a_hindi_label():
+    """Worker choice lists show Hindi first, so no ready-made template may ship a choice without a Devanagari label."""
+    seen = 0
+    for tpl in studio_templates.list_templates():
+        for field in tpl.fields:
+            for choice in field.choices:
+                seen += 1
+                assert re.search(r"[\u0900-\u097F]", choice.label_hi), f"{tpl.id}.{field.key}.{choice.value}"
+                assert choice.label_en, f"{tpl.id}.{field.key}.{choice.value}"
+    assert seen >= 7

@@ -36,7 +36,7 @@ export function createManual({ dialog, getStation, getSchema, onSubmit }) {
       if (f.type === "choice") {
         input = el("select", "manual-input");
         input.append(Object.assign(el("option", null, "—"), { value: "" }));
-        for (const c of f.choices) input.append(Object.assign(el("option", null, c.label_en), { value: c.value }));
+        for (const c of f.choices) input.append(Object.assign(el("option", null, c.label_hi && c.label_hi !== c.label_en ? `${c.label_hi} · ${c.label_en}` : c.label_en), { value: c.value }));
         if (f.choices.length === 1) input.value = f.choices[0].value; // one choice only: no need to pick it
       } else if (f.type === "yes_no") {
         input = el("select", "manual-input");

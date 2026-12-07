@@ -1,3 +1,8 @@
+const L = window.GawahLang;
+const p = (en, hi) => L.pick(en, hi);
+let stationsCache = null;
+let noticeRaw = "";
+
 const sheetsEl = document.getElementById("qr-sheets");
 const msgEl = document.getElementById("qr-msg");
 const whoEl = document.getElementById("who");
@@ -27,7 +32,7 @@ function makeQrSvg(text) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `QR code for ${text}`);
+  svg.setAttribute("aria-label", p(`QR code for ${text}`, `${text} का QR कोड`));
 
   const bg = document.createElementNS(SVG_NS, "rect");
   bg.setAttribute("width", String(size));
@@ -64,28 +69,44 @@ function buildSticker(station) {
   return el("article", { class: "qr-sticker" }, box, meta);
 }
 
+const ERRORS = {
+  no_stations: ["No stations found. Add a station in Setup first.", "कोई स्टेशन नहीं मिला। पहले सेटअप में स्टेशन जोड़ें।"],
+  owner_only: ["Owner sign-in is needed for QR sheets.", "QR शीट के लिए मालिक का साइन-इन चाहिए।"],
+};
+function showError(key) {
+  noticeRaw = key;
+  msgEl.dataset.kind = "error";
+  msgEl.textContent = p(...ERRORS[key]);
+  msgEl.hidden = false;
+}
+
 function renderSheets(stations) {
+  stationsCache = stations;
   sheetsEl.replaceChildren();
   if (!stations.length) {
-    msgEl.dataset.kind = "error";
-    msgEl.textContent = "No stations found. Add stations in Setup first. / अभी कोई स्टेशन नहीं है, पहले सेटअप में जोड़ें।";
-    msgEl.hidden = false;
+    showError("no_stations");
     printBtn.disabled = true;
     return;
   }
+  noticeRaw = "";
   msgEl.hidden = true;
   printBtn.disabled = false;
 
   const pageCount = Math.ceil(stations.length / STICKERS_PER_PAGE);
-  countEl.textContent = `${stations.length} station(s) · ${pageCount} A4 sheet(s), 8 stickers per page`;
+  countEl.textContent = p(`${stations.length} station(s) · ${pageCount} A4 sheet(s), 8 stickers per page`, `${stations.length} स्टेशन · ${pageCount} A4 शीट, हर पेज पर 8 स्टीकर`);
 
   for (let i = 0; i < stations.length; i += STICKERS_PER_PAGE) {
     const chunk = stations.slice(i, i + STICKERS_PER_PAGE);
-    const page = el("section", { class: "qr-page", "aria-label": `QR sheet page ${i / STICKERS_PER_PAGE + 1}` });
+    const page = el("section", { class: "qr-page", "aria-label": p(`QR sheet page ${i / STICKERS_PER_PAGE + 1}`, `QR शीट पेज ${i / STICKERS_PER_PAGE + 1}`) });
     for (const st of chunk) page.append(buildSticker(st));
     sheetsEl.append(page);
   }
 }
+
+L.onChange(() => {
+  if (stationsCache) renderSheets(stationsCache);
+  else if (noticeRaw) showError(noticeRaw);
+});
 
 printBtn.addEventListener("click", () => window.print());
 
@@ -97,9 +118,7 @@ async function init() {
     return;
   }
   if (status.role !== "owner" && status.role !== "demo") {
-    msgEl.dataset.kind = "error";
-    msgEl.textContent = "Owner sign-in required for QR sheets. / QR शीट केवल मालिक के लिए है।";
-    msgEl.hidden = false;
+    showError("owner_only");
     printBtn.disabled = true;
     return;
   }
