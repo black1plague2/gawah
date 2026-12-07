@@ -19,6 +19,8 @@ from .api import (routes_analyst, routes_config, routes_demo, routes_downtime, r
 @asynccontextmanager
 async def lifespan(app):
     obs.configure_logging()
+    # Here, not in a middleware: uvicorn only exits on a failure inside the app's own startup step.
+    auth.settings.require_startup_secret()
     config.live_configured()
     async with backup.lifespan_hook():  # restore on boot, back up every 5 min and at shutdown
         accuracy_consent.purge_expired()  # after the restore, so it can't create a fresh database first

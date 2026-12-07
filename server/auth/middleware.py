@@ -72,9 +72,7 @@ class AuthMiddleware:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "lifespan":
-            settings.require_startup_secret()
-        elif scope["type"] in ("http", "websocket"):
+        if scope["type"] in ("http", "websocket"):
             headers = Headers(scope=scope)
             try:
                 found = await run_in_threadpool(resolve, headers, scope["path"])
