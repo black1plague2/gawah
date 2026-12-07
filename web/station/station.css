@@ -209,3 +209,31 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .value-box .label { min-height: 44px; align-items: flex-start; }
 .value-box[data-state="drafted"] { border-color: var(--voice); border-bottom-width: 3px; }
 .value-box[data-state="limit"] { border-color: var(--danger); border-bottom-width: 3px; }
+
+/* Bad internet and manual entry. Same paper-and-ink look; big touch targets for the form. */
+/* chips sit in their own row under the header so they never crowd the Language and Settings buttons */
+.status-row { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: calc(-1 * var(--s-3)) 0 var(--s-3); }
+.status-row:not(:has(:not([hidden]))) { display: none; }
+#unsent-badge { cursor: pointer; font: 700 var(--t-body) var(--font-ui); min-height: 44px; }
+#net-chip { min-height: 44px; }
+.manual-open { min-height: 60px; display: grid; gap: 0; justify-items: center; align-content: center; margin-top: var(--s-2); }
+.manual-open .label-main, .manual-save .label-main { font-size: 1.35rem; line-height: 1.2; }
+.manual-open .label-gloss, .manual-save .label-gloss { display: block; font-size: var(--t-body); color: inherit; opacity: .8; }
+#manual-dialog, #unsent-dialog { max-width: min(560px, 94vw); width: 100%; }
+.manual-fields { display: grid; gap: var(--s-3); margin-block: var(--s-3); }
+.manual-field { display: grid; gap: 4px; }
+.manual-label { display: grid; line-height: 1.2; }
+.manual-label .label-main { font-size: 1.35rem; }
+.manual-label .label-gloss { color: var(--ink-2); }
+.manual-input { min-height: 56px; font: 700 1.5rem var(--font-ui); padding: 4px 12px; border: 2px solid var(--ink); border-radius: var(--r-2); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+.manual-input[aria-invalid="true"] { border-color: var(--danger); }
+.manual-input:focus-visible { outline: 3px solid var(--voice); outline-offset: 2px; }
+.manual-field-error { color: var(--danger); font-weight: 700; margin: 0; }
+.manual-actions { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s-3); }
+.manual-save { min-height: 72px; background: var(--seal); border-color: var(--seal); color: #fff; display: grid; justify-items: center; align-content: center; }
+.manual-save:hover { background: var(--seal-ink); border-color: var(--seal-ink); }
+.manual-save[disabled] { background: var(--well); border-color: var(--rule-strong); color: var(--ink-3); }
+.unsent-list { list-style: none; padding: 0; margin: var(--s-3) 0; display: grid; gap: var(--s-3); }
+.unsent-item { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1.5px solid var(--rule-strong); border-radius: 12px; background: var(--surface); }
+.unsent-text { font-weight: 700; font-size: 1.15rem; }
+.unsent-state[data-state="failed"] { color: var(--danger); font-weight: 700; }

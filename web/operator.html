@@ -21,6 +21,10 @@
         <button type="button" class="btn" id="settings-open" aria-haspopup="dialog">Settings</button>
       </div>
     </header>
+    <div class="status-row">
+      <span class="chip chip--danger chip--wrap" id="net-chip" role="status" hidden><span lang="hi">ऑफ़लाइन</span> <span lang="en">Offline: records stay on this phone</span></span>
+      <button type="button" class="chip chip--warn" id="unsent-badge" aria-haspopup="dialog" hidden></button>
+    </div>
     <dialog id="language-dialog" aria-labelledby="language-title">
       <div class="dialog-head"><h2 id="language-title" lang="hi">भाषा <small lang="en">Language</small></h2><button type="button" class="btn dialog-close" aria-label="Close language">Close</button></div>
       <div class="langs" id="langs" role="group" aria-label="Language"></div>
@@ -45,6 +49,7 @@
           </span>
         </button>
         <button type="button" class="mic-sample" id="mic-sample">No mic? Try a sample</button>
+        <button type="button" class="btn manual-open" id="manual-open" aria-haspopup="dialog"><span class="label-main" lang="hi">हाथ से भरें</span><small class="label-gloss" lang="en">Manual entry</small></button>
       </div>
 
       <div class="heard">
@@ -95,6 +100,25 @@
         </form>
       </details>
     </aside>
+    <dialog id="manual-dialog" aria-labelledby="manual-title">
+      <div class="dialog-head"><h2 id="manual-title" lang="hi">हाथ से भरें <small lang="en">Manual entry</small></h2></div>
+      <p class="note" id="manual-why" role="status" hidden></p>
+      <form id="manual-form" novalidate>
+        <div class="manual-fields" id="manual-fields"></div>
+        <p class="note bad" id="manual-error" role="alert" hidden></p>
+        <div class="manual-actions">
+          <button type="submit" class="btn manual-save" id="manual-save"><span class="label-main" lang="hi">सेव करें</span><small class="label-gloss" lang="en">Save</small></button>
+          <button type="button" class="btn" id="manual-cancel">Cancel</button>
+        </div>
+        <button type="button" class="mic-sample" id="manual-sample">Try a sample instead</button>
+      </form>
+    </dialog>
+    <dialog id="unsent-dialog" aria-labelledby="unsent-title">
+      <div class="dialog-head"><h2 id="unsent-title" lang="hi">अभी भेजा नहीं गया <small lang="en">Not sent yet</small></h2><button type="button" class="btn dialog-close" aria-label="Close list">Close</button></div>
+      <p class="note">These records are safe on this phone. They are sent by themselves when the signal is back.</p>
+      <ul class="unsent-list" id="unsent-list"></ul>
+      <button type="button" class="btn" id="unsent-retry">Send now</button>
+    </dialog>
     <dialog id="samples-dialog" aria-labelledby="samples-title">
       <div class="dialog-head"><h2 id="samples-title" lang="hi">नमूना <small lang="en">Try a sample</small></h2><button type="button" class="btn dialog-close" aria-label="Close samples">Close</button></div>
       <p class="note" id="samples-why" lang="hi-Latn" hidden>Voice abhi nahi chal raha. Sample chuniye ya type kijiye.</p>

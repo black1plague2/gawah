@@ -9,6 +9,9 @@ import * as speech from "/station/speech.js";
 import { createLive, canCapture } from "/station/live.js";
 import { createWitness } from "/station/witness.js";
 import { createCamera } from "/station/camera.js";
+import { createOffline } from "/station/offline.js";
+import { createManual } from "/station/manual.js";
+import { productionRegister, summarise } from "/station/register-schema.js";
 
 const FIELDS = ["batch_no", "machine", "temperature_c", "rejects"];
 const LABELS = { batch_no: "Batch", machine: "Machine", temperature_c: "Temp °C", rejects: "Rejects" };
@@ -43,6 +46,7 @@ let ready = false, liveSeen = false, liveFailed = false;
 let engine = "browser", live, engineSelect, liveInput = "", liveOutput = "";
 let witness, camera, dialVideo = false;
 let reconnectPhoto = false;
+let offline, manual; // bad-internet outbox and the manual entry form (see offline.js, manual.js)
 let stopClip = () => {};
 const st = {
   mode: "loading", res: null, utterances: [], source: null, audioUrl: null, unclear: 0,
@@ -191,10 +195,7 @@ function setEngine(value) {
       $("error").textContent = message;
       $("error").hidden = false;
       $("tester").open = true;
-      if (!$("samples-dialog").open) {
-        $("samples-why").hidden = false; // only when Live failed: a sample the user asked for needs no explanation
-        $("samples-dialog").showModal();
-      }
+      openManual("Gemini Live नहीं चला। यहाँ हाथ से भरें। · Gemini Live stopped. Fill the record in here.");
     },
   }) : null;
   camera?.refresh();
@@ -464,6 +465,32 @@ function clearMessages() {
 function showError(err) {
   $("error").textContent = err.status ? `Server said: ${err.message}` : "Could not reach the server. Try again.";
   $("error").hidden = false;
+  if (!err.status) openManual("सर्वर तक नहीं पहुँचे। यहाँ हाथ से भरें, नेट आने पर भेजा जाएगा। · No signal. Fill the record in here; it is sent when the signal is back.");
+}
+
+// Manual entry opens by itself when the mic or Live fails, and from its own button at any time.
+// A half-said voice draft is carried over so nothing the worker already said is lost.
+function openManual(reason = null) {
+  if (!manual || manual.isOpen()) return;
+  manual.open({ reason, prefill: st.res?.fields ?? null });
+}
+
+// One record, made by voice or by hand: saved on the phone first, then sent. sent=false means it is
+// kept on the phone and goes by itself when the signal is back. A refusal by the server (bad value)
+// throws, as it always did, so the worker can fix it.
+async function submitRecord(payload, { endpoint = "/api/rows", summary } = {}) {
+  if (!offline) {
+    await api(endpoint, payload);
+    return { sent: true };
+  }
+  return offline.submit(payload, { endpoint, summary });
+}
+
+async function saveManual({ payload, values, schema }) {
+  const { sent } = await submitRecord(payload, { endpoint: schema.endpoint, summary: summarise(schema, values) });
+  toIdle();
+  paintBoxes(values);
+  showSaved(values.batch_no, null, { queued: !sent });
 }
 
 // ---------- transcript ----------
@@ -653,7 +680,7 @@ function wrongLanguage(res) {
   say(res.say);
 }
 
-function showSaved(batchNo, downtime = null) {
+function showSaved(batchNo, downtime = null, { queued = false } = {}) {
   reconnectPhoto = false;
   witness?.endRecord("saved");
   camera?.close();
@@ -671,10 +698,10 @@ function showSaved(batchNo, downtime = null) {
   if (downtime) {
     const parts = [downtime.machine, downtime.minutes != null ? `${downtime.minutes} min` : null, downtime.reason].filter(Boolean);
     $("saved-text").textContent = `Downtime saved${parts.length ? ` · ${parts.join(", ")}` : ""}`;
-  } else $("saved-text").textContent = prompts.saved.roman;
-  $("last-saved").textContent = downtime ? `Last saved: downtime · ${stamp}` : batchNo == null ? `Last saved: ${stamp}` : `Last saved: batch ${batchNo} · ${stamp}`;
+  } else $("saved-text").textContent = queued ? "फ़ोन में सेव हुआ, अभी भेजा नहीं गया · Saved on this phone, not sent yet" : prompts.saved.roman;
+  $("last-saved").textContent = downtime ? `Last saved: downtime · ${stamp}` : batchNo == null ? `Last saved: ${stamp}` : `Last saved${queued ? " on phone, not sent yet" : ""}: batch ${batchNo} · ${stamp}`;
   $("last-saved").hidden = false;
-  announceState(batchNo == null ? "Saved" : `Saved. Batch ${batchNo}`);
+  announceState(queued ? "Saved on this phone, not sent yet" : batchNo == null ? "Saved" : `Saved. Batch ${batchNo}`);
   $("dash-link").hidden = false; // stays after the return to idle, so a tester can still follow it
   say(prompts.saved);
   Promise.all([
@@ -745,13 +772,13 @@ async function answerWith(answer) {
     return route(await parse("", fields, null));
   }
   if (answer === "no") return discard();
-  await api("/api/rows", {
+  const { sent } = await submitRecord({
     station_id: station.id, ...st.res.fields,
     ...witness.fields(),
     transcript: st.utterances.join(" / "), source: st.source, audio_url: st.audioUrl,
-  });
+  }, { summary: summarise(productionRegister(station), st.res.fields) });
   reportAttempt("saved"); // p7
-  showSaved(st.res?.fields?.batch_no);
+  showSaved(st.res?.fields?.batch_no, null, { queued: !sent });
 }
 
 // p7: one event per finished attempt, for the first-try figure. First try = one utterance and one answer (the "haan"):
@@ -889,7 +916,10 @@ function noSpeech() {
   say(prompts.no_speech);
 }
 
-const micUnavailable = () => renderMic(false);
+const micUnavailable = () => {
+  renderMic(false);
+  openManual("माइक नहीं चल रहा। यहाँ हाथ से भरें। · The mic is not working. Fill the record in here.");
+};
 
 function wireMic() {
   const mic = $("mic");
@@ -1010,6 +1040,15 @@ async function init() {
       $("error").hidden = false;
     }
   });
+  try {
+    offline = await createOffline({
+      badge: $("unsent-badge"), netChip: $("net-chip"), dialog: $("unsent-dialog"), list: $("unsent-list"),
+      retryAll: $("unsent-retry"), embedded: params.has("embed"),
+    });
+  } catch { /* no outbox: records go straight to the server as before */ }
+  manual = createManual({ dialog: $("manual-dialog"), getStation: () => station, getSchema: () => productionRegister(station), onSubmit: saveManual });
+  $("manual-open").addEventListener("click", () => openManual());
+  $("manual-sample").addEventListener("click", () => { manual.close(); $("samples-dialog").showModal(); });
   window.addEventListener("pagehide", () => live?.close());
   new ResizeObserver(() => st.arrow?.handle.redraw()).observe($("values"));
   toIdle();
