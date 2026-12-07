@@ -215,14 +215,8 @@ def get_dial_reference_photo(register_id: str, field_key: str, request: Request)
 
 @router.post("/api/accuracy/entries/{entry_id}/review", dependencies=[Depends(require_role("supervisor", "owner"))])
 def review_entry(entry_id: int, data: EntryReviewIn, request: Request):
-    factory_id = current_factory_id(request)
-    try:
-        return dial.resolve_entry_review(
-            factory_id,
-            entry_id,
-            decision=data.decision,
-            reviewer=reviewer_name(request, data.reviewer),
-            field_key=data.field_key,
-        )
-    except dial.EntryReviewError as exc:
-        return _error(exc.status_code, "invalid_review", str(exc))
+    """Old address for POST /api/entries/{id}/review: same function, same seal, same answer."""
+    from ..api.routes_rows import submit_entry_review
+
+    return submit_entry_review(request, entry_id, decision=data.decision, reviewer=data.reviewer,
+                               field_key=data.field_key)

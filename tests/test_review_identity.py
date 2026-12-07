@@ -1,4 +1,4 @@
-"""Who a review is credited to: the signed-in person when sign-in is required, typed text otherwise."""
+"""Who a review is credited to, and that there is one review route for entries (the accuracy one is an alias)."""
 from pathlib import Path
 
 import pytest
@@ -99,3 +99,24 @@ def test_demo_scoped_caller_under_required_auth_keeps_typed_name(client, monkeyp
     assert r.status_code == 200 and r.json()["reviewer"] == "Demo Visitor"
 
 
+def test_accuracy_route_is_an_alias_of_the_real_route(client, monkeypatch):
+    monkeypatch.setenv("GAWAH_AUTH_REQUIRED", "1")
+    via_alias, via_real = dial_entry(client), dial_entry(client)
+    a = client.post(f"/api/accuracy/entries/{via_alias}/review", headers=SIGNED_IN,
+                    json={"decision": "accept_spoken", "reviewer": "Fake"})
+    b = client.post(f"/api/entries/{via_real}/review", headers=SIGNED_IN,
+                    json={"decision": "accept_spoken", "reviewer": "Fake"})
+    assert a.status_code == b.status_code == 200
+    assert a.json()["review_kind"] == b.json()["review_kind"] == "dial"
+    assert a.json()["reviewer"] == b.json()["reviewer"] == "Asha Verma (u7)"
+    assert a.json()["seal_hash"] and b.json()["seal_hash"]  # both are sealed
+    assert client.post(f"/api/accuracy/entries/{via_real}/review", headers=SIGNED_IN,
+                       json={"decision": "reject"}).status_code == 409
+    assert client.get("/api/seal/verify", headers=A).json()["ok"] is True
+
+
+def test_no_web_page_calls_the_accuracy_alias():
+    web = Path(config.WEB_DIR)
+    offenders = [str(p) for p in web.rglob("*") if p.suffix in (".js", ".html", ".mjs")
+                 and "/api/accuracy/entries" in p.read_text(encoding="utf-8", errors="ignore")]
+    assert offenders == []
