@@ -16,7 +16,23 @@ class AuthError(Exception):
         self.status, self.error, self.message = status, error, message
 
 
+def wants_html(request: Request) -> bool:
+    """A browser opening a page (not a script calling the API) asks for text/html."""
+    return request.method == "GET" and "text/html" in request.headers.get("accept", "")
+
+
+def forbidden_page():
+    """The small friendly page a browser gets when its role may not open an HTML page (Hindi and English)."""
+    from fastapi.responses import FileResponse
+
+    from .. import config
+    return FileResponse(config.WEB_DIR / "accounts" / "forbidden.html", status_code=403,
+                        headers={"Cache-Control": "no-store"})
+
+
 def auth_error_handler(request: Request, exc: AuthError):
+    if exc.status == 403 and exc.error == "forbidden" and wants_html(request) and not request.url.path.startswith("/api/"):
+        return forbidden_page()
     return JSONResponse(status_code=exc.status, content={"error": exc.error, "message": exc.message})
 
 
@@ -47,6 +63,8 @@ def page_guard(request: Request, *roles: str):
         return None
     if role == "anonymous":
         return RedirectResponse("/signin", status_code=303, headers={"Cache-Control": "no-store"})
+    if wants_html(request):
+        return forbidden_page()
     return JSONResponse(status_code=403, content={"error": "forbidden", "message": "Your role cannot open this page"},
                         headers={"Cache-Control": "no-store"})
 

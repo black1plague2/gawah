@@ -55,3 +55,23 @@ def test_with_auth_off_the_pages_are_served_to_everyone(monkeypatch):
     monkeypatch.delenv("GAWAH_AUTH_REQUIRED", raising=False)
     for path in PAGES:
         assert new_client().get(path, follow_redirects=False).status_code == 200, path
+
+
+def test_a_browser_refused_a_page_gets_a_friendly_page_but_the_api_keeps_json(monkeypatch):
+    monkeypatch.setenv("GAWAH_AUTH_REQUIRED", "1")
+    owner, _, _ = signup()
+    wid = add_worker(owner, "Ravi", "2580")
+    worker = station_phone(owner)
+    assert post(worker, "/api/auth/worker-login", {"worker_id": wid, "pin": "2580"}).status_code == 200
+    browser = {"accept": "text/html,application/xhtml+xml"}
+    for path in PAGES:
+        r = worker.get(path, headers=browser, follow_redirects=False)
+        assert r.status_code == 403 and "text/html" in r.headers["content-type"], path
+        assert "यह पेज" in r.text and "This page is not for your account" in r.text and 'href="/worker"' in r.text
+        assert not r.text.lstrip().startswith("{")
+    # a station phone nobody has signed into gets the same page
+    phone = station_phone(owner)
+    assert phone.get("/owner", headers=browser).status_code == 403
+    # data routes stay JSON, even when the caller says it likes HTML
+    api = worker.get("/api/users", headers=browser)
+    assert api.status_code == 403 and api.json()["error"] == "forbidden"
