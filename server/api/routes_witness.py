@@ -89,10 +89,12 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
 
 
 @router.get("/photos/{filename}", include_in_schema=False)
-def photo(filename: str, _: str = Depends(require_role("worker", "supervisor", "owner"))):
+def photo(filename: str, request: Request, _: str = Depends(require_role("worker", "supervisor", "owner"))):
     if not re.fullmatch(r"[0-9a-f]{32}\.(jpg|png|webp)", filename):
         return _error(404, "photo_not_found", "Photo not found")
     path = config.data_dir() / "photos" / filename
     if not path.is_file():
+        return _error(404, "photo_not_found", "Photo not found")
+    if not witness_store.belongs_to_factory(filename, current_factory_id(request)):
         return _error(404, "photo_not_found", "Photo not found")
     return FileResponse(path, headers={"X-Content-Type-Options": "nosniff"})
