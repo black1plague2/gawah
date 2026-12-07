@@ -57,13 +57,56 @@ export function otherLanguage(language) {
 }
 
 // ---- the connection dot ----
-// green: online and nothing waiting; amber: online with records still on the phone; red: no connection.
-// `queued` counts records saved on the phone that the server has not accepted yet.
-export function connectionState({ online, queued = 0 } = {}) {
+// green: online and nothing waiting; amber: online with records still on the phone, or Wi-Fi but our server cannot
+// be reached; red: no connection. `queued` counts records saved on the phone that the server has not accepted yet.
+// `reachable` is false when the last send or check to our server failed (the phone's own "online" flag only knows
+// about Wi-Fi, not about our server).
+export function connectionState({ online, queued = 0, reachable = true } = {}) {
   const waiting = Math.max(0, Number.isFinite(queued) ? Math.floor(queued) : 0);
   if (online === false) return { kind: "offline", dot: "red", queued: waiting, label: pair("offline") };
+  if (reachable === false) return { kind: "unreachable", dot: "amber", queued: waiting, label: pair("offline") };
   if (waiting > 0) return { kind: "queued", dot: "amber", queued: waiting, label: pair("online") };
   return { kind: "online", dot: "green", queued: 0, label: pair("online") };
+}
+
+// ---- can we reach our server? ----
+// `ping()` resolves true when the server answered (any answer, even an error page), false or throws when it did not.
+// `report(ok)` is for the real traffic: a send that failed, or one that got through. The timer is injectable for tests.
+export const PING_EVERY_MS = 20_000;
+
+export function createReachability({ ping, onChange = () => {}, intervalMs = PING_EVERY_MS, timers = globalThis } = {}) {
+  let reachable = true; // until something fails, assume the best
+  let handle = null;
+  const report = (ok) => {
+    const next = ok !== false;
+    if (next !== reachable) { reachable = next; onChange(reachable); }
+  };
+  const check = async () => {
+    let ok = false;
+    try { ok = (await ping()) === true; } catch { ok = false; }
+    report(ok);
+    return ok;
+  };
+  return {
+    get reachable() { return reachable; },
+    report, check,
+    start() { if (handle === null) { handle = timers.setInterval(check, intervalMs); check(); } },
+    stop() { if (handle !== null) { timers.clearInterval(handle); handle = null; } },
+  };
+}
+
+// Wraps the outbox's sender so every real send tells us whether the server could be reached.
+export function watchSender(send, report) {
+  return async (...args) => {
+    try {
+      const result = await send(...args);
+      report(![502, 503, 504].includes(result?.status));
+      return result;
+    } catch (error) {
+      report(false);
+      throw error;
+    }
+  };
 }
 
 // ---- what happened to a record the worker just made ----

@@ -7,7 +7,7 @@ import { createManual } from "/station/manual.js";
 import { fromStationApi, toPayload, summarise } from "/station/register-schema.js";
 import { createOutbox, openStore, fetchSender, watchConnection, webLock } from "/station/outbox.js";
 import {
-  pair, primaryLanguage, otherLanguage, connectionState, outcomeFor, todayLine, stationFromQr, stationFromPath,
+  pair, primaryLanguage, otherLanguage, connectionState, createReachability, watchSender, outcomeFor, todayLine, stationFromQr, stationFromPath,
   readBack, hasDialField, dialFieldKey, interpretLive, needsConfirm, notUnderstood,
 } from "/worker-ui/state.js";
 
@@ -28,6 +28,11 @@ let liveConfig = { configured: false, labels: null, code: "hi" };
 let live = null, listening = null, pressedAt = 0, micTimer = 0;
 let heardText = "", heardNow = "", replyNow = "", draft = null, photoId = null;
 let outbox = null, queued = [], online = navigator.onLine !== false;
+// Wi-Fi is not the same as our server: a light request every ~20 seconds, and every failed send, keep the dot honest.
+const reachability = createReachability({
+  ping: async () => { const r = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" }); return r.status < 500; },
+  onChange: (ok) => { paintConnection(); if (ok) outbox?.flush(); },
+});
 let count = null, promptsAvailable = new Set(), witness = null, manual = null;
 let scanning = false, scanStream = null, scanHinted = false;
 const sentBodies = new Map();
@@ -66,7 +71,7 @@ function paintLines(list, lines) {
 
 // ---------- header: the connection dot ----------
 function paintConnection() {
-  const state = connectionState({ online, queued: queued.length });
+  const state = connectionState({ online, queued: queued.length, reachable: reachability.reachable });
   const net = $("net");
   net.dataset.dot = state.dot;
   const [main] = language === "en" ? [state.label[1]] : [state.label[0]];
@@ -289,7 +294,7 @@ function answer(yes) {
 // ---------- the outbox and manual entry ----------
 async function startOutbox() {
   outbox = createOutbox({
-    store: await openStore(), send: fetchSender(), lock: webLock(),
+    store: await openStore(), send: watchSender(fetchSender(), reachability.report), lock: webLock(),
     isOnline: () => navigator.onLine !== false,
     onChange: (list) => { queued = list; paintConnection(); paintUnsent(); },
     onSent: (entry, body) => { sentBodies.set(entry.key, body); },
@@ -516,7 +521,7 @@ function wire() {
     remember(LANG_KEY, language);
     paintAll();
   });
-  window.addEventListener("online", () => { online = true; paintConnection(); });
+  window.addEventListener("online", () => { online = true; paintConnection(); reachability.check(); });
   window.addEventListener("offline", () => { online = false; paintConnection(); });
 }
 
@@ -533,6 +538,7 @@ async function main() {
   paintStatic();
   wire();
   if (!stationId) { showProblem("not_found"); return; }
+  reachability.start();
   await Promise.all([loadContext(), loadPrompts(), startOutbox()]);
   if (!(await loadStation())) return;
   witness = createWitness({
