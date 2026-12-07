@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from .. import config
 from ..api import limits
-from ..auth import require_role
+from ..auth import page_guard, require_role
 from ..registers import store
 from ..registers.template import first_error
 from ..store import accounts
@@ -112,7 +112,9 @@ def patch_factory(data: FactoryNameIn, request: Request, role: str = Depends(req
 # ---- HTML pages & vendored QR generator ------------------------------------------------------------------------
 
 def _page(folder: str, filename: str):
-    def serve():
+    def serve(request: Request):
+        if blocked := page_guard(request, "owner", "supervisor"):
+            return blocked
         return FileResponse(config.WEB_DIR / folder / filename, headers={"Cache-Control": "no-store"})
     return serve
 

@@ -123,11 +123,12 @@ def test_roles_supervisor_ok_worker_and_anonymous_refused():
     assert post(worker, "/api/owner/daily-summary", {"lang": "en"}).status_code == 403
     anon = new_client()
     assert anon.get("/api/owner/summary").status_code == 401
-    assert anon.get("/owner").status_code == 200  # the page is public HTML; its data calls are protected
+    assert anon.get("/owner", follow_redirects=False).status_code == 303  # the page itself is for signed-in people
+    assert worker.get("/owner").status_code == 403
 
 
 def test_page_has_no_inline_script_and_loads_auth():
-    html = new_client().get("/owner").text.lower()
+    html = factory().get("/owner").text.lower()
     assert 'src="/shared/auth.js"' in html
     assert "<style" not in html and " onclick=" not in html
     assert html.count("<script") == html.count("<script src=") + html.count('<script type="module" src=')
