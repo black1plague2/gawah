@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gawah · Accuracy</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/accuracy/accuracy.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="band">
+    <div class="desk-nav desk">
+      <a class="brand" href="/" id="home-link" target="_top">Gawah <span class="hi" lang="hi">गवाह</span></a>
+      <nav aria-label="Pages">
+        <a href="/operator" target="_top">Operator</a>
+        <a href="/dashboard" target="_top">Dashboard</a>
+        <a href="/audit" target="_top">Register</a>
+        <a href="/accuracy" aria-current="page">Accuracy</a>
+      </nav>
+      <span class="grow"></span>
+      <span class="chip" id="accuracy-status" role="status">Loading…</span>
+    </div>
+  </header>
+
+  <main class="desk accuracy-layout" id="main">
+    <div class="page-head">
+      <div>
+        <h1 lang="hi">सटीकता लेखा<small lang="en">Voice &amp; dial accuracy</small></h1>
+        <p>Measured from this factory's saved entries and supervisor reviews.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn--quiet" id="refresh-btn" type="button">Refresh</button>
+      </div>
+    </div>
+
+    <section class="acc-kpis" aria-label="Accuracy summary">
+      <div class="card acc-kpi">
+        <span>First-try accuracy</span>
+        <b id="kpi-first-try">no data yet</b>
+        <small class="muted" id="kpi-attempts"></small>
+      </div>
+      <div class="card acc-kpi">
+        <span>Median seconds / entry</span>
+        <b id="kpi-median-s">no data yet</b>
+        <small class="muted" id="kpi-saved"></small>
+      </div>
+      <div class="card acc-kpi">
+        <span>Dial agreement rate</span>
+        <b id="kpi-dial-agree">no data yet</b>
+        <small class="muted" id="kpi-dial-counts"></small>
+      </div>
+      <div class="card acc-kpi">
+        <span>Dial unreadable rate</span>
+        <b id="kpi-dial-unread">no data yet</b>
+        <small class="muted" id="kpi-dial-disagree"></small>
+      </div>
+      <div class="card acc-kpi">
+        <span>Week-over-week trend</span>
+        <b id="kpi-wow">no data yet</b>
+        <small class="muted" id="kpi-wow-detail"></small>
+      </div>
+    </section>
+
+    <section class="card" id="camera-warnings" aria-labelledby="camera-warn-h" hidden>
+      <h2 id="camera-warn-h"><span lang="hi">कैमरा चेतावनी</span><span class="meta">Machine dial alerts</span></h2>
+      <ul class="warn-list" id="camera-warn-list"></ul>
+    </section>
+
+    <section class="acc-grid">
+      <div class="card">
+        <h2><span lang="hi">फ़ील्ड सुधार दर</span><span class="meta">Correction rate by field</span></h2>
+        <div id="by-field">no data yet</div>
+      </div>
+      <div class="card">
+        <h2><span lang="hi">कर्मी अनुसार</span><span class="meta">Correction rate by worker</span></h2>
+        <div id="by-worker">no data yet</div>
+      </div>
+      <div class="card">
+        <h2><span lang="hi">मशीन अनुसार</span><span class="meta">Correction rate by machine</span></h2>
+        <div id="by-machine">no data yet</div>
+      </div>
+      <div class="card">
+        <h2><span lang="hi">डायल मशीन दर</span><span class="meta">Dial checks by machine</span></h2>
+        <div id="dial-by-machine">no data yet</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="phrases-h">
+      <h2 id="phrases-h"><span lang="hi">सीखे गए शब्द</span><span class="meta">Learned phrases (approve or reject)</span></h2>
+      <div class="acc-reviewer-row">
+        <label for="phrase-reviewer">Supervisor / owner name
+          <input id="phrase-reviewer" type="text" maxlength="80" placeholder="e.g. Sunita">
+        </label>
+      </div>
+      <div id="phrases-list">no data yet</div>
+    </section>
+
+    <section class="acc-two-col">
+      <div class="card" aria-labelledby="consent-h">
+        <h2 id="consent-h"><span lang="hi">ऑडियो सहमति</span><span class="meta">Audio retention (owner only)</span></h2>
+        <form id="consent-form" class="acc-form">
+          <label class="acc-check">
+            <input id="consent-enabled" type="checkbox">
+            <span>Keep audio clips to improve accuracy</span>
+          </label>
+          <div class="inputs">
+            <label for="consent-days">Retention days (1–365)
+              <input id="consent-days" type="number" min="1" max="365" value="30" required>
+            </label>
+            <label for="consent-person">Agreed by (owner name)
+              <input id="consent-person" type="text" maxlength="80" placeholder="Owner name">
+            </label>
+          </div>
+          <p class="muted" id="consent-meta">Off by default. Audio is never shared across factories.</p>
+          <div class="acc-actions-row">
+            <button class="btn btn--primary btn--quiet" type="submit">Save consent</button>
+            <button class="btn btn--quiet" id="purge-btn" type="button">Purge expired audio</button>
+          </div>
+          <p class="muted" id="consent-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="card" aria-labelledby="dial-knowledge-h">
+        <h2 id="dial-knowledge-h"><span lang="hi">डायल सेटिंग्स</span><span class="meta">Dial knowledge &amp; reference photo</span></h2>
+        <form id="dial-form" class="acc-form">
+          <div class="inputs">
+            <label for="dial-field-select">Dial field
+              <select id="dial-field-select"></select>
+            </label>
+            <label for="dial-unit">Unit
+              <input id="dial-unit" type="text" maxlength="20" placeholder="°C or bar">
+            </label>
+            <label for="dial-min">Gauge min
+              <input id="dial-min" type="number" step="any">
+            </label>
+            <label for="dial-max">Gauge max
+              <input id="dial-max" type="number" step="any">
+            </label>
+          </div>
+          <label for="dial-notes">Dial notes
+            <input id="dial-notes" type="text" maxlength="400" placeholder="Needle position or lighting notes">
+          </label>
+          <div class="inputs">
+            <label for="dial-ref-reading">Reference photo reading
+              <input id="dial-ref-reading" type="number" step="1" placeholder="e.g. 180">
+            </label>
+            <label for="dial-ref-file">Reference photo (JPEG/PNG/WebP)
+              <input id="dial-ref-file" type="file" accept="image/jpeg,image/png,image/webp">
+            </label>
+          </div>
+          <div class="acc-actions-row">
+            <button class="btn btn--primary btn--quiet" type="submit">Save dial settings</button>
+          </div>
+          <p class="muted" id="dial-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="dial-examples-h">
+      <h2 id="dial-examples-h"><span lang="hi">सुपरवाइज़र उदाहरण</span><span class="meta">Labelled dial reviews</span></h2>
+      <div id="dial-examples-list">no data yet</div>
+    </section>
+  </main>
+
+  <script type="module" src="/accuracy/accuracy.js"></script>
+</body>
+</html>
