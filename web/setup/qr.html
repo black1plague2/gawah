@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gawah · QR Stickers</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/setup/qr.css">
+</head>
+<body>
+  <header class="band noprint">
+    <div class="desk-nav desk">
+      <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
+      <nav aria-label="Pages">
+        <a href="/setup">Setup</a>
+        <a href="/setup/qr" aria-current="page">QR</a>
+        <a href="/studio">Studio</a>
+        <a href="/dashboard">Dashboard</a>
+      </nav>
+      <span class="grow"></span>
+      <span class="muted" id="who"></span>
+    </div>
+  </header>
+
+  <div class="qr-controls noprint">
+    <div>
+      <h1 lang="hi">स्टेशन QR स्टीकर · Station QR stickers</h1>
+      <p class="muted" id="qr-count">A4 sheet, 8 stickers per page · हर पेज पर 8 स्टीकर</p>
+    </div>
+    <div class="qr-controls-acts">
+      <a class="btn btn--quiet" href="/setup">← Back to Setup</a>
+      <button class="btn btn--primary btn--quiet" type="button" id="print-btn">Print A4 sheet · प्रिंट करें</button>
+    </div>
+  </div>
+
+  <p class="notice noprint" id="qr-msg" role="alert" hidden></p>
+
+  <main class="qr-sheets" id="qr-sheets"></main>
+
+  <script src="/shared/auth.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script type="module" src="/setup/qr.js"></script>
+</body>
+</html>

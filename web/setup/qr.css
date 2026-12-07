@@ -1,0 +1,78 @@
+/* Printable A4 QR sticker sheets: 8 stickers per A4 page (2 columns x 4 rows). */
+.qr-controls { max-width: 210mm; margin: var(--s-4) auto; padding: 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: space-between; align-items: center; }
+.qr-controls h1 { font: 400 var(--t-xl)/1.2 var(--font-voice); }
+.qr-controls-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.notice { max-width: 210mm; margin: var(--s-3) auto; padding: var(--s-3) var(--s-4); border: var(--line) solid var(--ink); border-radius: var(--r-2); background: var(--surface); font-weight: 700; }
+.notice[data-kind="error"] { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
+.notice[hidden] { display: none; }
+
+.qr-sheets { display: grid; gap: var(--s-6); padding-bottom: var(--s-8); }
+
+.qr-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 10mm;
+  background: var(--surface);
+  box-shadow: var(--sheet);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 5mm;
+}
+
+.qr-sticker {
+  border: 1.5pt dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  padding: 4mm;
+  display: grid;
+  grid-template-columns: 34mm minmax(0, 1fr);
+  gap: 4mm;
+  align-items: center;
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 62mm;
+}
+
+.qr-box {
+  width: 34mm;
+  height: 34mm;
+  padding: 2mm;
+  border: 1pt solid var(--ink);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+}
+.qr-box svg { width: 100%; height: 100%; display: block; }
+
+.qr-meta { display: grid; gap: 1.5mm; min-width: 0; align-content: center; }
+.qr-brand { font: 700 8.5pt/1 var(--font-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.qr-hi { font: 400 15pt/1.2 var(--font-voice); color: var(--ink); overflow-wrap: anywhere; }
+.qr-en { font: 800 12.5pt/1.2 var(--font-ui); color: var(--ink); overflow-wrap: anywhere; }
+.qr-url { font: 500 7.5pt/1.25 var(--font-num); color: var(--ink-2); word-break: break-all; }
+
+@media screen and (max-width: 840px) {
+  .qr-page { width: auto; min-height: 0; margin: 0 var(--s-2); padding: var(--s-3); grid-template-columns: 1fr; grid-template-rows: none; gap: var(--s-3); }
+  .qr-sticker { grid-template-columns: 108px minmax(0, 1fr); min-height: 0; padding: var(--s-3); gap: var(--s-3); }
+  .qr-box { width: 108px; height: 108px; padding: 6px; }
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body { background: var(--surface); background-image: none; }
+  .noprint { display: none !important; }
+  .qr-sheets { gap: 0; padding: 0; display: block; }
+  .qr-page {
+    box-shadow: none;
+    margin: 0;
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+  .qr-page:last-child { page-break-after: auto; break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
