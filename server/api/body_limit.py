@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 WITNESS_LIMIT = 6 * 1024 * 1024  # the 5 MB photo plus multipart overhead
 LOGO_LIMIT = 256 * 1024  # the 200 KB logo; the route checks the exact size
 DEFAULT_LIMIT = 64 * 1024
+PACK_LIMIT = 1024 * 1024  # a factory pack is up to 1 MB; the pack routes check the exact size themselves
 
 
 class _TooLarge(Exception):
@@ -13,7 +14,9 @@ class _TooLarge(Exception):
 def limit_for(path: str) -> int:
     if path == "/api/branding/logo":
         return LOGO_LIMIT
-    return WITNESS_LIMIT if path == "/api/witness" else DEFAULT_LIMIT
+    if path == "/api/witness":
+        return WITNESS_LIMIT
+    return PACK_LIMIT if path.startswith("/api/factory-pack/") else DEFAULT_LIMIT
 
 
 class BodyLimitMiddleware:

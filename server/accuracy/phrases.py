@@ -59,6 +59,33 @@ def get_factory_aliases(factory_id: str, register_id: str) -> dict[str, Any]:
     return {"field_aliases": field_aliases, "choice_aliases": choice_aliases}
 
 
+def list_factory_aliases(factory_id: str) -> list[dict[str, Any]]:
+    """Every approved alias of the factory, oldest first (used by the factory pack export)."""
+    return db.query(
+        "SELECT register_id, field_key, choice_value, phrase FROM factory_aliases WHERE factory_id = ? ORDER BY id",
+        (factory_id,),
+    )
+
+
+def add_factory_alias(
+    factory_id: str, register_id: str, field_key: str, choice_value: str, phrase: str, approved_by: str
+) -> bool:
+    """Store one approved alias. True when it is new, False when the factory already had it. Never changes a register."""
+    found = db.query(
+        "SELECT id FROM factory_aliases WHERE factory_id = ? AND register_id = ? AND field_key = ? "
+        "AND choice_value = ? AND phrase = ?",
+        (factory_id, register_id, field_key, choice_value, phrase),
+    )
+    if found:
+        return False
+    db.query(
+        "INSERT INTO factory_aliases (factory_id, register_id, field_key, choice_value, phrase, approved_by, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+        (factory_id, register_id, field_key, choice_value, phrase, approved_by, db.iso(db.now())),
+    )
+    return True
+
+
 def _known_tokens(template: RegisterTemplate, station: dict | None, P) -> set[str]:
     known: set[str] = (
         set(P.small)
