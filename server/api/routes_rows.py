@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .. import config
-from ..auth import require_role
+from ..auth import require_role, reviewer_name
 from ..accuracy import log as accuracy_log, phrases as accuracy_phrases
 from ..domain import parser
 from ..registers import builtin, idempotency, store as register_store
@@ -130,6 +130,7 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request,
                _: str = Depends(require_role("supervisor", "owner"))):
     if refusal := limits.write_refusal(request):
         return refusal
+    data = data.model_copy(update={"reviewer": reviewer_name(request, data.reviewer)})
     try:
         return reviews.create(row_id, data, current_factory_id(request))
     except reviews.ReviewError as exc:
@@ -138,28 +139,36 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request,
 
 class EntryReviewRequest(BaseModel):
     decision: reviews.EntryDecision
-    reviewer: str
+    reviewer: str = ""  # only used when nobody is signed in (demo); a signed-in reviewer comes from the session
     note: str | None = None
     field_key: str | None = None
 
 
-@router.post("/api/entries/{entry_id}/review",
-             responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}, 422: {"model": ErrorBody}})
-def review_entry(entry_id: int, data: EntryReviewRequest, request: Request,
-                 _: str = Depends(require_role("supervisor", "owner"))):
+def submit_entry_review(request: Request, entry_id: int, *, decision: str, reviewer: str | None,
+                        note: str | None = None, field_key: str | None = None):
+    """The one place a register entry is reviewed. /api/entries/{id}/review calls it, and so does the older
+    /api/accuracy/entries/{id}/review alias."""
     if refusal := limits.write_refusal(request):
         return refusal
     try:
         return reviews.resolve_entry(
             current_factory_id(request),
             entry_id,
-            decision=data.decision,
-            reviewer=data.reviewer,
-            note=data.note,
-            field_key=data.field_key,
+            decision=decision,
+            reviewer=reviewer_name(request, reviewer),
+            note=note,
+            field_key=field_key,
         )
     except reviews.ReviewError as exc:
         return JSONResponse(status_code=exc.status_code, content={"error": "invalid_review", "message": str(exc)})
+
+
+@router.post("/api/entries/{entry_id}/review",
+             responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}, 422: {"model": ErrorBody}})
+def review_entry(entry_id: int, data: EntryReviewRequest, request: Request,
+                 _: str = Depends(require_role("supervisor", "owner"))):
+    return submit_entry_review(request, entry_id, decision=data.decision, reviewer=data.reviewer,
+                               note=data.note, field_key=data.field_key)
 
 
 @router.get("/api/reviews", response_model=ReviewsResponse)

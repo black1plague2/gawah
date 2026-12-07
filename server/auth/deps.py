@@ -35,6 +35,34 @@ def check_csrf(request: Request) -> None:
         raise AuthError(403, "csrf", "Missing or wrong CSRF token. Reload the page and try again")
 
 
+def page_guard(request: Request, *roles: str):
+    """For an HTML page that only owners and supervisors have any use for. Returns None to serve it, or the answer to
+    send instead: nobody signed in while sign-in is required goes to /signin, and a signed-in worker or station phone
+    gets 403. With sign-in off (the demo) everything is served as before. The data behind the page is protected
+    separately by require_role; this only stops the page itself being handed to strangers."""
+    from fastapi.responses import RedirectResponse
+
+    role = getattr(request.state, "role", "anonymous" if settings.auth_required() else "demo")
+    if role == "demo" or role in roles:
+        return None
+    if role == "anonymous":
+        return RedirectResponse("/signin", status_code=303, headers={"Cache-Control": "no-store"})
+    return JSONResponse(status_code=403, content={"error": "forbidden", "message": "Your role cannot open this page"},
+                        headers={"Cache-Control": "no-store"})
+
+
+def reviewer_name(request: Request, posted: str | None) -> str:
+    """Who gets the credit for a review. With sign-in required, the signed-in person: their display name and id from
+    the session, whatever the request body says. Without it (demo and tests) there is nobody to ask, so the typed
+    name is used as before. Capped at 60 characters, the width of the reviewer columns."""
+    user_id = getattr(request.state, "user_id", None)
+    if settings.auth_required() and user_id:
+        uid = str(user_id)
+        name = (getattr(request.state, "user_name", None) or "").strip() or "user"
+        return f"{name[:max(1, 60 - len(uid) - 3)]} ({uid})"[:60]
+    return (posted or "").strip()[:60]
+
+
 def require_csrf(request: Request) -> None:
     check_csrf(request)
 

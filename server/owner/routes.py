@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from .. import config
 from ..agents import analyst
 from ..api import limits
-from ..auth import require_role
+from ..auth import page_guard, require_role
 from ..tenancy import current_factory_id
 from . import summary
 
@@ -22,7 +22,9 @@ class DailySummaryRequest(BaseModel):
 
 
 @router.get("/owner", include_in_schema=False)
-def owner_page():
+def owner_page(request: Request):
+    if blocked := page_guard(request, "owner", "supervisor"):
+        return blocked
     return FileResponse(Path(config.WEB_DIR) / "owner" / "owner.html")
 
 

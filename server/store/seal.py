@@ -11,17 +11,27 @@ import sqlite3
 from typing import Literal
 
 from ..domain.contracts import SealVerify
-from ..registers.schema import ENTRY_COLUMNS
+from ..accuracy.schema import DIAL_REVIEW_COLUMNS
+from ..registers.schema import ENTRY_COLUMNS, ENTRY_REVIEW_COLUMNS
 from ..tenancy import DEFAULT_FACTORY
 
 GENESIS = "0" * 64
 EMPTY_PHOTO = hashlib.sha256(b"").hexdigest()
+# Every table in the chain. Register-entry review decisions are chained too: rule reviews (entry_reviews) and dial
+# reviews of entries (dial_examples with an entry_id). A dial example of a legacy row is not chained itself, its
+# `reviews` row is. The filter also keeps an example that was sealed and then had its entry_id wiped, so that edit
+# shows up as a break instead of making the record vanish.
+TABLES = ("rows", "downtime", "reviews", "entries", "entry_reviews", "dial_examples")
+SEALED_FILTER = {"dial_examples": " AND (entry_id IS NOT NULL OR seal_hash IS NOT NULL)"}
+KIND = {"rows": "row", "downtime": "downtime", "reviews": "review", "entries": "entry",
+        "entry_reviews": "entry_review", "dial_examples": "dial_review"}
+INTEGER_COLUMNS = ("row_id", "register_version", "entry_id", "spoken_value", "dial_reading", "labelled_reading")
 BOOLEAN_FIELDS = {"temp_out_of_limit", "rejects_over_limit", "needs_review"}
 
 
 class ChainVerify(SealVerify):
     # Add the review kind without modifying the frozen foundation contract.
-    broken_kind: Literal["row", "downtime", "review", "entry"] | None = None
+    broken_kind: Literal["row", "downtime", "review", "entry", "entry_review", "dial_review"] | None = None
 
 
 def _digest(values, previous):
@@ -41,20 +51,21 @@ def stamp(conn, table: str, values: dict) -> tuple[str, str]:
     """
     from . import db
 
-    if table not in ("rows", "downtime", "reviews", "entries"):
+    if table not in TABLES:
         raise ValueError("Unsupported observation table")
     factory_id = values.get("factory_id") or DEFAULT_FACTORY
     mark = "?" if isinstance(conn, sqlite3.Connection) else "%s"
     links = conn.execute(" UNION ALL ".join(f"SELECT seal_hash, prev_hash FROM {t} WHERE factory_id = {mark}"
-                                            for t in ("rows", "downtime", "reviews", "entries")),
-                         (factory_id,) * 4).fetchall()
+                                            f"{SEALED_FILTER.get(t, '')}" for t in TABLES),
+                         (factory_id,) * len(TABLES)).fetchall()
     referenced = {r["prev_hash"] for r in links}
     tips = [r["seal_hash"] for r in links if r["seal_hash"] and r["seal_hash"] not in referenced]
     if len(tips) > 1 or (links and not tips and all(r["seal_hash"] for r in links)):
         raise ValueError("Seal chain has no unique tip")
     previous = tips[0] if tips else GENESIS
     columns = {"rows": db.COLUMNS, "downtime": db.DOWNTIME_COLUMNS, "reviews": db.REVIEW_COLUMNS,
-               "entries": ENTRY_COLUMNS}[table]
+               "entries": ENTRY_COLUMNS, "entry_reviews": ENTRY_REVIEW_COLUMNS,
+               "dial_examples": DIAL_REVIEW_COLUMNS}[table]
     return previous, _digest({k: values.get(k) for k in columns}, previous)
 
 
@@ -63,18 +74,22 @@ def verify(factory_id: str = DEFAULT_FACTORY) -> ChainVerify:
     from . import db
 
     columns_by_kind = {"row": db.COLUMNS, "downtime": db.DOWNTIME_COLUMNS, "review": db.REVIEW_COLUMNS,
-                       "entry": ENTRY_COLUMNS}
-    columns = list(dict.fromkeys(("id",) + db.COLUMNS + db.DOWNTIME_COLUMNS + db.REVIEW_COLUMNS + ENTRY_COLUMNS))
+                       "entry": ENTRY_COLUMNS, "entry_review": ENTRY_REVIEW_COLUMNS,
+                       "dial_review": DIAL_REVIEW_COLUMNS}
+    columns = list(dict.fromkeys(("id",) + db.COLUMNS + db.DOWNTIME_COLUMNS + db.REVIEW_COLUMNS + ENTRY_COLUMNS
+                                 + ENTRY_REVIEW_COLUMNS + DIAL_REVIEW_COLUMNS))
     selects = []
-    for table, kind in (("rows", "row"), ("downtime", "downtime"), ("reviews", "review"), ("entries", "entry")):
+    for table in TABLES:
+        kind = KIND[table]
         available = columns_by_kind[kind]
         # Postgres resolves the first NULL UNION NULL to text; columns that first appear in a later SELECT and
         # are not text (reviews.row_id, entries.register_version) need a typed NULL in the earlier ones.
         projection = ", ".join(c if c == "id" or c in available else
-                               f"CAST(NULL AS BIGINT) AS {c}" if c in ("row_id", "register_version") else f"NULL AS {c}"
+                               f"CAST(NULL AS BIGINT) AS {c}" if c in INTEGER_COLUMNS else f"NULL AS {c}"
                                for c in columns)
-        selects.append(f"SELECT '{kind}' AS kind, {projection} FROM {table} WHERE factory_id = ?")
-    observations = db.query(" UNION ALL ".join(selects), (factory_id,) * 4)
+        selects.append(f"SELECT '{kind}' AS kind, {projection} FROM {table} WHERE factory_id = ?"
+                       f"{SEALED_FILTER.get(table, '')}")
+    observations = db.query(" UNION ALL ".join(selects), (factory_id,) * len(TABLES))
     children = {}
     for row in observations:
         children.setdefault(row["prev_hash"], []).append(row)

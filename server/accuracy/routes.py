@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from .. import config
-from ..auth import require_role
+from ..auth import require_role, reviewer_name
 from ..registers import store as register_store
 from ..tenancy import current_factory_id, current_user_id
 from . import consent, dial, log as accuracy_log, metrics, phrases
@@ -49,7 +49,7 @@ class DialKnowledgeIn(BaseModel):
 
 class EntryReviewIn(BaseModel):
     decision: Literal["accept_spoken", "accept_dial", "reject"]
-    reviewer: str = Field(min_length=1, max_length=60)
+    reviewer: str = Field(default="", max_length=60)
     field_key: Optional[str] = None
 
 
@@ -107,7 +107,7 @@ def list_phrases(request: Request, status: Optional[str] = None, register: Optio
 @router.post("/api/accuracy/phrases/{phrase_id}/approve", dependencies=[Depends(require_role("supervisor", "owner"))])
 def approve_phrase(phrase_id: int, request: Request, data: Optional[PhraseActionIn] = None):
     factory_id = current_factory_id(request)
-    reviewer = ((data.reviewer if data else "") or current_user_id(request) or "supervisor").strip()
+    reviewer = reviewer_name(request, (data.reviewer if data else "") or current_user_id(request) or "supervisor")
     try:
         return phrases.approve_phrase(factory_id, phrase_id, approved_by=reviewer)
     except phrases.PhraseError as exc:
@@ -117,7 +117,7 @@ def approve_phrase(phrase_id: int, request: Request, data: Optional[PhraseAction
 @router.post("/api/accuracy/phrases/{phrase_id}/reject", dependencies=[Depends(require_role("supervisor", "owner"))])
 def reject_phrase(phrase_id: int, request: Request, data: Optional[PhraseActionIn] = None):
     factory_id = current_factory_id(request)
-    reviewer = ((data.reviewer if data else "") or current_user_id(request) or "supervisor").strip()
+    reviewer = reviewer_name(request, (data.reviewer if data else "") or current_user_id(request) or "supervisor")
     try:
         return phrases.reject_phrase(factory_id, phrase_id, rejected_by=reviewer)
     except phrases.PhraseError as exc:
@@ -215,14 +215,8 @@ def get_dial_reference_photo(register_id: str, field_key: str, request: Request)
 
 @router.post("/api/accuracy/entries/{entry_id}/review", dependencies=[Depends(require_role("supervisor", "owner"))])
 def review_entry(entry_id: int, data: EntryReviewIn, request: Request):
-    factory_id = current_factory_id(request)
-    try:
-        return dial.resolve_entry_review(
-            factory_id,
-            entry_id,
-            decision=data.decision,
-            reviewer=data.reviewer,
-            field_key=data.field_key,
-        )
-    except dial.EntryReviewError as exc:
-        return _error(exc.status_code, "invalid_review", str(exc))
+    """Old address for POST /api/entries/{id}/review: same function, same seal, same answer."""
+    from ..api.routes_rows import submit_entry_review
+
+    return submit_entry_review(request, entry_id, decision=data.decision, reviewer=data.reviewer,
+                               field_key=data.field_key)

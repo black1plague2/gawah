@@ -234,10 +234,14 @@ def resolve_entry(
     def save_rule(tx):
         if tx.execute("SELECT id FROM entry_reviews WHERE factory_id = ? AND entry_id = ?", (factory_id, entry_id)):
             raise ReviewError(409, "This entry has already been reviewed")
+        values = {"factory_id": factory_id, "entry_id": entry_id, "decision": decision, "note": clean_note,
+                  "reviewer": clean_reviewer, "created_at": now_iso}
+        # Same chain, same write lock as legacy reviews: the decision can no longer be edited quietly.
+        values["prev_hash"], values["seal_hash"] = seal.stamp(tx.conn, "entry_reviews", values)
+        columns = tuple(values)
         return tx.execute(
-            "INSERT INTO entry_reviews (factory_id, entry_id, decision, note, reviewer, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
-            (factory_id, entry_id, decision, clean_note, clean_reviewer, now_iso),
+            f"INSERT INTO entry_reviews ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *",
+            tuple(values.values()),
         )[0]
 
     saved = db.transaction(save_rule)

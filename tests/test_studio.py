@@ -368,7 +368,7 @@ def test_setup_wizard_five_steps_via_api():
 
 @pytest.mark.parametrize("path", ["/studio", "/setup", "/setup/qr"])
 def test_studio_and_setup_pages_have_security_headers_auth_js_and_no_inline_code(path):
-    c = new_client()
+    c, _ = signup_owner()  # the pages are only for signed-in owners and supervisors
     r = c.get(path)
     assert r.status_code == 200
     assert r.headers.get("x-content-type-options") == "nosniff"

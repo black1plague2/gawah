@@ -135,7 +135,9 @@ def audit_page():
 
 
 @app.get("/accuracy", include_in_schema=False)
-def accuracy_page():
+def accuracy_page(request: Request):
+    if blocked := auth.page_guard(request, "owner", "supervisor"):
+        return blocked
     return FileResponse(WEB / "accuracy" / "accuracy.html")
 
 

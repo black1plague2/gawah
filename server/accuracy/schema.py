@@ -112,8 +112,15 @@ DIAL_EXAMPLES = """CREATE TABLE IF NOT EXISTS dial_examples (
     photo_url TEXT,
     photo_sha256 TEXT,
     reviewer TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    prev_hash TEXT,
+    seal_hash TEXT
 )"""
+# Only examples tied to a register entry (entry_id set) are sealed (kind "dial_review"); examples of legacy rows are
+# already covered by the sealed `reviews` row.
+DIAL_REVIEW_COLUMNS = ("factory_id", "register_id", "field_key", "station_id", "machine", "entry_id", "row_id",
+                       "spoken_value", "dial_reading", "witness_status", "decision", "labelled_reading",
+                       "photo_url", "photo_sha256", "reviewer", "created_at", "prev_hash", "seal_hash")
 
 ACCURACY_TABLES = (
     CORRECTION_LOGS,

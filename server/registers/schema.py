@@ -73,7 +73,11 @@ ENTRY_REVIEWS = """CREATE TABLE IF NOT EXISTS entry_reviews (
     note TEXT CHECK (length(note) <= 200),
     reviewer TEXT NOT NULL CHECK (length(reviewer) BETWEEN 1 AND 60),
     created_at TEXT NOT NULL,
+    prev_hash TEXT,
+    seal_hash TEXT,
     UNIQUE (factory_id, entry_id)
 )"""
+# Hashed in the seal chain (kind "entry_review"). Older databases get the two hash columns added and filled in by db.py.
+ENTRY_REVIEW_COLUMNS = ("factory_id", "entry_id", "decision", "note", "reviewer", "created_at", "prev_hash", "seal_hash")
 
 ENTRY_TABLES = (REGISTERS, STATIONS, ENTRIES, IDEMPOTENCY, ENTRY_REVIEWS)
