@@ -92,10 +92,21 @@ def server(tmp_path_factory):
     # Its own empty data folder, so the saved test rows never reach the other tests' database.
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("DATA_DIR", str(tmp_path_factory.mktemp("offline-e2e")))
+        # Like every other test: no Google credentials lookup, so no Gemini and no waiting on the network.
+        import google.auth
+        from google.auth.exceptions import DefaultCredentialsError
+        from server import config
+
+        def unavailable():
+            raise DefaultCredentialsError("ADC is mocked in unit tests")
+
+        mp.setattr(google.auth, "default", unavailable)
+        config.live_configured.cache_clear()
         s = Server()
         s.start()
         yield s
         s.stop()
+        config.live_configured.cache_clear()
 
 
 @pytest.fixture(scope="module")
