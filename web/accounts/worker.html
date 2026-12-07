@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gawah · कर्मचारी</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/accounts/accounts.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="band"><div class="desk-nav desk"><a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a></div></header>
+  <main class="acct" id="main">
+    <p class="notice" id="msg" role="alert" hidden></p>
+
+    <section id="pick" hidden>
+      <h1 lang="hi">आप कौन हैं?<small lang="en">Tap your name</small></h1>
+      <div class="names" id="names"></div>
+      <p class="lede" id="empty" lang="hi" hidden>अभी कोई कर्मचारी नहीं जुड़ा। सुपरवाइज़र से जुड़वाएँ।</p>
+    </section>
+
+    <section id="pin" hidden>
+      <p class="who" id="who"></p>
+      <p class="lede center" lang="hi">अपना 4 अंकों का PIN डालें <span lang="en">· Enter your PIN</span></p>
+      <div class="pin-dots" id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="keypad" id="keypad"></div>
+      <button class="btn btn--ghost" type="button" id="back" lang="hi">← दूसरा नाम</button>
+    </section>
+
+    <section id="in" hidden>
+      <h1 lang="hi" id="hello">नमस्ते</h1>
+      <a class="btn btn--primary" href="/operator" lang="hi">रिकॉर्ड करना शुरू करें</a>
+      <button class="btn" type="button" id="signout" lang="hi">शिफ्ट खत्म, साइन आउट</button>
+    </section>
+
+    <section id="setup" hidden>
+      <h1 lang="hi">यह फ़ोन अभी स्टेशन नहीं है<small lang="en">This phone is not set up yet</small></h1>
+      <p class="lede" lang="hi">सुपरवाइज़र या मालिक साइन इन करके "इस फ़ोन को स्टेशन बनाएँ" दबाएँ।</p>
+      <a class="btn btn--primary" href="/signin" lang="hi">साइन इन</a>
+    </section>
+  </main>
+  <script type="module" src="/accounts/worker.js"></script>
+</body>
+</html>

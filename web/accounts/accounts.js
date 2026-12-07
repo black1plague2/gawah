@@ -1,0 +1,78 @@
+/* Shared helpers for the account pages. Nothing is built from HTML strings: names and emails are shown with textContent. */
+let token = null;
+
+export async function me() {
+  const r = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+  const data = await r.json();
+  token = data.csrf;
+  return data;
+}
+
+export async function api(method, url, body) {
+  if (method !== "GET" && !token) await me();
+  const headers = {};
+  if (method !== "GET") headers["X-CSRF-Token"] = token;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  let r;
+  try {
+    r = await fetch(url, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    return { ok: false, status: 0, data: { error: "network" } };
+  }
+  const data = await r.json().catch(() => ({}));
+  if (data.csrf) token = data.csrf;
+  return { ok: r.ok, status: r.status, data };
+}
+
+/* Hindi first, English second. Unknown codes fall back to the server's English message. */
+const TEXT = {
+  bad_login: ["ईमेल या पासवर्ड गलत है", "Email or password is wrong"],
+  too_many_attempts: ["बहुत ज़्यादा कोशिशें। थोड़ी देर बाद फिर करें", "Too many tries. Wait a little"],
+  email_taken: ["इस ईमेल का खाता पहले से है। साइन इन करें", "This email already has an account"],
+  weak_password: ["पासवर्ड कम से कम 8 अक्षर का और आसान नहीं होना चाहिए", "Password must be at least 8 characters and not too simple"],
+  weak_pin: ["PIN ठीक 4 अंकों का हो, 0000 या 1234 जैसा नहीं", "PIN must be 4 digits, not like 0000 or 1234"],
+  invalid_email: ["सही ईमेल लिखें", "Enter a valid email"],
+  invalid: ["सभी खाने भरें", "Fill in every field"],
+  name_taken: ["इस नाम का कर्मचारी पहले से है। नाम के साथ पहला अक्षर जोड़ें", "A worker with this name exists"],
+  bad_pin: ["नाम या PIN गलत है", "Name or PIN is wrong"],
+  locked: ["PIN बहुत बार गलत हुआ। सुपरवाइज़र से अनलॉक कराएँ या कुछ देर रुकें", "Too many wrong PINs. Ask a supervisor to unlock"],
+  auth_required: ["पहले साइन इन करें", "Sign in first"],
+  forbidden: ["यह काम आपके खाते से नहीं हो सकता", "Your role cannot do this"],
+  csrf: ["पेज दोबारा खोलकर फिर कोशिश करें", "Reload the page and try again"],
+  signup_closed: ["नए कारखाने अभी जुड़ नहीं सकते", "Sign-up is closed"],
+  network: ["इंटरनेट नहीं है। फिर कोशिश करें", "No connection. Try again"],
+};
+
+export function say(code, fallback) {
+  const pair = TEXT[code];
+  return pair ? `${pair[0]} · ${pair[1]}` : (fallback || code || "Error");
+}
+
+export function notice(box, kind, message) {
+  box.textContent = message;
+  box.dataset.kind = kind;
+  box.hidden = !message;
+}
+
+export function fail(box, result) {
+  let message = say(result.data && result.data.error, result.data && result.data.message);
+  if (result.data && typeof result.data.attempts_left === "number") message += ` · बचे प्रयास ${result.data.attempts_left}`;
+  notice(box, "error", message);
+}
+
+export function h(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, "");
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null) node.append(kid);
+  return node;
+}
+
+export async function signOut() {
+  await api("POST", "/api/auth/logout");
+  location.href = "/signin";
+}
