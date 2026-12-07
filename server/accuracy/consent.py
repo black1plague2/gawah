@@ -66,6 +66,18 @@ def is_enabled(factory_id: str) -> bool:
     return get_consent(factory_id)["enabled"]
 
 
+def _parse_iso(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _unlink_paths(file_paths: list[str]) -> None:
+    data_base = config.data_dir().resolve()
+    for rel in file_paths:
+        candidate = (data_base / rel).resolve()
+        if data_base in candidate.parents:
+            candidate.unlink(missing_ok=True)
+
+
 def set_consent(
     factory_id: str,
     *,
@@ -73,12 +85,14 @@ def set_consent(
     retention_days: int = DEFAULT_RETENTION_DAYS,
     agreed_by: str = "",
 ) -> dict[str, Any]:
-    if not 1 <= int(retention_days) <= MAX_RETENTION_DAYS:
+    days = int(retention_days)
+    if not 1 <= days <= MAX_RETENTION_DAYS:
         raise ValueError(f"retention_days must be between 1 and {MAX_RETENTION_DAYS}")
     person = (agreed_by or "").strip()[:80]
     if enabled and not person:
         raise ValueError("agreed_by is required to enable audio recording consent")
     now_iso = db.iso(db.now())
+    paths_to_delete: list[str] = []
 
     def work(tx):
         existing = tx.execute("SELECT * FROM accuracy_consent WHERE factory_id = ?", (factory_id,))
@@ -89,17 +103,42 @@ def set_consent(
             tx.execute(
                 "UPDATE accuracy_consent SET enabled = ?, retention_days = ?, agreed_by = ?, "
                 "agreed_at = ?, updated_at = ? WHERE factory_id = ?",
-                (1 if enabled else 0, int(retention_days), final_person, agreed_at, now_iso, factory_id),
+                (1 if enabled else 0, days, final_person, agreed_at, now_iso, factory_id),
             )
         else:
             agreed_at = now_iso if enabled else None
             tx.execute(
                 "INSERT INTO accuracy_consent (factory_id, enabled, retention_days, agreed_by, agreed_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
-                (factory_id, 1 if enabled else 0, int(retention_days), person, agreed_at, now_iso),
+                (factory_id, 1 if enabled else 0, days, person, agreed_at, now_iso),
             )
+        if not enabled:
+            clips = tx.execute("SELECT file_path FROM accuracy_audio WHERE factory_id = ?", (factory_id,))
+            if clips:
+                paths_to_delete.extend(c["file_path"] for c in clips)
+                tx.execute("DELETE FROM accuracy_audio WHERE factory_id = ?", (factory_id,))
+                tx.execute(
+                    "UPDATE correction_logs SET audio_path = NULL WHERE factory_id = ? AND audio_path IS NOT NULL",
+                    (factory_id,),
+                )
+        else:
+            clips = tx.execute(
+                "SELECT id, created_at, expires_at FROM accuracy_audio WHERE factory_id = ?",
+                (factory_id,),
+            )
+            for clip in clips:
+                created_dt = _parse_iso(clip["created_at"])
+                existing_exp_dt = _parse_iso(clip["expires_at"])
+                new_exp_dt = min(existing_exp_dt, created_dt + timedelta(days=days))
+                if new_exp_dt < existing_exp_dt:
+                    tx.execute(
+                        "UPDATE accuracy_audio SET expires_at = ? WHERE id = ? AND factory_id = ?",
+                        (db.iso(new_exp_dt), clip["id"], factory_id),
+                    )
 
     db.transaction(work)
+    if paths_to_delete:
+        _unlink_paths(paths_to_delete)
     return get_consent(factory_id)
 
 
@@ -205,11 +244,7 @@ def purge_expired(now: datetime | None = None, factory_id: str | None = None) ->
     if not expired:
         return 0
 
-    data_base = config.data_dir().resolve()
-    for clip in expired:
-        candidate = (data_base / clip["file_path"]).resolve()
-        if data_base in candidate.parents:
-            candidate.unlink(missing_ok=True)
+    _unlink_paths([clip["file_path"] for clip in expired])
 
     ids = [clip["id"] for clip in expired]
     paths = [clip["file_path"] for clip in expired]

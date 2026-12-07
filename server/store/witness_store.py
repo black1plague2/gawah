@@ -163,3 +163,34 @@ def claim(witness_id: str, station_id: str, spoken_c, factory_id: str = "default
     attached = resolve(witness_id, station_id, spoken_c, factory_id, field)
     consume(witness_id)
     return attached
+
+
+def belongs_to_factory(filename: str, factory_id: str) -> bool:
+    """True when `filename` belongs to `factory_id` via its witness record or a saved row/entry."""
+    if not re.fullmatch(r"[0-9a-f]{32}\.(jpg|png|webp)", filename):
+        return False
+    witness_id = filename.rsplit(".", 1)[0]
+    record_path = config.data_dir() / "witness" / f"{witness_id}.json"
+    photo_url = f"/photos/{filename}"
+    if record_path.is_file():
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        if record.get("photo_url") == photo_url:
+            return record.get("factory_id", "default") == factory_id
+        return False
+    # After a backup restore only the DB and photos/ are present, so fall back to the DB tables.
+    from . import db
+
+    if db.query("SELECT 1 FROM rows WHERE factory_id = ? AND photo_url = ? LIMIT 1", (factory_id, photo_url)):
+        return True
+    quoted = f'%"{photo_url}"%'
+    if db.query(
+        "SELECT 1 FROM entries WHERE factory_id = ? AND (witness_json LIKE ? OR values_json LIKE ?) LIMIT 1",
+        (factory_id, quoted, quoted),
+    ):
+        return True
+    if db.query("SELECT 1 FROM dial_examples WHERE factory_id = ? AND photo_url = ? LIMIT 1", (factory_id, photo_url)):
+        return True
+    return False

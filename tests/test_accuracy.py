@@ -271,6 +271,150 @@ def test_custom_register_phrase_approval_bumps_version_and_reject_stays_unapplie
     assert "ruka" not in register_store.get_register("factory-a", "maintenance").field("downtime_min").spoken_aliases
 
 
+def test_approve_phrase_returns_409_when_custom_register_changes_concurrently(client, monkeypatch):
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "pressure", "pressure", "dabav", "pressure")
+    ph = phrases.list_phrases("factory-a", status="suggested")[0]
+
+    real_get = register_store.get_register
+    published = [False]
+
+    def racing_get(factory_id, register_id, version=None):
+        tpl = real_get(factory_id, register_id, version)
+        if not published[0] and factory_id == "factory-a" and register_id == "pressure" and version is None:
+            published[0] = True
+            # Simulate a Studio publish saving v2 right after approve_phrase read v1
+            updated_tpl = tpl.model_copy(update={"name_en": "Pressure Log v2"})
+            register_store.save_register("factory-a", updated_tpl)
+        return tpl
+
+    monkeypatch.setattr(register_store, "get_register", racing_get)
+    res = client.post(
+        f"/api/accuracy/phrases/{ph['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    monkeypatch.setattr(register_store, "get_register", real_get)
+    assert res.status_code == 409
+    assert "the register changed, try again" in res.json()["message"]
+    assert phrases.list_phrases("factory-a", status="suggested")[0]["id"] == ph["id"]
+    assert register_store.get_register("factory-a", "pressure").version == 2
+
+    # Retrying succeeds and bumps v2 -> v3
+    retry = client.post(
+        f"/api/accuracy/phrases/{ph['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert retry.status_code == 200 and retry.json()["applied_version"] == 3
+
+
+def test_approve_phrase_for_station_machines_does_not_bump_custom_register_version(client):
+    custom_prod = RegisterTemplate.model_validate({
+        "id": "custom_prod",
+        "name_en": "Custom Production",
+        "name_hi": "कस्टम उत्पादन",
+        "fields": [
+            {"key": "machine", "label_en": "Machine", "label_hi": "मशीन", "type": "choice",
+             "choices_from": "station_machines", "spoken_aliases": ["machine"]},
+            {"key": "batch", "label_en": "Batch", "label_hi": "बैच", "type": "number", "integer": True},
+        ],
+    })
+    register_store.save_register("factory-a", custom_prod)
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "custom_prod", "machine", "bhatti", "Press 1")
+    ph = phrases.list_phrases("factory-a", status="suggested")[0]
+
+    res = client.post(
+        f"/api/accuracy/phrases/{ph['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert res.status_code == 200
+    assert res.json()["status"] == "approved"
+    assert res.json()["applied_version"] == 1
+    assert register_store.get_register("factory-a", "custom_prod").version == 1
+    assert phrases.get_factory_aliases("factory-a", "custom_prod")["choice_aliases"]["machine"]["Press 1"] == ["bhatti"]
+
+
+def test_approve_phrase_refuses_409_when_phrase_conflicts_with_different_field_choice_or_machine(client):
+    # 1. Template spoken_aliases conflict on built-in production ("temp" is already on temperature_c)
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "batch_no", "temp", "batch_no")
+    p_field = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["phrase"] == "temp"][0]
+    r1 = client.post(f"/api/accuracy/phrases/{p_field['id']}/approve", json={"reviewer": "Sup"}, headers=A)
+    assert r1.status_code == 409
+
+    # 2. factory_aliases conflict across different fields on built-in production
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "temperature_c", "garmi", "temperature_c")
+    p_garmi = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["phrase"] == "garmi"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_garmi['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 200
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "rejects", "garmi", "rejects")
+    p_garmi_other = [p for p in phrases.list_phrases("factory-a", status="suggested")
+                     if p["phrase"] == "garmi" and p["field_key"] == "rejects"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_garmi_other['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 409
+
+    # 3. factory_aliases conflict across different station_machines choices
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "machine", "bhatti", "Oven 1")
+    p_m1 = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["phrase"] == "bhatti"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_m1['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 200
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "machine", "bhatti", "Oven 2")
+    p_m2 = [p for p in phrases.list_phrases("factory-a", status="suggested")
+            if p["phrase"] == "bhatti" and p["target_value"] == "Oven 2"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_m2['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 409
+
+    # 4. Template choice spoken_aliases conflict on a custom register
+    custom = RegisterTemplate.model_validate({
+        "id": "qa_check",
+        "name_en": "QA Check",
+        "fields": [
+            {
+                "key": "defect",
+                "label_en": "Defect",
+                "type": "choice",
+                "choices": [
+                    {"value": "crack", "label_en": "Crack", "spoken_aliases": ["darar"]},
+                    {"value": "burn", "label_en": "Burn", "spoken_aliases": ["jala"]},
+                ],
+            },
+        ],
+    })
+    register_store.save_register("factory-a", custom)
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "qa_check", "defect", "darar", "burn")
+    p_choice = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["register_id"] == "qa_check"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_choice['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 409
+    assert register_store.get_register("factory-a", "qa_check").version == 1
+
+
+def test_approve_phrase_refuses_candidate_with_409(client):
+    cand = phrases.record_phrase_correction("factory-a", "production", "temperature_c", "aanch", "temperature_c")
+    assert cand is not None and cand["status"] == "candidate"
+
+    refused = client.post(
+        f"/api/accuracy/phrases/{cand['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert refused.status_code == 409
+    assert phrases.list_phrases("factory-a", status="candidate")[0]["id"] == cand["id"]
+    assert phrases.get_factory_aliases("factory-a", "production")["field_aliases"] == {}
+
+    # Second correction promotes to suggested -> approval succeeds
+    promoted = phrases.record_phrase_correction("factory-a", "production", "temperature_c", "aanch", "temperature_c")
+    assert promoted["status"] == "suggested"
+    ok = client.post(
+        f"/api/accuracy/phrases/{cand['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert ok.status_code == 200 and ok.json()["status"] == "approved"
+
+
 # ---- Consent & retention purge ----
 
 def test_consent_off_stores_no_audio_and_retention_purge_deletes_expired(client, tmp_path):
@@ -307,6 +451,52 @@ def test_consent_off_stores_no_audio_and_retention_purge_deletes_expired(client,
     purged = consent.purge_expired(now=db.now() + timedelta(days=8), factory_id="factory-a")
     assert purged == 1
     assert not clip_file.exists()
+    assert consent.list_audio("factory-a") == []
+
+
+def test_turning_consent_off_deletes_only_that_factory_audio_immediately(client, tmp_path):
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 30, "agreed_by": "A"}, headers=A).status_code == 200
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 30, "agreed_by": "B"}, headers=B).status_code == 200
+    log_a = accuracy_log.record_correction("factory-a", station_id="line-3", register_id="maintenance", transcript="x")
+    clip_a = consent.save_audio("factory-a", b"WAV_A", mime_type="audio/wav", log_id=log_a["id"])
+    clip_b = consent.save_audio("factory-b", b"WAV_B", mime_type="audio/wav")
+    assert clip_a is not None and clip_b is not None
+    file_a, file_b = tmp_path / clip_a["file_path"], tmp_path / clip_b["file_path"]
+    assert file_a.is_file() and file_b.is_file()
+
+    off = client.post("/api/accuracy/consent", json={"enabled": False, "retention_days": 30}, headers=A)
+    assert off.status_code == 200 and off.json()["enabled"] is False
+    assert consent.list_audio("factory-a") == []
+    assert not file_a.exists()
+    assert accuracy_log.list_logs("factory-a")[0]["audio_path"] is None
+    # Factory B's clip is untouched
+    assert len(consent.list_audio("factory-b")) == 1
+    assert file_b.is_file()
+
+
+def test_lowering_retention_days_tightens_existing_clips_expires_at(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    clock = [datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(db, "now", lambda: clock[0])
+
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 30, "agreed_by": "A"}, headers=A).status_code == 200
+    clip = consent.save_audio("factory-a", b"WAV_A", mime_type="audio/wav")
+    assert clip["expires_at"] == db.iso(clock[0] + timedelta(days=30))
+
+    t0 = clock[0]
+    clock[0] = t0 + timedelta(days=2)
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 5, "agreed_by": "A"}, headers=A).status_code == 200
+    updated = consent.list_audio("factory-a")[0]
+    assert updated["expires_at"] == db.iso(t0 + timedelta(days=5))
+
+    # Raising retention_days later must not extend existing clips' expires_at
+    assert client.post("/api/accuracy/consent", json={"enabled": True, "retention_days": 20, "agreed_by": "A"}, headers=A).status_code == 200
+    assert consent.list_audio("factory-a")[0]["expires_at"] == db.iso(t0 + timedelta(days=5))
+
+    # After day 6 from t0, purge deletes it
+    clock[0] = t0 + timedelta(days=6)
+    assert consent.purge_expired(factory_id="factory-a") == 1
     assert consent.list_audio("factory-a") == []
 
 

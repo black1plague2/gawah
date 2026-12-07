@@ -212,3 +212,59 @@ def test_gemini_timeout_returns_clear_504(monkeypatch):
     assert response.status_code == 504
     assert response.json()["error"] == "vision_timeout"
     assert "take the photo again" in response.json()["message"]
+
+
+def test_photo_is_isolated_to_owning_factory(monkeypatch, tmp_path):
+    from server.auth import passwords
+    from server.store import db, witness_store
+    from tests.test_accounts import post, signup
+
+    monkeypatch.setattr(passwords, "N", 2 ** 10)
+    monkeypatch.setenv("GAWAH_SESSION_SECRET", "witness-secret-" + "x" * 40)
+    monkeypatch.setenv("GAWAH_AUTH_REQUIRED", "1")
+    monkeypatch.setenv("GAWAH_DATA_DIR", str(tmp_path))
+
+    owner_a, _, data_a = signup(factory_name="Factory A")
+    owner_b, _, data_b = signup(factory_name="Factory B")
+    fid_a, fid_b = data_a["factory"]["id"], data_b["factory"]["id"]
+
+    # 1. Pending witness photo saved for factory A -> A gets 200, B gets 404
+    assert post(owner_a, "/api/stations", {
+        "id": "st-a", "name": "Station A", "machines": [{"name": "M1"}], "register_ids": ["production"],
+    }).status_code == 201
+    fake_read(monkeypatch, reading=180)
+    up = owner_a.post(
+        "/api/witness",
+        data={"station_id": "st-a", "spoken_c": "180"},
+        files={"file": ("dial.png", PNG, "image/png")},
+        headers={"X-CSRF-Token": owner_a.get("/api/auth/me").json()["csrf"]},
+    )
+    assert up.status_code == 200
+    photo_url = up.json()["photo_url"]
+    assert owner_a.get(photo_url).status_code == 200
+    assert owner_b.get(photo_url).status_code == 404
+
+    # 2. After entry save and without witness/*.json (e.g. post-restore), DB lookup still allows A and denies B
+    entry = post(owner_a, "/api/entries", {
+        "station_id": "st-a",
+        "register_id": "production",
+        "values": {"batch_no": 1, "machine": "M1", "temperature_c": 180, "rejects": 0},
+        "witnesses": {"temperature_c": up.json()["witness_id"]},
+        "source": "manual",
+    })
+    assert entry.status_code == 201
+    (tmp_path / "witness" / f"{up.json()['witness_id']}.json").unlink()
+    assert owner_a.get(photo_url).status_code == 200
+    assert owner_b.get(photo_url).status_code == 404
+
+    # 3. Legacy rows.photo_url fallback without witness/*.json
+    row_saved = witness_store.save("oven-line", PNG, "png",
+                                   WitnessResult(reading=180, unit="C", legible=True, reason="ok", status="none"),
+                                   factory_id=fid_a)
+    from server import config
+    db.add_row(config.STATION, {"batch_no": 2, "machine": "Oven 1", "temperature_c": 180, "rejects": 0,
+                                "transcript": "", "source": "typed", "audio_url": None},
+               photo_url=row_saved["photo_url"], photo_sha256=row_saved["photo_sha256"], factory_id=fid_a)
+    (tmp_path / "witness" / f"{row_saved['witness_id']}.json").unlink()
+    assert owner_a.get(row_saved["photo_url"]).status_code == 200
+    assert owner_b.get(row_saved["photo_url"]).status_code == 404

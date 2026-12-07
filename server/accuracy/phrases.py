@@ -315,6 +315,49 @@ def _get_phrase(factory_id: str, phrase_id: int) -> dict:
     return rows[0]
 
 
+def _check_alias_conflict(
+    factory_id: str,
+    tpl: RegisterTemplate,
+    field_key: str,
+    is_choice: bool,
+    target_value: str,
+    phrase: str,
+) -> None:
+    """Refuse with 409 if `phrase` is already an active alias for a different field, choice or machine."""
+    ph = _norm_phrase(phrase)
+    desired = (field_key, target_value if is_choice else "")
+
+    aliases = get_factory_aliases(factory_id, tpl.id)
+    for fk, words in aliases["field_aliases"].items():
+        if any(_norm_phrase(w) == ph for w in words) and (fk, "") != desired:
+            raise PhraseError(409, f"'{phrase}' is already an active alias for field {fk}")
+    for fk, by_choice in aliases["choice_aliases"].items():
+        for cv, words in by_choice.items():
+            if any(_norm_phrase(w) == ph for w in words) and (fk, cv) != desired:
+                raise PhraseError(409, f"'{phrase}' is already an active alias for {fk} ({cv})")
+
+    stations = None
+    for f in tpl.fields:
+        if any(_norm_phrase(a) == ph for a in (*f.spoken_aliases, *f.spoken_units)) and (f.key, "") != desired:
+            raise PhraseError(409, f"'{phrase}' is already an active alias for field {f.key}")
+        if f.type == "choice":
+            for c in f.choices:
+                words = (c.value, c.label_en, c.label_hi, *c.spoken_aliases)
+                if any(_norm_phrase(a) == ph for a in words) and (f.key, c.value) != desired:
+                    raise PhraseError(409, f"'{phrase}' is already an active alias for {f.key} ({c.value})")
+            if f.choices_from == "station_machines":
+                if stations is None:
+                    stations = [s for s in register_store.list_stations(factory_id) if tpl.id in s["register_ids"]]
+                for st in stations:
+                    for m in st.get("machines") or []:
+                        m_name = m.get("name", "")
+                        words = (m_name, m.get("name_hi", ""))
+                        if m_name and any(_norm_phrase(a) == ph for a in words) and (f.key, m_name) != desired:
+                            raise PhraseError(
+                                409, f"'{phrase}' is already an active machine name on {f.key} ({m_name})"
+                            )
+
+
 def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict[str, Any]:
     """Approve a suggested phrase and persist the alias (factory_aliases for built-in, new version for custom)."""
     reviewer = (approved_by or "").strip()[:80]
@@ -325,6 +368,8 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
         raise PhraseError(409, "Rejected phrase cannot be approved")
     if row["status"] == "approved":
         raise PhraseError(409, "Phrase is already approved")
+    if row["status"] != "suggested":
+        raise PhraseError(409, "Only suggested phrases can be approved")
 
     register_id = row["register_id"]
     field_key = row["field_key"]
@@ -338,6 +383,7 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
         field = tpl.field(field_key)
         if field is None:
             raise PhraseError(422, f"Unknown field {field_key} on {register_id}")
+        _check_alias_conflict(factory_id, tpl, field_key, field.type == "choice", target_value, phrase)
         choice_val = target_value if field.type == "choice" else ""
         applied_version = tpl.version
         db.transaction(
@@ -358,6 +404,7 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
             raise PhraseError(422, f"Unknown field {field_key} on {register_id}")
 
         if field_dict["type"] == "choice" and field_dict.get("choices_from") == "station_machines":
+            _check_alias_conflict(factory_id, tpl, field_key, True, target_value, phrase)
             # station_machines choices cannot hold choices[] in template schema; keep in factory_aliases
             db.transaction(
                 lambda tx: tx.execute(
@@ -367,38 +414,51 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
                     (factory_id, register_id, field_key, target_value, phrase, reviewer, now_iso),
                 )
             )
-            saved = register_store.save_register(factory_id, RegisterTemplate.model_validate(data))
-            applied_version = saved.version
+            applied_version = tpl.version
         elif field_dict["type"] == "choice":
             choice_dict = next((c for c in field_dict.get("choices", []) if c["value"] == target_value), None)
             if choice_dict is None:
                 raise PhraseError(422, f"Unknown choice {target_value} on {field_key}")
+            _check_alias_conflict(factory_id, tpl, field_key, True, target_value, phrase)
             aliases = list(choice_dict.get("spoken_aliases") or [])
             if phrase not in aliases:
                 if len(aliases) >= MAX_ALIASES:
                     raise PhraseError(422, f"Maximum spoken aliases ({MAX_ALIASES}) reached on {target_value}")
                 aliases.append(phrase)
                 choice_dict["spoken_aliases"] = aliases
-            saved = register_store.save_register(factory_id, RegisterTemplate.model_validate(data))
+            try:
+                saved = register_store.save_register(
+                    factory_id, RegisterTemplate.model_validate(data), expected_version=tpl.version
+                )
+            except register_store.RegisterConflict as exc:
+                raise PhraseError(409, "the register changed, try again") from exc
             applied_version = saved.version
         else:
+            _check_alias_conflict(factory_id, tpl, field_key, False, target_value, phrase)
             aliases = list(field_dict.get("spoken_aliases") or [])
             if phrase not in aliases:
                 if len(aliases) >= MAX_ALIASES:
                     raise PhraseError(422, f"Maximum spoken aliases ({MAX_ALIASES}) reached on {field_key}")
                 aliases.append(phrase)
                 field_dict["spoken_aliases"] = aliases
-            saved = register_store.save_register(factory_id, RegisterTemplate.model_validate(data))
+            try:
+                saved = register_store.save_register(
+                    factory_id, RegisterTemplate.model_validate(data), expected_version=tpl.version
+                )
+            except register_store.RegisterConflict as exc:
+                raise PhraseError(409, "the register changed, try again") from exc
             applied_version = saved.version
 
     updated = db.transaction(
         lambda tx: tx.execute(
             "UPDATE learned_phrases SET status = 'approved', reviewed_by = ?, reviewed_at = ?, "
-            "applied_version = ?, updated_at = ? WHERE id = ? AND factory_id = ? RETURNING *",
+            "applied_version = ?, updated_at = ? WHERE id = ? AND factory_id = ? AND status = 'suggested' RETURNING *",
             (reviewer, now_iso, applied_version, now_iso, phrase_id, factory_id),
-        )[0]
+        )
     )
-    return _row_to_dict(updated)
+    if not updated:
+        raise PhraseError(409, "Only suggested phrases can be approved")
+    return _row_to_dict(updated[0])
 
 
 def reject_phrase(factory_id: str, phrase_id: int, *, rejected_by: str) -> dict[str, Any]:

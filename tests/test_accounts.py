@@ -576,3 +576,35 @@ def test_making_a_station_phone_signs_the_owner_out_of_that_phone():
     assert owner.get("/api/users").status_code in (401, 403) or owner.get("/api/users").json() == {"users": []}
     assert owner.cookies.get(settings.DEVICE_COOKIE)  # the phone is still a station
     assert owner.get("/api/auth/workers").status_code == 200
+
+
+@pytest.mark.parametrize("bad_secret", [None, "", "   ", "too-short-31-chars-123456789012"])
+def test_auth_required_refuses_startup_without_32_char_secret(monkeypatch, caplog, bad_secret):
+    monkeypatch.setenv("GAWAH_AUTH_REQUIRED", "1")
+    if bad_secret is None:
+        monkeypatch.delenv("GAWAH_SESSION_SECRET", raising=False)
+    else:
+        monkeypatch.setenv("GAWAH_SESSION_SECRET", bad_secret)
+    monkeypatch.setattr(settings, "_fallback_secret", None)
+    with caplog.at_level("ERROR", logger="gawah.auth"):
+        with pytest.raises(RuntimeError, match="GAWAH_SESSION_SECRET"):
+            with TestClient(app):
+                pass
+    assert "GAWAH_SESSION_SECRET" in caplog.text
+
+
+def test_demo_mode_starts_with_random_fallback_secret(monkeypatch, caplog):
+    monkeypatch.delenv("GAWAH_AUTH_REQUIRED", raising=False)
+    monkeypatch.delenv("GAWAH_SESSION_SECRET", raising=False)
+    monkeypatch.setattr(settings, "_fallback_secret", None)
+    with caplog.at_level("WARNING", logger="gawah.auth"):
+        with TestClient(app) as client:
+            assert client.get("/api/health").status_code == 200
+    assert "GAWAH_SESSION_SECRET" in caplog.text
+
+
+def test_auth_required_starts_with_32_char_secret(monkeypatch):
+    monkeypatch.setenv("GAWAH_AUTH_REQUIRED", "1")
+    monkeypatch.setenv("GAWAH_SESSION_SECRET", "s" * 32)
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200

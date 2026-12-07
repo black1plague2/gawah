@@ -265,3 +265,61 @@ def test_has_records_covers_entries_and_accounts_tables(tmp_path):
         )
         conn.commit()
     assert backup.has_records(p_user) is True
+
+
+def test_lifespan_purges_expired_audio_on_timer_even_without_bucket(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from server.accuracy import consent
+
+    monkeypatch.delenv("GAWAH_BACKUP_BUCKET", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("GAWAH_DATA_DIR", str(tmp_path))
+    backup.reset_state()
+
+    clock = [datetime(2026, 12, 7, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(db, "now", lambda: clock[0])
+
+    consent.set_consent("f1", enabled=True, retention_days=3, agreed_by="Owner")
+    clip = consent.save_audio("f1", b"WAVDATA", mime_type="audio/wav")
+    assert clip is not None
+    clip_file = tmp_path / clip["file_path"]
+    assert clip_file.is_file()
+
+    async def run():
+        async with backup.lifespan_hook(interval=0.05):
+            await asyncio.sleep(0.15)
+            assert clip_file.is_file()
+            assert len(consent.list_audio("f1")) == 1
+            clock[0] = clock[0] + timedelta(days=4)
+            await asyncio.sleep(0.25)
+
+    asyncio.run(run())
+    assert not clip_file.exists()
+    assert consent.list_audio("f1") == []
+
+
+def test_dial_reference_photos_are_backed_up_and_restored_while_audio_is_never_backed_up(env):
+    from server.accuracy import consent, dial
+
+    bucket, switch_dir = env
+    with plain_client() as client:
+        save_row(client, batch=111)
+    ref_bytes = b"\x89PNG\r\n\x1a\n" + b"dialref"
+    dk = dial.save_reference_photo("factory-a", "production", "temperature_c", ref_bytes, "image/png", "png", 180)
+    consent.set_consent("factory-a", enabled=True, retention_days=30, agreed_by="Owner")
+    clip = consent.save_audio("factory-a", b"WAVBYTES", mime_type="audio/wav")
+    assert clip is not None
+
+    result = backup.backup_once()
+    assert result["ok"] and result["uploaded"] and result["dial_refs"] == 1
+    names = bucket.list_names("t/")
+    assert f"t/{dk['reference_photo_path']}" in names
+    assert not any("accuracy_audio" in name for name in names)
+    assert backup.backup_once()["dial_refs"] == 0
+
+    switch_dir("dial-restore")
+    outcome = backup.restore_if_needed()
+    assert outcome["restored"]
+    restored_dk = dial.get_knowledge("factory-a", "production", "temperature_c")
+    assert dial.load_reference_bytes(restored_dk) == (ref_bytes, "image/png", 180)
+    assert not (config.data_dir() / "accuracy_audio").exists()

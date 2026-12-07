@@ -35,12 +35,36 @@ def demo_public() -> bool:
     return os.environ.get("GAWAH_DEMO_PUBLIC", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
+MIN_SECRET_LENGTH = 32
+
+
+def _validate_secret_or_raise() -> bytes:
+    configured = os.environ.get("GAWAH_SESSION_SECRET", "").strip()
+    if len(configured) >= MIN_SECRET_LENGTH:
+        return configured.encode("utf-8")
+    reason = "missing" if not configured else f"shorter than {MIN_SECRET_LENGTH} characters"
+    msg = (f"GAWAH_AUTH_REQUIRED is on, but GAWAH_SESSION_SECRET is {reason}. "
+           f"Set GAWAH_SESSION_SECRET to at least {MIN_SECRET_LENGTH} characters.")
+    log.critical(msg)
+    raise RuntimeError(msg)
+
+
+def require_startup_secret() -> None:
+    """Refuse server startup when GAWAH_AUTH_REQUIRED is on without a 32+ char GAWAH_SESSION_SECRET."""
+    if auth_required():
+        _validate_secret_or_raise()
+    else:
+        session_secret()
+
+
 def session_secret() -> bytes:
     """GAWAH_SESSION_SECRET, or a random per-process secret (sessions then end on restart; never in production)."""
     global _fallback_secret
+    if auth_required():
+        return _validate_secret_or_raise()
     configured = os.environ.get("GAWAH_SESSION_SECRET", "").strip()
     if configured:
-        if len(configured) < 32:
+        if len(configured) < MIN_SECRET_LENGTH:
             log.warning("GAWAH_SESSION_SECRET is shorter than 32 characters; use a long random value.")
         return configured.encode("utf-8")
     with _secret_lock:
