@@ -76,7 +76,9 @@ def test_editing_any_sealed_column_of_an_interior_record_is_detected_and_named(c
 
 def test_the_seal_covers_every_stored_column():
     """A new column must be sealed or deliberately listed here."""
-    unsealed = {"id"}
+    # factory_id only picks which factory's chain a record is in. Moving a record to another factory leaves a gap
+    # in the chain it left, which verify() reports. Register entries do seal it (tests/test_registers_seal.py).
+    unsealed = {"id", "factory_id"}
     stored = {c for t in ("rows", "downtime", "reviews") for c in
               [r["name"] for r in db.query(f"PRAGMA table_info({t})")] if c not in unsealed}
     sealed = set(db.COLUMNS) | set(db.DOWNTIME_COLUMNS) | set(db.REVIEW_COLUMNS)

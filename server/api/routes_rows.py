@@ -2,11 +2,14 @@
 from datetime import date
 
 from fastapi import APIRouter, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .. import config
+from ..registers import idempotency
 from ..store import db, witness_store, reviews, events
+from ..tenancy import current_factory_id, legacy_station
 from . import limits
 from ..domain.contracts import ErrorBody, Row, RowIn, RowsResponse
 
@@ -27,19 +30,37 @@ class ReviewsResponse(BaseModel):
 RANGES = {"batch_no": (1, 9999), "temperature_c": (0, 400), "rejects": (0, 1000)}
 
 
+def _render(row: dict) -> dict:
+    """What a repeated request gets back: exactly what the first one got."""
+    return jsonable_encoder(ReviewedRow.model_validate({**row, "review": None}))
+
+
+def _replay(again: idempotency.Replay) -> JSONResponse:
+    return JSONResponse(status_code=again.status_code, content=again.body, headers={"Idempotent-Replay": "true"})
+
+
 def _invalid(message: str) -> JSONResponse:
     return JSONResponse(status_code=422, content={"error": "invalid_row", "message": message})
 
 
 @router.post("/api/rows", response_model=ReviewedRow, status_code=201, responses={422: {"model": ErrorBody}})
 def add_row(data: RowIn, request: Request):
+    """Save a production row. Send an `Idempotency-Key` header to make a retry safe: a repeat gets the first answer
+    back (header `Idempotent-Replay: true`) and nothing new is saved."""
+    factory_id = current_factory_id(request)
+    try:
+        key = idempotency.key_from(request)
+    except ValueError as exc:
+        return JSONResponse(status_code=422, content={"error": "invalid_idempotency_key", "message": str(exc)})
+    if key and (again := idempotency.lookup(factory_id, "rows", key)):
+        return _replay(again)
     if refusal := limits.write_refusal(request):
         return refusal
     if db.rows_full():
         return JSONResponse(status_code=429, content={"error": "full", "message": "The demo log is full"})
     if data.source == "seed":
         return _invalid("source seed is reserved for server-side demo data")
-    station = config.get_station(data.station_id)
+    station = legacy_station(request, data.station_id)
     if station is None:
         return _invalid(f"unknown station: {data.station_id}")
     machines = [m["name"] for m in station["machines"]]
@@ -56,7 +77,12 @@ def add_row(data: RowIn, request: Request):
         except ValueError:
             return _invalid("unknown or invalid witness ID")
     try:
-        return db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached)
+        return db.add_row(station, data.model_dump(exclude={"station_id", "witness_id"}), **attached,
+                          factory_id=factory_id, idempotency_key=key, render=_render)
+    except idempotency.Replay as again:  # a twin request with this key saved first
+        if data.witness_id is not None:
+            witness_store.release(data.witness_id)
+        return _replay(again)
     except BaseException:
         if data.witness_id is not None:
             witness_store.release(data.witness_id)
@@ -64,8 +90,9 @@ def add_row(data: RowIn, request: Request):
 
 
 @router.get("/api/rows", response_model=ReviewedRowsResponse)
-def list_rows(after_id: int = 0, limit: int = Query(200, ge=1, le=200)):  # audit SEC-1: -1 returned every row
-    return {"rows": reviews.attach(db.list_rows(after_id, limit)), "server_time": db.iso(db.now())}
+def list_rows(request: Request, after_id: int = 0, limit: int = Query(200, ge=1, le=200)):  # audit SEC-1: -1 returned every row
+    return {"rows": reviews.attach(db.list_rows(after_id, limit, current_factory_id(request))),
+            "server_time": db.iso(db.now())}
 
 
 @router.post("/api/rows/{row_id}/review", response_model=reviews.Review,
@@ -74,13 +101,13 @@ def review_row(row_id: int, data: reviews.ReviewIn, request: Request):
     if refusal := limits.write_refusal(request):
         return refusal
     try:
-        return reviews.create(row_id, data)
+        return reviews.create(row_id, data, current_factory_id(request))
     except reviews.ReviewError as exc:
         return JSONResponse(status_code=exc.status_code, content={"error": "invalid_review", "message": str(exc)})
 
 
 @router.get("/api/reviews", response_model=ReviewsResponse)
-def list_reviews(from_date: date | None = Query(None, alias="from"),
+def list_reviews(request: Request, from_date: date | None = Query(None, alias="from"),
                  to_date: date | None = Query(None, alias="to")):
     if events.out_of_bounds(from_date, to_date):
         return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "Dates are out of range"})
@@ -88,4 +115,4 @@ def list_reviews(from_date: date | None = Query(None, alias="from"),
     first = from_date or last
     if last < first:
         return JSONResponse(status_code=422, content={"error": "invalid_range", "message": "to is before from"})
-    return {"reviews": reviews.between(config.STATION["id"], first, last)}
+    return {"reviews": reviews.between(config.STATION["id"], first, last, current_factory_id(request))}

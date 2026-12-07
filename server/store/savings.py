@@ -3,6 +3,7 @@ from datetime import date
 from math import isfinite
 
 from ..domain.contracts import SavingsInputs, SavingsLine, SavingsResponse
+from ..tenancy import DEFAULT_FACTORY
 from . import db, events
 
 
@@ -32,7 +33,8 @@ def calculate(inputs: SavingsInputs, from_date: date, to_date: date) -> SavingsR
                            high_inr=round(total * 2, 2))
 
 
-def estimate(station: dict, first: date, last: date, overrides: dict) -> tuple[SavingsResponse, dict]:
+def estimate(station: dict, first: date, last: date, overrides: dict,
+             factory_id: str = DEFAULT_FACTORY) -> tuple[SavingsResponse, dict]:
     """Project observed daily downtime to working days, preserving explicit client overrides.
 
     Reject counts cannot establish a loss fraction without output quantity and value.
@@ -43,14 +45,14 @@ def estimate(station: dict, first: date, last: date, overrides: dict) -> tuple[S
     if not all(isfinite(value) for value in inputs.model_dump().values()):
         raise ValueError("Inputs must be finite")
     start, end = events.day_bounds(first, last)
-    observations = db.query("SELECT minutes FROM downtime WHERE station_id = ? AND created_at >= ? AND created_at < ?",
-                            (station["id"], start, end))
+    observations = db.query("SELECT minutes FROM downtime WHERE factory_id = ? AND station_id = ? "
+                            "AND created_at >= ? AND created_at < ?", (factory_id, station["id"], start, end))
     source = "query_override" if "downtime_hours" in overrides else "station_assumption"
     if observations and "downtime_hours" not in overrides:
         hours = sum(record["minutes"] for record in observations) / 60
         inputs = inputs.model_copy(update={"downtime_hours": hours / ((last - first).days + 1) * inputs.days})
         source = "observed_daily_average_projected_to_working_days"
-    rejects = sum(record["rejects"] for record in events.rows_between(station["id"], first, last)
+    rejects = sum(record["rejects"] for record in events.rows_between(station["id"], first, last, factory_id)
                   if record["source"] != "seed")
     return calculate(inputs, first, last), {
         "X-Gawah-Downtime-Input": source,

@@ -17,7 +17,7 @@ MAX_TOTAL_BYTES = 150 * 1024 * 1024
 
 
 def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
-         received_at: float | None = None) -> dict:
+         received_at: float | None = None, factory_id: str = "default") -> dict:
     """received_at is when the upload request arrived, before the slow vision check."""
     witness_id = uuid4().hex
     root = config.data_dir()
@@ -25,7 +25,7 @@ def save(station_id: str, image: bytes, extension: str, result: WitnessResult,
     photos.mkdir(exist_ok=True)
     records.mkdir(exist_ok=True)
     photo = photos / f"{witness_id}.{extension}"
-    record = {"station_id": station_id, "result": result.model_dump(),
+    record = {"station_id": station_id, "factory_id": factory_id, "result": result.model_dump(),
               "photo_url": f"/photos/{photo.name}", "photo_sha256": sha256(image).hexdigest(),
               "received_at": time.time() if received_at is None else received_at}
     try:
@@ -94,8 +94,9 @@ def _enforce_total_bytes(records, photos) -> None:
         total -= size
 
 
-def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
-    """Attach only a server-held observation; compare again against the saved draft."""
+def resolve(witness_id: str, station_id: str, spoken_c, factory_id: str = "default", field=None) -> dict:
+    """Attach only a server-held observation; compare again against the saved draft. `field` is the register field
+    the dial belongs to (its tolerance and unit); without one it is a temperature in degrees Celsius."""
     from ..agents.witness import compare
 
     if not re.fullmatch(r"[0-9a-f]{32}", witness_id):
@@ -104,7 +105,7 @@ def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
         raise ValueError("Unknown or invalid witness ID")
     try:
         record = json.loads((config.data_dir() / "witness" / f"{witness_id}.json").read_text(encoding="utf-8"))
-        if record["station_id"] != station_id:
+        if record["station_id"] != station_id or record.get("factory_id", "default") != factory_id:
             raise ValueError("Witness belongs to another station")
         result = WitnessResult.model_validate(record["result"])
         photo_url = record["photo_url"]
@@ -115,7 +116,7 @@ def resolve(witness_id: str, station_id: str, spoken_c) -> dict:
             raise ValueError("Witness photo changed")
     except (OSError, KeyError, TypeError, ValueError) as exc:
         raise ValueError("Unknown or invalid witness ID") from exc
-    return {"witness": result.model_copy(update={"status": compare(spoken_c, result)}),
+    return {"witness": result.model_copy(update={"status": compare(spoken_c, result, **compare_args(field))}),
             "photo_url": photo_url, "photo_sha256": record["photo_sha256"]}
 
 
@@ -146,8 +147,19 @@ def release(witness_id: str) -> None:
     _marker(witness_id).unlink(missing_ok=True)
 
 
-def claim(witness_id: str, station_id: str, spoken_c) -> dict:
+def compare_args(field) -> dict:
+    if field is None:
+        return {}
+    from ..agents.witness import accepted_units
+
+    args = {"units": accepted_units(field.unit)}
+    if field.tolerance is not None:
+        args["tolerance_c"] = field.tolerance
+    return args
+
+
+def claim(witness_id: str, station_id: str, spoken_c, factory_id: str = "default", field=None) -> dict:
     """Resolve then consume in one step; callers release() if the record insert fails."""
-    attached = resolve(witness_id, station_id, spoken_c)
+    attached = resolve(witness_id, station_id, spoken_c, factory_id, field)
     consume(witness_id)
     return attached
