@@ -229,3 +229,13 @@ def test_supervisor_can_approve_an_entry_that_needs_review_and_the_queue_clears(
     assert after["pending_reviews"] == 0 and after["review_queue"] == []
     assert post(owner, f"/api/entries/{entry['id']}/review",
                 {"decision": "approve", "reviewer": "Asha"}).status_code == 409
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_a_reviewed_entry_leaves_the_needs_attention_list(decision):
+    owner = factory()
+    entry = add_entry(owner, downtime_min=90)
+    assert [a["id"] for a in get(owner)["needs_attention"]] == [entry["id"]]
+    r = post(owner, f"/api/entries/{entry['id']}/review", {"decision": decision})
+    assert r.status_code == 200, r.text
+    assert get(owner)["needs_attention"] == []
