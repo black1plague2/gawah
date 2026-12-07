@@ -6,3 +6,5 @@ python-multipart==0.0.34
 psycopg[binary]==3.3.9
 google-genai==3.7.0
 google-adk==2.16.0
+openpyxl==3.1.5
+google-cloud-storage==3.17.3
