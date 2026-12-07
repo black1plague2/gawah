@@ -239,7 +239,8 @@ def worker_login(data: WorkerLoginIn, request: Request,
             return _fail(401, "bad_pin", "Name or PIN is wrong", attempts_left=left)
         return _fail(401, "bad_pin", "Name or PIN is wrong")
     accounts.clear(pin_key)
-    return _session_json(request, worker, {"user": _public_user(worker)})
+    return _session_json(request, worker, {"user": _public_user(worker),
+                                           "factory": _public_factory(accounts.get_factory(worker["factory_id"]))})
 
 
 @router.get("/api/devices")
