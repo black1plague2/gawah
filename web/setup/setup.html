@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en" data-default-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gawah · Setup</title>
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <script src="/shared/lang.js"></script>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/shared/ui.css">
   <link rel="stylesheet" href="/setup/setup.css">
 </head>
 <body>
@@ -15,130 +17,140 @@
     <div class="desk-nav desk">
       <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
       <nav aria-label="Pages">
-        <a href="/setup" aria-current="page">Setup</a>
-        <a href="/setup/qr">QR</a>
-        <a href="/studio">Studio</a>
-        <a href="/team">Team</a>
-        <a href="/dashboard">Dashboard</a>
+        <a href="/owner" data-en="Owner" data-hi="मालिक"></a>
+        <a href="/studio" data-en="Studio" data-hi="स्टूडियो"></a>
+        <a href="/setup" aria-current="page" data-en="Setup" data-hi="सेटअप"></a>
+        <a href="/setup/qr" data-en="QR stickers" data-hi="QR स्टीकर"></a>
+        <a href="/team" data-en="Team" data-hi="टीम"></a>
       </nav>
       <span class="grow"></span>
       <span class="muted" id="who"></span>
+      <span data-lang-toggle></span>
     </div>
   </header>
 
   <main class="setup-wrap" id="main">
     <div class="setup-head">
-      <h1 lang="hi">नया कारखाना सेटअप <small lang="en">5-step factory setup wizard</small></h1>
+      <h1 data-en="Set up your factory" data-hi="अपना कारखाना सेट करें"></h1>
+      <p class="lede" data-en="Five short steps. You can come back and change any of them." data-hi="पाँच छोटे चरण। कोई भी चरण बाद में बदल सकते हैं।"></p>
     </div>
 
     <p class="notice" id="setup-msg" role="alert" hidden></p>
 
     <nav class="step-tabs" aria-label="Setup steps" id="step-tabs">
-      <button class="step-tab" type="button" data-step="1">1. Factory<br><span lang="hi">कारखाना</span></button>
-      <button class="step-tab" type="button" data-step="2">2. Registers<br><span lang="hi">रजिस्टर</span></button>
-      <button class="step-tab" type="button" data-step="3">3. Stations<br><span lang="hi">स्टेशन</span></button>
-      <button class="step-tab" type="button" data-step="4">4. Workers<br><span lang="hi">कर्मचारी</span></button>
-      <button class="step-tab" type="button" data-step="5">5. Print QR<br><span lang="hi">QR प्रिंट</span></button>
+      <button class="step-tab" type="button" data-step="1"><span class="step-n">1</span><span data-en="Factory" data-hi="कारखाना"></span></button>
+      <button class="step-tab" type="button" data-step="2"><span class="step-n">2</span><span data-en="Registers" data-hi="रजिस्टर"></span></button>
+      <button class="step-tab" type="button" data-step="3"><span class="step-n">3</span><span data-en="Stations" data-hi="स्टेशन"></span></button>
+      <button class="step-tab" type="button" data-step="4"><span class="step-n">4</span><span data-en="Workers" data-hi="कर्मचारी"></span></button>
+      <button class="step-tab" type="button" data-step="5"><span class="step-n">5</span><span data-en="Print QR" data-hi="QR प्रिंट"></span></button>
     </nav>
 
     <!-- Step 1: Factory name -->
     <section class="card" id="step-1" aria-labelledby="s1-h">
-      <h2 id="s1-h"><span lang="hi">1. कारखाने का नाम</span> <span class="meta">Factory name</span></h2>
-      <p class="notice" id="demo-factory-note" hidden>Demo mode: factory name stays 'Demo factory'. You can still preview all steps. / डेमो में नाम नहीं बदलता।</p>
+      <h2 id="s1-h" data-en="Your factory's name" data-hi="कारखाने का नाम"></h2>
+      <p class="notice" id="demo-factory-note" hidden data-en="Demo mode: the factory name stays 'Demo factory'. You can still look at every step." data-hi="डेमो में नाम नहीं बदलता। सभी चरण देख सकते हैं।"></p>
       <form class="wiz-form" id="factory-form" novalidate>
         <div class="fld">
-          <label for="factory-name">Factory name · कारखाने का नाम</label>
-          <input id="factory-name" name="name" type="text" maxlength="80" required placeholder="e.g. Shree Plastics Pvt Ltd">
+          <label for="factory-name" data-en="Factory name" data-hi="कारखाने का नाम"></label>
+          <input id="factory-name" name="name" type="text" maxlength="80" required data-ph-en="e.g. Shree Plastics Pvt Ltd" data-ph-hi="जैसे श्री प्लास्टिक्स प्रा. लि.">
           <p class="fld-err" id="err-factory-name" hidden></p>
         </div>
         <div class="wiz-acts">
           <span></span>
-          <button class="btn btn--primary" type="submit" id="save-factory-btn">Save &amp; next · आगे बढ़ें</button>
+          <button class="btn btn--primary" type="submit" id="save-factory-btn" data-en="Save and continue" data-hi="सेव करें और आगे बढ़ें"></button>
         </div>
       </form>
     </section>
 
     <!-- Step 2: Pick templates -->
     <section class="card" id="step-2" aria-labelledby="s2-h" hidden>
-      <h2 id="s2-h"><span lang="hi">2. रजिस्टर चुनें</span> <span class="meta">Pick templates</span></h2>
-      <p class="muted">Select the registers your factory uses. You can edit fields anytime in Studio. / जो रजिस्टर चाहिए उन्हें चुनें।</p>
+      <h2 id="s2-h" data-en="Choose your registers" data-hi="अपने रजिस्टर चुनें"></h2>
+      <p class="lede" data-en="Tick the registers your factory uses. You can change their fields later in Studio." data-hi="जो रजिस्टर आपके कारखाने में चलते हैं उन पर निशान लगाएँ। खाने बाद में स्टूडियो में बदल सकते हैं।"></p>
       <div class="tpl-choices" id="tpl-choices"></div>
       <div class="wiz-acts">
-        <button class="btn btn--quiet" type="button" data-goto="1">← Back</button>
-        <button class="btn btn--primary" type="button" id="save-templates-btn">Create &amp; next · आगे बढ़ें</button>
+        <button class="btn btn--ghost" type="button" data-goto="1" data-en="Back" data-hi="पीछे"></button>
+        <button class="btn btn--primary" type="button" id="save-templates-btn" data-en="Create and continue" data-hi="बनाएँ और आगे बढ़ें"></button>
       </div>
     </section>
 
     <!-- Step 3: Add stations / machines -->
     <section class="card" id="step-3" aria-labelledby="s3-h" hidden>
-      <h2 id="s3-h"><span lang="hi">3. मशीनें और स्टेशन जोड़ें</span> <span class="meta">Add stations &amp; attach registers</span></h2>
+      <h2 id="s3-h" data-en="Add stations and machines" data-hi="स्टेशन और मशीनें जोड़ें"></h2>
       <form class="wiz-form" id="station-form" novalidate>
-        <div class="fld">
-          <label for="st-name">Station name (English) · स्टेशन का नाम</label>
-          <input id="st-name" type="text" maxlength="80" required placeholder="e.g. Press Line 1">
-          <p class="fld-err" id="err-st-name" hidden></p>
+        <div class="fld-pair">
+          <div class="fld">
+            <label for="st-name" data-en="Station name" data-hi="स्टेशन का नाम"></label>
+            <input id="st-name" type="text" maxlength="80" required data-ph-en="e.g. Press Line 1" data-ph-hi="जैसे Press Line 1">
+            <p class="fld-err" id="err-st-name" hidden></p>
+          </div>
+          <div class="fld">
+            <label for="st-name-hi" data-en="Station name in Hindi (optional)" data-hi="स्टेशन का हिन्दी नाम (वैकल्पिक)"></label>
+            <input id="st-name-hi" type="text" maxlength="80" data-ph-en="e.g. प्रेस लाइन 1" data-ph-hi="जैसे प्रेस लाइन 1" dir="auto">
+          </div>
         </div>
         <div class="fld">
-          <label for="st-name-hi">Station name (Hindi) · हिन्दी नाम</label>
-          <input id="st-name-hi" type="text" maxlength="80" placeholder="उदा. प्रेस लाइन 1" dir="auto">
-        </div>
-        <div class="fld">
-          <label for="st-id">Station ID · छोटा कोड <small>(used in QR link /s/code)</small></label>
+          <label for="st-id" data-en="Short code for the QR link" data-hi="QR लिंक के लिए छोटा कोड"></label>
           <input id="st-id" type="text" maxlength="40" required placeholder="press-line-1" autocomplete="off">
+          <p class="hint" data-en="Letters, numbers and dashes. It becomes /s/your-code." data-hi="अक्षर, अंक और डैश। यह /s/आपका-कोड बन जाएगा।"></p>
           <p class="fld-err" id="err-st-id" hidden></p>
         </div>
         <div class="fld">
-          <label for="st-machines">Machines at this station · मशीनों के नाम <small>(comma separated)</small></label>
-          <input id="st-machines" type="text" placeholder="Press 1, Press 2">
+          <label for="st-machines" data-en="Machines at this station" data-hi="इस स्टेशन की मशीनें"></label>
+          <input id="st-machines" type="text" data-ph-en="Press 1, Press 2" data-ph-hi="Press 1, Press 2">
+          <p class="hint" data-en="Separate names with commas." data-hi="नाम कॉमा से अलग करें।"></p>
         </div>
         <div class="fld">
-          <label>Attach registers · रजिस्टर जोड़ें</label>
+          <span class="fld-lbl" data-en="Registers used here" data-hi="यहाँ कौन से रजिस्टर चलेंगे"></span>
           <div class="tpl-choices" id="station-reg-choices"></div>
           <p class="fld-err" id="err-st-regs" hidden></p>
         </div>
         <div>
-          <button class="btn btn--primary btn--quiet" type="submit" id="add-station-btn">+ Add station · स्टेशन जोड़ें</button>
+          <button class="btn btn--quiet" type="submit" id="add-station-btn" data-en="+ Add this station" data-hi="+ यह स्टेशन जोड़ें"></button>
         </div>
       </form>
       <ul class="item-list" id="stations-list"></ul>
       <div class="wiz-acts">
-        <button class="btn btn--quiet" type="button" data-goto="2">← Back</button>
-        <button class="btn btn--primary" type="button" data-goto="4">Next: Add workers · आगे बढ़ें</button>
+        <button class="btn btn--ghost" type="button" data-goto="2" data-en="Back" data-hi="पीछे"></button>
+        <button class="btn btn--primary" type="button" data-goto="4" data-en="Next: workers" data-hi="आगे: कर्मचारी"></button>
       </div>
     </section>
 
     <!-- Step 4: Add workers -->
     <section class="card" id="step-4" aria-labelledby="s4-h" hidden>
-      <h2 id="s4-h"><span lang="hi">4. कर्मचारी जोड़ें</span> <span class="meta">Add workers (name + 4-digit PIN)</span></h2>
+      <h2 id="s4-h" data-en="Add your workers" data-hi="अपने कर्मचारी जोड़ें"></h2>
       <form class="wiz-form" id="worker-form" novalidate>
-        <div class="fld">
-          <label for="wk-name">Worker name · कर्मचारी का नाम</label>
-          <input id="wk-name" type="text" maxlength="60" required placeholder="e.g. Ramesh Kumar">
-          <p class="fld-err" id="err-wk-name" hidden></p>
-        </div>
-        <div class="fld">
-          <label for="wk-pin">4-digit PIN · 4 अंकों का PIN <small>(avoid 0000, 1234, 4321)</small></label>
-          <input id="wk-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" placeholder="2580">
-          <p class="fld-err" id="err-wk-pin" hidden></p>
+        <div class="fld-pair">
+          <div class="fld">
+            <label for="wk-name" data-en="Worker name" data-hi="कर्मचारी का नाम"></label>
+            <input id="wk-name" type="text" maxlength="60" required data-ph-en="e.g. Ramesh Kumar" data-ph-hi="जैसे रमेश कुमार">
+            <p class="fld-err" id="err-wk-name" hidden></p>
+          </div>
+          <div class="fld">
+            <label for="wk-pin" data-en="4-digit PIN" data-hi="4 अंकों का PIN"></label>
+            <input id="wk-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" placeholder="2580">
+            <p class="hint" data-en="Avoid 0000, 1234 and 4321." data-hi="0000, 1234 और 4321 न रखें।"></p>
+            <p class="fld-err" id="err-wk-pin" hidden></p>
+          </div>
         </div>
         <div>
-          <button class="btn btn--primary btn--quiet" type="submit" id="add-worker-btn">+ Add worker · कर्मचारी जोड़ें</button>
+          <button class="btn btn--quiet" type="submit" id="add-worker-btn" data-en="+ Add this worker" data-hi="+ यह कर्मचारी जोड़ें"></button>
         </div>
       </form>
       <ul class="item-list" id="workers-list"></ul>
       <div class="wiz-acts">
-        <button class="btn btn--quiet" type="button" data-goto="3">← Back</button>
-        <button class="btn btn--primary" type="button" data-goto="5">Next: Print QR · आगे बढ़ें</button>
+        <button class="btn btn--ghost" type="button" data-goto="3" data-en="Back" data-hi="पीछे"></button>
+        <button class="btn btn--primary" type="button" data-goto="5" data-en="Next: print QR" data-hi="आगे: QR प्रिंट"></button>
       </div>
     </section>
 
     <!-- Step 5: Print QR -->
     <section class="card" id="step-5" aria-labelledby="s5-h" hidden>
-      <h2 id="s5-h"><span lang="hi">5. QR स्टीकर प्रिंट करें</span> <span class="meta">Ready to print QR stickers</span></h2>
+      <h2 id="s5-h" data-en="Print the QR stickers" data-hi="QR स्टीकर प्रिंट करें"></h2>
+      <p class="lede" data-en="Stick one on each station. Workers scan it with their phone to start." data-hi="हर स्टेशन पर एक चिपकाएँ। कर्मचारी फ़ोन से स्कैन करके शुरू करेंगे।"></p>
       <div class="summary-grid" id="setup-summary"></div>
       <div class="wiz-acts">
-        <button class="btn btn--quiet" type="button" data-goto="4">← Back</button>
-        <a class="btn btn--primary" href="/setup/qr">Open QR sheet (A4) · QR शीट खोलें</a>
+        <button class="btn btn--ghost" type="button" data-goto="4" data-en="Back" data-hi="पीछे"></button>
+        <a class="btn btn--primary" href="/setup/qr" data-en="Open the QR sheet" data-hi="QR शीट खोलें"></a>
       </div>
     </section>
   </main>
