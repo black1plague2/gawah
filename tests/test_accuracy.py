@@ -391,6 +391,30 @@ def test_approve_phrase_refuses_409_when_phrase_conflicts_with_different_field_c
     assert register_store.get_register("factory-a", "qa_check").version == 1
 
 
+def test_approve_phrase_refuses_candidate_with_409(client):
+    cand = phrases.record_phrase_correction("factory-a", "production", "temperature_c", "aanch", "temperature_c")
+    assert cand is not None and cand["status"] == "candidate"
+
+    refused = client.post(
+        f"/api/accuracy/phrases/{cand['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert refused.status_code == 409
+    assert phrases.list_phrases("factory-a", status="candidate")[0]["id"] == cand["id"]
+    assert phrases.get_factory_aliases("factory-a", "production")["field_aliases"] == {}
+
+    # Second correction promotes to suggested -> approval succeeds
+    promoted = phrases.record_phrase_correction("factory-a", "production", "temperature_c", "aanch", "temperature_c")
+    assert promoted["status"] == "suggested"
+    ok = client.post(
+        f"/api/accuracy/phrases/{cand['id']}/approve",
+        json={"reviewer": "Supervisor"},
+        headers=A,
+    )
+    assert ok.status_code == 200 and ok.json()["status"] == "approved"
+
+
 # ---- Consent & retention purge ----
 
 def test_consent_off_stores_no_audio_and_retention_purge_deletes_expired(client, tmp_path):

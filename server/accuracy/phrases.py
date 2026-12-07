@@ -368,6 +368,8 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
         raise PhraseError(409, "Rejected phrase cannot be approved")
     if row["status"] == "approved":
         raise PhraseError(409, "Phrase is already approved")
+    if row["status"] != "suggested":
+        raise PhraseError(409, "Only suggested phrases can be approved")
 
     register_id = row["register_id"]
     field_key = row["field_key"]
@@ -450,11 +452,13 @@ def approve_phrase(factory_id: str, phrase_id: int, *, approved_by: str) -> dict
     updated = db.transaction(
         lambda tx: tx.execute(
             "UPDATE learned_phrases SET status = 'approved', reviewed_by = ?, reviewed_at = ?, "
-            "applied_version = ?, updated_at = ? WHERE id = ? AND factory_id = ? RETURNING *",
+            "applied_version = ?, updated_at = ? WHERE id = ? AND factory_id = ? AND status = 'suggested' RETURNING *",
             (reviewer, now_iso, applied_version, now_iso, phrase_id, factory_id),
-        )[0]
+        )
     )
-    return _row_to_dict(updated)
+    if not updated:
+        raise PhraseError(409, "Only suggested phrases can be approved")
+    return _row_to_dict(updated[0])
 
 
 def reject_phrase(factory_id: str, phrase_id: int, *, rejected_by: str) -> dict[str, Any]:
