@@ -146,6 +146,11 @@ def get_factory(factory_id: str) -> dict | None:
         return c.one("SELECT * FROM factories WHERE id = ?", (factory_id,))
 
 
+def rename_factory(factory_id: str, name: str) -> None:
+    with connect() as c:
+        c.run("UPDATE factories SET name = ? WHERE id = ?", (name, factory_id))
+
+
 def create_factory_with_owner(factory_name: str, owner_name: str, email: str, password_hash: str) -> tuple[dict, dict]:
     """New real (non-demo) factory plus its owner in one transaction. Raises EmailTaken."""
     factory_id, user_id, at = _id("f_"), _id("u_"), int(time.time())

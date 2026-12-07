@@ -38,6 +38,7 @@ for module in (routes_analyst, routes_config, routes_demo, routes_parse, routes_
 app.include_router(ws_live.router)
 from .api import routes_usage; app.include_router(routes_usage.router)
 auth.install(app)  # sign-in, people, shared-phone picker; middleware sets request.state (see server/auth/README.md)
+from .pack import routes as routes_pack; routes_pack.install(app)  # before studio: /setup/import must win over its /setup static mount
 from .studio import routes as routes_studio; routes_studio.install(app)
 from .owner import routes as routes_owner; routes_owner.install(app)
 from .worker import routes as routes_worker; routes_worker.install(app)

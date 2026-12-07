@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-default-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gawah · Import a factory pack</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <script src="/shared/lang.js"></script>
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/shared/ui.css">
+  <link rel="stylesheet" href="/setup/setup.css">
+  <link rel="stylesheet" href="/setup/import.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="band imp-hide">
+    <div class="desk-nav desk">
+      <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
+      <nav aria-label="Pages">
+        <a href="/owner" data-en="Owner" data-hi="मालिक"></a>
+        <a href="/studio" data-en="Studio" data-hi="स्टूडियो"></a>
+        <a href="/setup" data-en="Setup" data-hi="सेटअप"></a>
+        <a href="/setup/import" aria-current="page" data-en="Import" data-hi="इम्पोर्ट"></a>
+        <a href="/team" data-en="Team" data-hi="टीम"></a>
+      </nav>
+      <span class="grow"></span>
+      <span data-lang-toggle></span>
+    </div>
+  </header>
+
+  <main class="setup-wrap" id="main">
+    <div class="setup-head imp-hide">
+      <h1 data-en="Import a factory pack" data-hi="फ़ैक्टरी पैक इम्पोर्ट करें"></h1>
+      <p class="lede" data-en="One file sets up registers, stations and people. Preview first: nothing is saved until you press Apply." data-hi="एक फ़ाइल से रजिस्टर, स्टेशन और लोग बन जाते हैं। पहले प्रीव्यू देखें: Apply दबाने तक कुछ सेव नहीं होता।"></p>
+    </div>
+
+    <p class="notice imp-hide" id="imp-msg" role="alert" hidden></p>
+
+    <section class="card imp-hide" id="imp-input" aria-labelledby="in-h">
+      <h2 id="in-h" data-en="1. Choose the pack file" data-hi="1. पैक फ़ाइल चुनें"></h2>
+      <div class="wiz-form">
+        <div class="fld">
+          <label for="pack-file" data-en="Upload factory-pack.json" data-hi="factory-pack.json अपलोड करें"></label>
+          <input id="pack-file" type="file" accept=".json,application/json">
+        </div>
+        <div class="fld">
+          <label for="pack-text" data-en="Or paste the pack here" data-hi="या पैक यहाँ पेस्ट करें"></label>
+          <textarea id="pack-text" rows="8" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+        <div class="wiz-acts">
+          <a class="btn btn--ghost" href="/api/factory-pack/export" download="factory-pack.json" data-en="Download this factory's pack" data-hi="इस कारखाने का पैक डाउनलोड करें"></a>
+          <button class="btn btn--primary" type="button" id="preview-btn" data-en="Preview" data-hi="प्रीव्यू"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card imp-hide" id="imp-plan" aria-labelledby="plan-h" hidden>
+      <h2 id="plan-h" data-en="2. What will happen" data-hi="2. क्या होगा"></h2>
+      <div id="imp-errors" hidden></div>
+      <div id="imp-warnings"></div>
+      <ul class="imp-list" id="imp-plan-list"></ul>
+      <div class="wiz-acts">
+        <span></span>
+        <button class="btn btn--primary" type="button" id="apply-btn" data-en="Apply to my factory" data-hi="मेरे कारखाने में लागू करें" disabled></button>
+      </div>
+    </section>
+
+    <section class="card imp-sheet" id="imp-sheet" aria-labelledby="sheet-h" hidden>
+      <h2 id="sheet-h" data-en="PIN sheet" data-hi="PIN शीट"></h2>
+      <p class="notice" data-en="Print this once, then it is gone. The PINs are not saved anywhere and cannot be shown again. A worker who forgets can get a new PIN on the Team page." data-hi="इसे एक बार प्रिंट करें, फिर यह चली जाएगी। PIN कहीं सेव नहीं होते और दोबारा नहीं दिखेंगे। भूलने पर टीम पेज पर नया PIN बनाएँ।"></p>
+      <table class="imp-table">
+        <thead><tr>
+          <th scope="col" data-en="Name" data-hi="नाम"></th>
+          <th scope="col" data-en="Role" data-hi="भूमिका"></th>
+          <th scope="col" data-en="PIN or temporary password" data-hi="PIN या अस्थायी पासवर्ड"></th>
+        </tr></thead>
+        <tbody id="imp-sheet-rows"></tbody>
+      </table>
+      <div class="wiz-acts imp-hide">
+        <button class="btn btn--ghost" type="button" id="clear-btn" data-en="Done, remove this sheet" data-hi="हो गया, यह शीट हटाएँ"></button>
+        <button class="btn btn--primary" type="button" id="print-btn" data-en="Print" data-hi="प्रिंट करें"></button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/shared/auth.js"></script>
+  <script type="module" src="/setup/import.js"></script>
+</body>
+</html>
