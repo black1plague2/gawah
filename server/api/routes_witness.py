@@ -8,7 +8,9 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from .. import config
 from ..agents import witness
+from ..registers import store as registers
 from ..store import witness_store
+from ..tenancy import current_factory_id
 from . import limits
 
 router = APIRouter()
@@ -31,11 +33,20 @@ def _image_type(data):
 
 @router.post("/api/witness")
 def check_dial(request: Request, file: UploadFile = File(...), station_id: str = Form(...),
-               spoken_c: float | None = Form(None)):
+               spoken_c: float | None = Form(None), field: str | None = Form(None)):
+    """`field` names the register field being checked (a number field with `witness: dial`); without it the dial
+    is the production temperature. `spoken_c` is the number the worker said, whatever the unit."""
     received_at = time.time()
-    station = config.get_station(station_id)
+    factory_id = current_factory_id(request)
+    station = registers.get_station(factory_id, station_id)
     if station is None or (spoken_c is not None and not math.isfinite(spoken_c)):
         return _error(422, "invalid_witness", "Unknown station or invalid temperature")
+    dial_field = None
+    if field:
+        templates = (registers.template_for_station(factory_id, station, rid) for rid in station["register_ids"])
+        dial_field = next((f for t in templates if t for f in t.dial_fields() if f.key == field), None)
+        if dial_field is None:
+            return _error(422, "invalid_witness", "That field has no dial photo check")
     image = file.file.read(MAX_BYTES + 1)
     if len(image) > MAX_BYTES:
         return _error(413, "photo_too_large", "Dial photo must be at most 5 MB")
@@ -48,7 +59,9 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
     if not limits.vision.acquire(ip):
         return _error(429, "busy", "Too many photo checks right now; wait a moment and try again")
     try:
-        result = witness.read_dial(image, mime, dial_hint=station.get("dial_hint", ""))
+        hint = (dial_field.dial_hint if dial_field else "") or station.get("dial_hint", "")
+        result = (witness.read_dial(image, mime, dial_hint=hint, field=dial_field) if dial_field
+                  else witness.read_dial(image, mime, dial_hint=hint))
     except witness.NotConfigured:
         return _error(503, "gemini_not_configured", "Vertex AI is not configured")
     except witness.DialTimeout:
@@ -57,8 +70,9 @@ def check_dial(request: Request, file: UploadFile = File(...), station_id: str =
         return _error(502, "vision_failed", "Could not read the dial; try another photo")
     finally:
         limits.vision.release(ip)
-    result = result.model_copy(update={"status": witness.compare(spoken_c, result)})
-    stored = witness_store.save(station_id, image, extension, result, received_at)
+    result = result.model_copy(update={"status": witness.compare(spoken_c, result,
+                                                                 **witness_store.compare_args(dial_field))})
+    stored = witness_store.save(station_id, image, extension, result, received_at, factory_id)
     return {**result.model_dump(), "photo_url": stored["photo_url"], "witness_id": stored["witness_id"]}
 
 
