@@ -203,9 +203,10 @@ async def _turn(runner, session_id, text):
     return final
 
 
-async def _converse(evidence, first_message, check, prompt="analyst.md"):
+async def _converse(evidence, first_message, check, prompt="analyst.md", functions=None):
     """One model turn, one evidence check, and one retry that tells the model why it was rejected."""
-    async with build_runner(evidence.functions(), prompt) as runner:
+    tools_fn = evidence.functions() if functions is None else functions
+    async with build_runner(tools_fn, prompt) as runner:
         session_id = uuid4().hex
         await runner.session_service.create_session(app_name=APP_NAME, user_id="owner", session_id=session_id)
         final = await _turn(runner, session_id, first_message())
@@ -295,6 +296,33 @@ def handover_template(facts, lang="en"):
     out_list = _batch_list(facts["out_batches"], facts["out_more"])
     rev_list = _batch_list(facts["review_batches"], facts["review_more"])
     first_machine = facts["out_batches"][0][1] if facts["out_batches"] else None
+    is_register = bool(facts.get("has_entries") or facts.get("register_id") not in (None, "production"))
+    if is_register:
+        reg_en = str(facts.get("register_name") or "records").replace(".", " ")
+        reg_hi = str(facts.get("register_name_hi") or reg_en).replace("।", " ").replace(".", " ")
+        if lang == "hi":
+            reason_hi = _HI_REASONS.get(reason, str(reason).replace("_", " ")) if reason else None
+            check = (f"सुझाई गई जाँच: अगली शिफ्ट से पहले {first_machine} के फ्लैग किए गए रिकॉर्ड जाँचें।" if first_machine else
+                     "सुझाई गई जाँच: जाँच बाकी रिकॉर्ड पहले देखकर निपटाएँ।" if rev else
+                     f"सुझाई गई जाँच: {reason_hi} की वजह टीम से पूछें।" if reason else
+                     f"सुझाई गई जाँच: {reg_hi} के अगले रिकॉर्ड और रीडिंग मिलाएँ।")
+            return [f"{reg_hi} के दर्ज रिकॉर्ड: {period} में {n}।",
+                    f"फ्लैग या सीमा से बाहर रिकॉर्ड: {out}" + (f", {out_list}।" if out else "।"),
+                    f"जाँच बाकी रिकॉर्ड: {rev}" + (f", {rev_list}।" if rev else "।"),
+                    (f"सबसे ज़्यादा डाउनटाइम: {reason_hi}, {facts['top_minutes']} मिनट।" if reason else
+                     "आज कोई डाउनटाइम दर्ज नहीं हुआ।"),
+                    check]
+        reason_en = str(reason).replace("_", " ") if reason else None
+        check = (f"Suggested check: inspect the flagged {reg_en} readings on {first_machine} before the next shift." if first_machine else
+                 "Suggested check: clear the records waiting for review first." if rev else
+                 f"Suggested check: ask the crew what caused the {reason_en} stoppage." if reason else
+                 f"Suggested check: walk the line and confirm the next {reg_en} entries.")
+        return [f"Records logged ({reg_en}): {n} in {period}.",
+                f"Out-of-limit or flagged records: {out}" + (f", {out_list}." if out else "."),
+                f"Needs review: {rev}" + (f", {rev_list}." if rev else "."),
+                (f"Top downtime reason: {reason_en}, {facts['top_minutes']} minutes." if reason else
+                 "No downtime was logged today."),
+                check]
     if lang == "hi":
         reason_hi = _HI_REASONS.get(reason, str(reason).replace("_", " ")) if reason else None
         check = (f"सुझाई गई जाँच: अगले बैच से पहले {first_machine} का तापमान डायल जाँचें।" if first_machine else
@@ -323,7 +351,8 @@ def handover_template(facts, lang="en"):
 def _handover_message(evidence, facts, lang):
     figures = evidence.register(facts["figures"])
     lines = "\n".join(f'{f["id"]} {f["label"]} = {f["value"]}' for f in figures)
-    return (f"Write the shift handover in {LANGUAGES[lang]}.\n\nPeriod (write it exactly, once, in line 1) = {facts['period']}\n"
+    reg_hint = f" for {facts['register_name']}" if facts.get("register_name") else ""
+    return (f"Write the shift handover{reg_hint} in {LANGUAGES[lang]}.\n\nPeriod (write it exactly, once, in line 1) = {facts['period']}\n"
             f"Figures (each line is figure_id label = value; all are valid in figure_ids):\n{lines}")
 
 
@@ -337,22 +366,26 @@ def _handover_check(evidence):
     return check
 
 
-async def handover(station_id: str, lang: str = "en") -> dict:
+async def handover(station_id: str | None, lang: str = "en", *, factory_id: str = "default",
+                   register_id: str | None = None) -> dict:
     """Five-line handover for the next supervisor. The model writes it under the same evidence check as
     Ask Gawah; any failure (not configured, busy, timeout, rejected figures) returns the template instead."""
     lang = lang if lang in LANGUAGES else "en"
     try:
-        facts = await asyncio.to_thread(analyst_tools.handover_facts, station_id)
+        from . import handover_register
+        facts = await asyncio.to_thread(
+            lambda: handover_register.facts_for(station_id, factory_id=factory_id, register_id=register_id))
     except Exception as exc:
         raise Unavailable("The records could not be read just now") from exc
     template = {"lines": handover_template(facts, lang), "figures": facts["figures"], "source": "template", "lang": lang}
     if not _ready():
         return template
     evidence = _Evidence(station_id)
+    tools_fn = [] if facts.get("has_entries") else None
 
     async def run():
         return await _converse(evidence, lambda: _handover_message(evidence, facts, lang),
-                               _handover_check(evidence), "analyst_handover.md")
+                               _handover_check(evidence), "analyst_handover.md", functions=tools_fn)
     try:
         result = await _guarded(run, HANDOVER_TIMEOUT_SECONDS, HANDOVER_LOCK_WAIT_SECONDS)
     except Exception:

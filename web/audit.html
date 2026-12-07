@@ -13,7 +13,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="band noprint register-header"><div class="desk-nav desk">
     <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
-    <nav aria-label="Pages"><a href="/operator">Operator</a><a href="/dashboard">Dashboard</a><a href="/audit" aria-current="page">Register</a></nav>
+    <nav aria-label="Pages"><a href="/owner">Owner</a><a href="/operator">Operator</a><a href="/dashboard">Dashboard</a><a href="/audit" aria-current="page">Register</a></nav>
   </div></header>
   <nav class="noprint controls" aria-label="Register controls">
     <label>Day <input type="date" id="day"></label>
@@ -37,9 +37,16 @@
     </dl>
     <p class="limits" id="limits">Times in IST (UTC+05:30).</p>
     <div class="table-wrap"><table class="t" id="record" hidden>
-      <thead><tr><th>#</th><th>Time</th><th>Machine</th><th>Batch</th><th>Temp °C</th><th>Rejects</th><th>Flag</th><th>Seal (first 8)</th></tr></thead>
+      <thead><tr><th>#</th><th>Time</th><th>Register</th><th>Machine</th><th>Batch</th><th>Temp °C</th><th>Rejects</th><th>Flag</th><th>Seal (first 8)</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    <section id="entries-section" hidden aria-labelledby="entries-heading">
+      <h2 id="entries-heading">Register entries</h2>
+      <div class="table-wrap"><table class="t" id="entries-table">
+        <thead><tr><th>#</th><th>Time</th><th>Register</th><th>Station</th><th>Values</th><th>Flag / Status</th><th>Seal (first 8)</th></tr></thead>
+        <tbody id="entry-rows"></tbody>
+      </table></div>
+    </section>
     <p id="state" role="status">Reading the register…</p>
     <section id="review-register" hidden aria-labelledby="reviews-heading">
       <h2 id="reviews-heading">Sealed reviews</h2>

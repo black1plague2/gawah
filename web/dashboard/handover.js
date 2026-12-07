@@ -8,14 +8,23 @@ const list = $("handover-lines");
 const source = $("handover-source");
 const copy = $("handover-copy");
 const langButtons = Array.from(document.querySelectorAll("[data-handover-lang]"));
+const stationSelect = $("handover-station");
+const registerSelect = $("handover-register");
 let lang = "en";
 let controller = null;
 let requestId = 0;
 let lines = [];
 
 function stationId() {
+  if (stationSelect && stationSelect.value) return stationSelect.value;
   const params = new URL(location.href).searchParams;
   return params.get("station_id") || params.get("station") || undefined;
+}
+
+function registerId() {
+  if (registerSelect && registerSelect.value) return registerSelect.value;
+  const params = new URL(location.href).searchParams;
+  return params.get("register_id") || params.get("register") || undefined;
 }
 
 function clearResult() {
@@ -33,6 +42,9 @@ for (const button of langButtons) {
   });
 }
 
+if (stationSelect) stationSelect.addEventListener("change", clearResult);
+if (registerSelect) registerSelect.addEventListener("change", clearResult);
+
 window.addEventListener("popstate", () => {
   requestId++;
   controller?.abort();
@@ -46,6 +58,7 @@ write.addEventListener("click", async () => {
   if (controller) return;
   clearResult();
   const station = stationId();
+  const register = registerId();
   const id = ++requestId;
   const active = new AbortController();
   controller = active;
@@ -55,13 +68,13 @@ write.addEventListener("click", async () => {
   try {
     const response = await fetch("/api/analyst/handover", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({lang, ...(station ? {station_id: station} : {})}),
+      body: JSON.stringify({lang, ...(station ? {station_id: station} : {}), ...(register ? {register_id: register} : {})}),
       signal: active.signal,
     });
     let data;
     try { data = await response.json(); }
     catch { throw Error("Could not read the handover. Try again."); }
-    if (id !== requestId || station !== stationId()) return;
+    if (id !== requestId || station !== stationId() || register !== registerId()) return;
     if (!response.ok) throw Error(typeof data.message === "string" ? data.message : "The handover is unavailable. Try again.");
     if (!Array.isArray(data.lines) || !data.lines.length || !data.lines.every(line => typeof line === "string")) {
       throw Error("Could not read the handover. Try again.");
