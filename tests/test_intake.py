@@ -70,8 +70,11 @@ def run(path):
 
 def test_template_has_the_spec_sheets_and_instructions(template):
     wb = load_workbook(template)
-    assert wb.sheetnames == ["Factory", "Stations", "Registers", "Fields", "Limits", "People", "Words"]
-    for ws in wb.worksheets:
+    assert wb.sheetnames == ["Factory", "Stations", "Registers", "Fields", "Limits", "People", "Words", "Lists"]
+    lists = wb["Lists"]
+    assert lists.sheet_state == "hidden"
+    assert len([c for c in lists["A"] if c.value]) == len(maker.TEMPLATE_IDS) == 21  # every starter template
+    for ws in wb.worksheets[:-1]:
         assert ws["A1"].value and len(ws["A1"].value) > 30
         assert ws.freeze_panes == "A3"
         assert ws["A3"].font.italic

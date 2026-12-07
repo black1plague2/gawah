@@ -43,7 +43,7 @@ def _public_factory(factory: dict) -> dict:
 
 @router.get("/api/templates")
 def list_templates(_: str = Depends(require_role("worker", "supervisor", "owner"))):
-    return {"templates": [t.model_dump(mode="json") for t in templates.list_templates()]}
+    return {"templates": [t.model_dump(mode="json") | templates.category_of(t.id) for t in templates.list_templates()]}
 
 
 @router.post("/api/registers/from-template", status_code=201)

@@ -261,3 +261,12 @@ def test_hinglish_voice_parser_matches_aliases_on_three_new_templates():
         "temperature_c": 165,
         "safety_valve_ok": True,
     }
+
+
+def test_every_template_file_is_offered_with_an_industry_group():
+    from server.studio.templates import CATEGORIES, CATEGORY_OF
+    ids = [t.id for t in studio_templates.list_templates()]
+    assert len(ids) == len(_all_template_files()) == 21
+    assert ids[:6] == ["production", "safety_inspection", "maintenance", "inventory", "quality_control", "shift_handover"]
+    assert set(CATEGORY_OF) == set(ids)  # a new file must be given a group here
+    assert set(CATEGORY_OF.values()) <= set(CATEGORIES)

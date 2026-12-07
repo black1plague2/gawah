@@ -1,4 +1,4 @@
-"""Load and validate the six starter templates and copy them into a factory's registers."""
+"""Load and validate the starter templates (every JSON file in templates/) and copy them into a factory's registers."""
 import copy
 import json
 from functools import lru_cache
@@ -8,6 +8,7 @@ from ..registers import builtin, store
 from ..registers.template import RegisterTemplate
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+# The six core templates come first, in this order; every other file follows, grouped by industry.
 TEMPLATE_ORDER = (
     "production",
     "safety_inspection",
@@ -16,15 +17,52 @@ TEMPLATE_ORDER = (
     "quality_control",
     "shift_handover",
 )
+# Industry groups for pickers. The template schema forbids extra keys, so the grouping lives here.
+CATEGORIES = {
+    "core": ("Any factory", "हर कारखाना"),
+    "plastics": ("Plastics and moulding", "प्लास्टिक व मोल्डिंग"),
+    "textile": ("Textile and garments", "कपड़ा व गारमेंट"),
+    "food": ("Food and packaging", "खाद्य व पैकेजिंग"),
+    "pharma": ("Pharma and chemicals", "फ़ार्मा व केमिकल"),
+    "metal": ("Metal, CNC and fabrication", "मेटल, सीएनसी व फ़ैब्रिकेशन"),
+    "auto": ("Auto parts", "ऑटो पार्ट्स"),
+    "printing": ("Printing and packaging", "प्रिंटिंग व पैकेजिंग"),
+    "general": ("Utilities and general", "यूटिलिटी व सामान्य"),
+}
+CATEGORY_OF = {
+    **{slug: "core" for slug in TEMPLATE_ORDER},
+    "mould_change": "plastics",
+    "loom_production": "textile", "dyeing_batch": "textile", "stitching_output": "textile",
+    "batch_weight": "food", "cold_store_temp": "food", "sanitation_check": "food",
+    "reactor_batch": "pharma",
+    "cnc_job_card": "metal", "welding_inspection": "metal",
+    "auto_dimension_check": "auto",
+    "print_run": "printing",
+    "generator_diesel": "general", "boiler_compressor": "general", "shift_attendance": "general",
+}
+_CATEGORY_RANK = {key: i for i, key in enumerate(CATEGORIES)}
+
+
+def category_of(template_id: str) -> dict:
+    key = CATEGORY_OF.get(template_id, "general")
+    en, hi = CATEGORIES[key]
+    return {"category": key, "category_en": en, "category_hi": hi}
+
+
+def _sort_key(slug: str):
+    if slug in TEMPLATE_ORDER:
+        return (0, TEMPLATE_ORDER.index(slug), slug)
+    return (1, _CATEGORY_RANK[CATEGORY_OF.get(slug, "general")], slug)
 
 
 @lru_cache(maxsize=1)
 def _load_all() -> dict[str, RegisterTemplate]:
     loaded: dict[str, RegisterTemplate] = {}
-    for slug in TEMPLATE_ORDER:
-        path = TEMPLATES_DIR / f"{slug}.json"
-        raw = json.loads(path.read_text(encoding="utf-8"))
+    for slug in sorted((p.stem for p in TEMPLATES_DIR.glob("*.json")), key=_sort_key):
+        raw = json.loads((TEMPLATES_DIR / f"{slug}.json").read_text(encoding="utf-8"))
         tpl = RegisterTemplate.model_validate(raw)
+        if tpl.id != slug:
+            raise ValueError(f"template {slug}.json has id {tpl.id}")
         loaded[tpl.id] = tpl
     return loaded
 

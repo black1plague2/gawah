@@ -101,7 +101,13 @@ function goToStep(step) {
 function renderTemplateChoices() {
   tplChoicesEl.replaceChildren();
   const existingIds = new Set(registers.map((r) => r.id));
+  let group = null;
   for (const t of templates) {
+    // Templates arrive grouped by industry; a heading starts each group.
+    if (t.category && t.category !== group) {
+      group = t.category;
+      tplChoicesEl.append(el("h3", { class: "tpl-group" }, p(t.category_en || "", t.category_hi || t.category_en || "")));
+    }
     const checked = selectedTemplates.has(t.id) || (t.id !== "production" && existingIds.has(t.id));
     const cb = el("input", { type: "checkbox", value: t.id, checked });
     cb.addEventListener("change", () => {

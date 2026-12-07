@@ -15,7 +15,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 HERE = Path(__file__).resolve().parent
-TEMPLATE_IDS = ["inventory", "maintenance", "production", "quality_control", "safety_inspection", "shift_handover"]
+# Every starter template in the server folder, so the dropdown never goes stale when templates are added.
+TEMPLATE_IDS = sorted(p.stem for p in (HERE.parents[1] / "server" / "studio" / "templates").glob("*.json"))
 FIELD_TYPES = ["number", "text", "choice", "yes_no", "photo", "qr"]
 ROLES = ["worker", "supervisor"]
 YES_NO = ["yes", "no"]
@@ -113,7 +114,8 @@ def build(path: Path) -> Path:
         if name == "Factory":
             _list(ws, '"yes,no"', col("Audio consent (yes/no)"), len(cols))
         elif name == "Registers":
-            _list(ws, '"' + ",".join(TEMPLATE_IDS) + '"', col("Template"), len(cols))
+            # Excel caps an inline list at 255 characters, so the template ids live on a hidden sheet.
+            _list(ws, f"Lists!$A$1:$A${len(TEMPLATE_IDS)}", col("Template"), len(cols))
         elif name == "Fields":
             _list(ws, reg_range, col("Register id"), len(cols))
             _list(ws, '"' + ",".join(FIELD_TYPES) + '"', col("Type"), len(cols))
@@ -125,6 +127,10 @@ def build(path: Path) -> Path:
             _list(ws, '"' + ",".join(ROLES) + '"', col("Role"), len(cols))
         elif name == "Words":
             _list(ws, reg_range, col("Register id"), len(cols))
+    lists = wb.create_sheet("Lists")
+    for i, tid in enumerate(TEMPLATE_IDS, start=1):
+        lists.cell(i, 1, tid)
+    lists.sheet_state = "hidden"
     wb.save(path)
     return path
 
