@@ -337,6 +337,60 @@ def test_approve_phrase_for_station_machines_does_not_bump_custom_register_versi
     assert phrases.get_factory_aliases("factory-a", "custom_prod")["choice_aliases"]["machine"]["Press 1"] == ["bhatti"]
 
 
+def test_approve_phrase_refuses_409_when_phrase_conflicts_with_different_field_choice_or_machine(client):
+    # 1. Template spoken_aliases conflict on built-in production ("temp" is already on temperature_c)
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "batch_no", "temp", "batch_no")
+    p_field = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["phrase"] == "temp"][0]
+    r1 = client.post(f"/api/accuracy/phrases/{p_field['id']}/approve", json={"reviewer": "Sup"}, headers=A)
+    assert r1.status_code == 409
+
+    # 2. factory_aliases conflict across different fields on built-in production
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "temperature_c", "garmi", "temperature_c")
+    p_garmi = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["phrase"] == "garmi"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_garmi['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 200
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "rejects", "garmi", "rejects")
+    p_garmi_other = [p for p in phrases.list_phrases("factory-a", status="suggested")
+                     if p["phrase"] == "garmi" and p["field_key"] == "rejects"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_garmi_other['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 409
+
+    # 3. factory_aliases conflict across different station_machines choices
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "machine", "bhatti", "Oven 1")
+    p_m1 = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["phrase"] == "bhatti"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_m1['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 200
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "production", "machine", "bhatti", "Oven 2")
+    p_m2 = [p for p in phrases.list_phrases("factory-a", status="suggested")
+            if p["phrase"] == "bhatti" and p["target_value"] == "Oven 2"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_m2['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 409
+
+    # 4. Template choice spoken_aliases conflict on a custom register
+    custom = RegisterTemplate.model_validate({
+        "id": "qa_check",
+        "name_en": "QA Check",
+        "fields": [
+            {
+                "key": "defect",
+                "label_en": "Defect",
+                "type": "choice",
+                "choices": [
+                    {"value": "crack", "label_en": "Crack", "spoken_aliases": ["darar"]},
+                    {"value": "burn", "label_en": "Burn", "spoken_aliases": ["jala"]},
+                ],
+            },
+        ],
+    })
+    register_store.save_register("factory-a", custom)
+    for _ in range(2):
+        phrases.record_phrase_correction("factory-a", "qa_check", "defect", "darar", "burn")
+    p_choice = [p for p in phrases.list_phrases("factory-a", status="suggested") if p["register_id"] == "qa_check"][0]
+    assert client.post(f"/api/accuracy/phrases/{p_choice['id']}/approve", json={"reviewer": "Sup"}, headers=A).status_code == 409
+    assert register_store.get_register("factory-a", "qa_check").version == 1
+
+
 # ---- Consent & retention purge ----
 
 def test_consent_off_stores_no_audio_and_retention_purge_deletes_expired(client, tmp_path):
