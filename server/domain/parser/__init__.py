@@ -228,15 +228,69 @@ def _lev(a, b):
     return prev[-1]
 
 
-def _fold(toks, pauses, station, P):
+_FIELD_TO_ROLE = {"batch_no": "batch", "temperature_c": "temperature", "rejects": "reject"}
+
+
+def _production_aliases(factory_id: str | None, extra_aliases: dict | None = None):
+    if factory_id is None and not extra_aliases:
+        return [], []
+    field_aliases: dict[str, list[str]] = {}
+    choice_aliases: dict[str, dict[str, list[str]]] = {}
+    if factory_id is not None:
+        from ...accuracy import phrases
+
+        loaded = phrases.get_factory_aliases(factory_id, "production")
+        for fk, words_list in loaded["field_aliases"].items():
+            field_aliases.setdefault(fk, []).extend(words_list)
+        for fk, choices in loaded["choice_aliases"].items():
+            for cv, words_list in choices.items():
+                choice_aliases.setdefault(fk, {}).setdefault(cv, []).extend(words_list)
+    if extra_aliases:
+        for fk, words_list in (extra_aliases.get("field_aliases") or {}).items():
+            field_aliases.setdefault(fk, []).extend(words_list)
+        for fk, choices in (extra_aliases.get("choice_aliases") or {}).items():
+            for cv, words_list in choices.items():
+                choice_aliases.setdefault(fk, {}).setdefault(cv, []).extend(words_list)
+
+    key_phrases = []
+    for fk, words_list in field_aliases.items():
+        role = _FIELD_TO_ROLE.get(fk)
+        if role:
+            for ph in words_list:
+                toks = tokenize(ph)
+                if toks:
+                    key_phrases.append((toks, role))
+    key_phrases.sort(key=lambda item: len(item[0]), reverse=True)
+
+    machine_phrases = []
+    for cv, words_list in (choice_aliases.get("machine") or {}).items():
+        for ph in words_list:
+            toks = tokenize(ph)
+            if toks:
+                machine_phrases.append((toks, cv))
+    machine_phrases.sort(key=lambda item: len(item[0]), reverse=True)
+    return key_phrases, machine_phrases
+
+
+def _fold(toks, pauses, station, P, key_phrases=(), machine_phrases=()):
     """Tokens -> items: ("NUM", value, lang) | ("KEY", role) | ("MACHINE", type, uncertain) | ("TOK", t)."""
     alias = {norm(a): typ for typ, al in station["machine_aliases"].items() for a in al}
     for typ in station["machine_aliases"]:  # the pack's own spellings of the station's machine types
         alias.update({norm(a): typ for a in P.machines.get(typ, {}).get("aliases", [])})
+    by_name = {m["name"]: m for m in station["machines"]}
     known = set(P.small) | set(P.tens) | P.hundred | P.thousand | set(P.half_hundred) | P.half_more | SAWA | PAUNE | FILLER | P.skip | set(alias)
     known = known.union(*P.key.values())
     items, i = [], 0
     while i < len(toks):
+        matched_machine = next(((ph, cv) for ph, cv in machine_phrases if toks[i:i + len(ph)] == ph and cv in by_name), None)
+        if matched_machine:
+            ph, cv = matched_machine
+            m = by_name[cv]
+            items.append(("MACHINE_EXACT", m["type"], m["number"])); i += len(ph); continue
+        matched_key = next(((ph, role) for ph, role in key_phrases if toks[i:i + len(ph)] == ph), None)
+        if matched_key:
+            ph, role = matched_key
+            items.append(("KEY", role)); i += len(ph); continue
         t = toks[i]
         if t in FILLER:
             i += 1; continue
@@ -285,6 +339,9 @@ def _bind(items, station, filled, expect, unsure=False):
         if it == ("KEY", "batch") and "batch_no" not in got and (j := num(i + 1)) is not None:
             take("batch_no", j)
     for i, it in enumerate(items):  # 2. machine: MACHINE NUM
+        if it[0] == "MACHINE_EXACT":
+            machine = (it[1], it[2], False)
+            break
         if it[0] == "MACHINE":
             j = num(i + 1)
             if items[i + 2:i + 3] == [("KEY", "degree")]:
@@ -328,7 +385,8 @@ def _bind(items, station, filled, expect, unsure=False):
     return got, machine
 
 
-def parse(text, station, prompts=None, draft=None, expect=None, lang="hi"):
+def parse(text, station, prompts=None, draft=None, expect=None, lang="hi",
+          factory_id=None, extra_aliases=None):
     """One turn of `/api/parse` (PRD 3.4). Returns the response body as a dict.
 
     `lang` is a language pack code and must be a known one (the endpoint checks it). `prompts`
@@ -344,7 +402,8 @@ def parse(text, station, prompts=None, draft=None, expect=None, lang="hi"):
     if not toks and not draft:
         return _result("no_speech", fields, None, None, problems, station, prompts, P)
 
-    items = _fold(toks, pauses, station, P)
+    key_phrases, machine_phrases = _production_aliases(factory_id, extra_aliases)
+    items = _fold(toks, pauses, station, P, key_phrases=key_phrases, machine_phrases=machine_phrases)
     unsure = any(toks[i:i + len(ph)] == ph for ph in P.unsure for i in range(len(toks)))
     got, machine = _bind(items, station, draft, expect, unsure)
 

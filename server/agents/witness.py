@@ -9,6 +9,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from .. import config
+from ..accuracy import dial as accuracy_dial
 from ..domain.contracts import WitnessResult
 
 PROMPT = """Read the analog temperature dial in degrees Celsius. Use the station
@@ -77,7 +78,8 @@ def _is_timeout(error):
     return False
 
 
-def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "", field=None) -> WitnessResult:
+def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "", field=None,
+              dial_knowledge: dict | None = None) -> WitnessResult:
     """One non-live structured generation, validated independently with Pydantic. `field` is the register field
     the dial belongs to; without one the dial is the production temperature in degrees Celsius."""
     if not config.live_configured():
@@ -86,14 +88,38 @@ def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "", field=None) ->
     enterprise = os.environ.get("GOOGLE_GENAI_USE_ENTERPRISE")
     if enterprise is not None and enterprise.lower() not in {"true", "1"}:
         raise NotConfigured()
-    scale = f", range {field.min:g} to {field.max:g}" if field is not None and None not in (field.min, field.max) else ""
-    prompt = (FIELD_PROMPT.format(label=field.label_en, unit=field.unit or "as printed", scale=scale)
-              if field is not None else PROMPT)
+    dk = dial_knowledge or {}
+    effective_unit = (dk.get("unit") or (field.unit if field is not None else "") or "").strip()
+    g_min = dk.get("gauge_min") if dk.get("gauge_min") is not None else (field.min if field is not None else None)
+    g_max = dk.get("gauge_max") if dk.get("gauge_max") is not None else (field.max if field is not None else None)
+    scale = f", range {g_min:g} to {g_max:g}" if None not in (g_min, g_max) else ""
+    if field is not None:
+        prompt = FIELD_PROMPT.format(label=field.label_en, unit=effective_unit or "as printed", scale=scale)
+    else:
+        prompt = PROMPT
+        if dk.get("unit") or scale:
+            prompt += f"\nGauge specification: unit {effective_unit or 'as printed'}{scale}."
+    if dial_hint:
+        prompt += f"\nStation dial description: {dial_hint}"
+    if dk.get("notes"):
+        prompt += f"\nFactory dial notes: {dk['notes']}"
+    ref = accuracy_dial.load_reference_bytes(dk)
+    if ref is not None:
+        ref_bytes, ref_mime, ref_reading = ref
+        unit_label = f" {effective_unit}" if effective_unit else ""
+        contents = [
+            prompt,
+            f"Reference photo of this dial with known reading {ref_reading}{unit_label}:",
+            types.Part.from_bytes(data=ref_bytes, mime_type=ref_mime),
+            "Target dial photo to read:",
+            types.Part.from_bytes(data=image_bytes, mime_type=mime),
+        ]
+    else:
+        contents = [prompt, types.Part.from_bytes(data=image_bytes, mime_type=mime)]
     try:
         response = _get_client().models.generate_content(
             model=os.environ.get("GAWAH_VISION_MODEL", "gemini-3.8-flash"),
-            contents=[f"{prompt}\nStation dial description: {dial_hint}" if dial_hint else prompt,
-                      types.Part.from_bytes(data=image_bytes, mime_type=mime)],
+            contents=contents,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json", response_schema=DialReading,
                 max_output_tokens=MAX_OUTPUT_TOKENS,
@@ -105,7 +131,7 @@ def read_dial(image_bytes: bytes, mime: str, dial_hint: str = "", field=None) ->
             raise DialTimeout() from error
         raise
     result = DialReading.model_validate_json(response.text)
-    units = accepted_units(field.unit) if field is not None else CELSIUS
+    units = accepted_units(effective_unit) if (field is not None or dk.get("unit")) else CELSIUS
     readable = result.reading is not None and result.legible and (units is None or result.unit in units)
     return WitnessResult(**result.model_dump(), status="none" if readable else "unreadable")
 

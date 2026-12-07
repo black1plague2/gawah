@@ -62,12 +62,36 @@ def _is_number_only(phrase) -> bool:
     return all(kind == "NUM" for kind, _ in phrase)
 
 
+def _merge_aliases(factory_id: str | None, register_id: str, extra_aliases: dict | None = None) -> dict | None:
+    if factory_id is None and not extra_aliases:
+        return None
+    field_aliases: dict[str, list[str]] = {}
+    choice_aliases: dict[str, dict[str, list[str]]] = {}
+    if factory_id is not None:
+        from ..accuracy import phrases
+
+        loaded = phrases.get_factory_aliases(factory_id, register_id)
+        for fk, words in loaded["field_aliases"].items():
+            field_aliases.setdefault(fk, []).extend(words)
+        for fk, choices in loaded["choice_aliases"].items():
+            for cv, words in choices.items():
+                choice_aliases.setdefault(fk, {}).setdefault(cv, []).extend(words)
+    if extra_aliases:
+        for fk, words in (extra_aliases.get("field_aliases") or {}).items():
+            field_aliases.setdefault(fk, []).extend(words)
+        for fk, choices in (extra_aliases.get("choice_aliases") or {}).items():
+            for cv, words in choices.items():
+                choice_aliases.setdefault(fk, {}).setdefault(cv, []).extend(words)
+    return {"field_aliases": field_aliases, "choice_aliases": choice_aliases}
+
+
 class _Turn:
     """One utterance being bound to fields."""
 
-    def __init__(self, template, station, text, lang, expect):
+    def __init__(self, template, station, text, lang, expect, alias_map=None):
         self.P = parser.PACKS[lang]
         self.template, self.station, self.text, self.expect = template, station, text or "", expect
+        self.alias_map = alias_map or {}
         toks, pauses = parser._tokens(self.text)
         self.toks = toks
         self.items = fold(toks, pauses, self.P)
@@ -96,12 +120,14 @@ class _Turn:
         return self.got
 
     def choices(self):
+        choice_extra = (self.alias_map.get("choice_aliases") or {})
         for f in self.template.fields:
             if f.type != "choice":
                 continue
+            f_extra = choice_extra.get(f.key, {})
             options = []
             for c in engine.choice_options(f, self.station):
-                for ph in _phrases([c.value, c.label_en, c.label_hi, *c.spoken_aliases], self.P):
+                for ph in _phrases([c.value, c.label_en, c.label_hi, *c.spoken_aliases, *f_extra.get(c.value, [])], self.P):
                     if _is_number_only(ph) and self.expect != f.key:
                         continue  # a bare "2" is a choice only as the answer to that very question
                     options.append((ph, c.value))
@@ -131,7 +157,9 @@ class _Turn:
 
     def aliases(self):
         """A number next to the field's name: "batch 14", "3 reject", "reject 3". Left to right."""
-        table = [(f, _phrases(f.spoken_aliases, self.P)) for f in self.template.fields if f.type == "number"]
+        field_extra = (self.alias_map.get("field_aliases") or {})
+        table = [(f, _phrases([*f.spoken_aliases, *field_extra.get(f.key, [])], self.P))
+                 for f in self.template.fields if f.type == "number"]
         for i in range(len(self.items)):
             for f, phrases in table:
                 if f.key in self.got:
@@ -174,7 +202,8 @@ class _Turn:
             if self.expect == f.key:
                 start = 0
             else:
-                for ph in _phrases(f.spoken_aliases, self.P):
+                field_extra = (self.alias_map.get("field_aliases") or {})
+                for ph in _phrases([*f.spoken_aliases, *field_extra.get(f.key, [])], self.P):
                     hit = _find(self.items, [ph], self.free)
                     if hit:
                         start = hit[0] + hit[1]
@@ -202,11 +231,13 @@ class _Turn:
 
 
 def parse(template: RegisterTemplate, station: dict | None, text: str, draft: dict | None = None,
-          expect: str | None = None, lang: str = "hi", attachments: dict | None = None) -> dict:
+          expect: str | None = None, lang: str = "hi", attachments: dict | None = None,
+          factory_id: str | None = None, extra_aliases: dict | None = None) -> dict:
     """One turn. `draft` is the values so far. Returns the draft the Live tools keep and read back:
     {status, values, ask, problems, flags, review, say, hint}."""
     P = parser.PACKS[lang]
-    turn = _Turn(template, station, text, lang, expect)
+    alias_map = _merge_aliases(factory_id, template.id, extra_aliases)
+    turn = _Turn(template, station, text, lang, expect, alias_map=alias_map)
     if parser._other_script(text or "", P):
         return _result(template, station, "not_understood", {}, None, [], P, "wrong_language")
     previous = {k: v for k, v in (draft or {}).items() if template.field(k) is not None and v is not None}
@@ -290,13 +321,18 @@ def _say(template, station, status, values, ask, P, hint) -> dict:
     return {"hi": hi, "roman": roman, "text": hi, "lang": P.locale}
 
 
-def vocabulary(template: RegisterTemplate, station: dict | None) -> list[str]:
+def vocabulary(template: RegisterTemplate, station: dict | None,
+               factory_id: str | None = None, extra_aliases: dict | None = None) -> list[str]:
     """Words the speech recogniser should expect: field names, units and choices."""
+    alias_map = _merge_aliases(factory_id, template.id, extra_aliases) or {}
+    field_extra = alias_map.get("field_aliases") or {}
+    choice_extra = alias_map.get("choice_aliases") or {}
     words = []
     for f in template.fields:
-        words += [f.label_en, f.label_hi, *f.spoken_aliases, *f.spoken_units]
+        words += [f.label_en, f.label_hi, *f.spoken_aliases, *field_extra.get(f.key, []), *f.spoken_units]
+        f_choice_extra = choice_extra.get(f.key, {})
         for c in engine.choice_options(f, station):
-            words += [c.value, c.label_en, c.label_hi, *c.spoken_aliases]
+            words += [c.value, c.label_en, c.label_hi, *c.spoken_aliases, *f_choice_extra.get(c.value, [])]
     return [w for w in dict.fromkeys(words) if w]
 
 

@@ -6,6 +6,7 @@ import json
 from datetime import date
 
 from .. import config
+from ..accuracy import log as accuracy_log
 from ..store import db, events, seal
 from . import builtin, idempotency, schema
 from .template import RegisterTemplate
@@ -132,7 +133,8 @@ def entry_dict(row: dict) -> dict:
             "created_at": row["created_at"], "seal_hash": row["seal_hash"], "prev_hash": row["prev_hash"]}
 
 
-def insert_entry(factory_id: str, entry: dict, idempotency_key: str | None, render) -> dict:
+def insert_entry(factory_id: str, entry: dict, idempotency_key: str | None, render, *,
+                 correction: dict | None = None) -> dict:
     """Seal and store one validated entry. With a key, an earlier save under it is returned (idempotency.Replay)
     instead of saving again. `render(entry_dict)` is the JSON a repeat will get."""
     values = {"factory_id": factory_id, "register_id": entry["register_id"],
@@ -151,6 +153,8 @@ def insert_entry(factory_id: str, entry: dict, idempotency_key: str | None, rend
         saved = tx.execute(f"INSERT INTO entries ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))}) "
                            "RETURNING *", [values[c] for c in columns])[0]
         result = entry_dict(saved)
+        if correction is not None:
+            accuracy_log.insert_correction_tx(tx, {**correction, "entry_id": saved["id"]})
         if idempotency_key:
             idempotency.remember(tx.conn, factory_id, "entries", idempotency_key, 201, render(result),
                                  values["created_at"])
