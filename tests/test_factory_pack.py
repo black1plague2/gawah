@@ -357,3 +357,15 @@ def test_audio_consent_off_never_deletes_clips():
     body = apply(c, pack(settings={"audio_consent": False})).json()
     assert consent.get_consent(fid)["enabled"] is True
     assert any(w["path"] == "settings.audio_consent" for w in body["warnings"])
+
+
+def test_pack_hindi_factory_name_becomes_the_branding_name_and_is_exported():
+    from server.api import routes_branding
+    from server.pack import service
+    from server.store import accounts
+    import uuid
+    fid = accounts.create_factory_with_owner("Brand Test", "Owner", f"b{uuid.uuid4().hex[:8]}@x.test", "h")[0]["id"]
+    pack = {"pack_version": 1, "factory": {"name": "Brand Test", "name_hi": "  ब्रांड   टेस्ट "}}
+    service.apply(fid, pack, agreed_by="Owner")
+    assert routes_branding.read_brand(fid)["name_hi"] == "ब्रांड टेस्ट"
+    assert service.export_pack(fid)["factory"]["name_hi"] == "ब्रांड टेस्ट"

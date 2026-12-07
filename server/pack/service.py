@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
+from ..api import routes_branding as branding
 from ..accuracy import consent, phrases
 from ..auth import passwords
 from ..auth.routes import EMAIL_RE
@@ -238,6 +239,10 @@ def apply(factory_id: str, raw: dict, *, agreed_by: str = "owner") -> tuple[Anal
 
     if plan["factory"]["action"] == "rename":
         accounts.rename_factory(factory_id, pack.factory.name)
+    # The Hindi name is the factory's branding name (shown on QR stickers and the worker header).
+    hindi = " ".join((pack.factory.name_hi or "").split())[:80]
+    if hindi and branding.read_brand(factory_id)["name_hi"] != hindi and branding.FACTORY_ID.match(factory_id):
+        branding.write_brand(factory_id, {**branding.read_brand(factory_id), "name_hi": hindi})
 
     for item in plan["registers"]:
         if item["action"] != "unchanged":
@@ -316,6 +321,6 @@ def export_pack(factory_id: str) -> dict:
     vocabulary = [{"register": a["register_id"], "field": a["field_key"], "value": a["choice_value"], "phrase": a["phrase"]}
                   for a in phrases.list_factory_aliases(factory_id)]
     current = consent.get_consent(factory_id)
-    return {"pack_version": PACK_VERSION, "factory": {"name": factory["name"], "name_hi": "", "shifts": []},
+    return {"pack_version": PACK_VERSION, "factory": {"name": factory["name"], "name_hi": branding.read_brand(factory_id)["name_hi"], "shifts": []},
             "registers": registers, "stations": stations, "people": people, "vocabulary": vocabulary,
             "settings": {"audio_consent": current["enabled"], "retention_days": current["retention_days"]}}

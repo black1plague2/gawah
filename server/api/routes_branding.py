@@ -57,7 +57,7 @@ def read_brand(factory_id: str) -> dict:
     return {"name_hi": name if isinstance(name, str) else "", "logo": logo, "v": int(data.get("v") or 0)}
 
 
-def _write_brand(factory_id: str, brand: dict) -> None:
+def write_brand(factory_id: str, brand: dict) -> None:
     root = folder(factory_id)
     root.mkdir(parents=True, exist_ok=True)
     brand = {**brand, "v": int(time.time() * 1000)}
@@ -94,7 +94,7 @@ async def set_branding(request: Request, _: str = Depends(require_role("owner"))
     factory_id = current_factory_id(request)
     if not FACTORY_ID.match(factory_id):
         return _error(422, "invalid_factory", "Unknown factory")
-    _write_brand(factory_id, {**read_brand(factory_id), "name_hi": name})
+    write_brand(factory_id, {**read_brand(factory_id), "name_hi": name})
     return _view(factory_id)
 
 
@@ -121,7 +121,7 @@ async def upload_logo(request: Request, _: str = Depends(require_role("owner")))
         if LOGO_NAME.match(old.name):
             old.unlink(missing_ok=True)
     (root / f"logo.{extension}").write_bytes(data)
-    _write_brand(factory_id, {**read_brand(factory_id), "logo": f"logo.{extension}"})
+    write_brand(factory_id, {**read_brand(factory_id), "logo": f"logo.{extension}"})
     return _view(factory_id)
 
 
@@ -136,7 +136,7 @@ def delete_logo(request: Request, _: str = Depends(require_role("owner"))):
             if LOGO_NAME.match(old.name):
                 old.unlink(missing_ok=True)
         if root.is_dir():
-            _write_brand(factory_id, {**read_brand(factory_id), "logo": None})
+            write_brand(factory_id, {**read_brand(factory_id), "logo": None})
     return _view(factory_id)
 
 
