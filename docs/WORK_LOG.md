@@ -129,3 +129,9 @@
 - Updated submission text/checklist, exact savings defaults and four inspected 1440×900 official screenshots. Classic 109.36 s is the visual pick, story 92.92 s backup; all six cuts are silent and require narration/upload.
 - Verified Enterprise wrapper against installed ADK 2.16.0 source; corrected edition/prerequisite docs and added timed/costed runbook. SDK/deployment/registration remain unverified; no cloud settings, IAM, billing or deployment changed.
 - Full suite before: 1499 passed, 18 skipped in 174.46 s; after: 1499 passed, 18 skipped in 135.54 s. Postgres skips remain; Markdown targets and diff checks pass. Remaining Garv steps and honest limitations are in ops/submission/SUBMIT_CHECKLIST.md.
+
+## 2026-12-07 pilot-core: the register engine
+- Added `server/registers/` (templates, rules, voice parser, entries), `server/tenancy.py`, and the routes `/api/registers`, `/api/stations`, `/api/entries` with `Idempotency-Key` on entries and rows.
+- Rows, downtime, reviews and events carry `factory_id`; each factory has its own seal chain, now covering entries too.
+- Live tools and the dial photo check are register-driven for stations that are not the original production ones.
+- Suite: 1515 passed before; the new register tests are in `tests/test_registers_*.py` (see the final report for the count).
