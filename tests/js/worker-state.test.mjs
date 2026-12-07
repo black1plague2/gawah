@@ -89,3 +89,53 @@ test("todayLine in Hindi and English", () => {
   assert.equal(todayLine(-1, "hi"), "आज के रिकॉर्ड: अभी कोई जानकारी नहीं");
   assert.equal(todayLine(2.5, "en"), "Records completed today: no data yet");
 });
+
+import { createReachability, watchSender } from "../../web/worker/state.js";
+
+test("connectionState: Wi-Fi but our server unreachable is amber, never green", () => {
+  const s = connectionState({ online: true, queued: 0, reachable: false });
+  assert.deepEqual([s.kind, s.dot], ["unreachable", "amber"]);
+  assert.deepEqual(s.label, TEXT.offline);
+  assert.equal(connectionState({ online: true, reachable: false, queued: 2 }).queued, 2);
+  assert.equal(connectionState({ online: false, reachable: false }).dot, "red");
+  assert.equal(connectionState({ online: true, reachable: true }).dot, "green");
+  assert.equal(connectionState({ online: true }).dot, "green");
+});
+
+test("createReachability: a failed ping flips it, a good one flips it back, and only changes are announced", async () => {
+  const seen = [];
+  let up = true, throws = false;
+  const r = createReachability({ ping: async () => { if (throws) throw new TypeError("x"); return up; }, onChange: (v) => seen.push(v) });
+  assert.equal(r.reachable, true);
+  await r.check();
+  assert.deepEqual(seen, []);
+  up = false; await r.check();
+  assert.equal(r.reachable, false);
+  await r.check();
+  throws = true; await r.check();
+  assert.deepEqual(seen, [false]);
+  throws = false; up = true; await r.check();
+  assert.deepEqual([r.reachable, seen], [true, [false, true]]);
+});
+
+test("createReachability: start pings now and on a timer, stop clears it", () => {
+  const calls = [];
+  const timers = { setInterval: (fn, ms) => { calls.push(["set", ms]); return 7; }, clearInterval: (h) => calls.push(["clear", h]) };
+  let pings = 0;
+  const r = createReachability({ ping: async () => { pings += 1; return true; }, timers });
+  r.start(); r.start();
+  assert.deepEqual(calls, [["set", 20000]]);
+  assert.equal(pings, 1);
+  r.stop();
+  assert.deepEqual(calls[1], ["clear", 7]);
+});
+
+test("watchSender reports a thrown send and a gateway error as unreachable, anything else as reachable", async () => {
+  const reports = [];
+  const bad = watchSender(async () => { throw new TypeError("Failed to fetch"); }, (ok) => reports.push(ok));
+  await assert.rejects(bad({}));
+  await watchSender(async () => ({ status: 503 }), (ok) => reports.push(ok))({});
+  await watchSender(async () => ({ status: 422 }), (ok) => reports.push(ok))({});
+  await watchSender(async () => ({ status: 201 }), (ok) => reports.push(ok))({});
+  assert.deepEqual(reports, [false, false, true, true]);
+});

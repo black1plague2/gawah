@@ -86,12 +86,15 @@ def create_worker_client(owner_client, name="Ravi", pin="2580"):
     u = _req(owner_client, "POST", "/api/users", {"role": "worker", "name": name, "pin": pin})
     assert u.status_code == 201, u.text
     wid = u.json()["user"]["id"]
+    session = {n: v for n, v in owner_client.cookies.items() if "session" in n}
     dev = _req(owner_client, "POST", "/api/auth/device", {"label": "Line phone"})
     assert dev.status_code == 201, dev.text
     wclient = new_client()
     for cookie_name, cookie_val in owner_client.cookies.items():
         if "device" in cookie_name:
             wclient.cookies.set(cookie_name, cookie_val)
+    for cookie_name, cookie_val in session.items():  # making a station signs the owner out; keep them on "another phone"
+        owner_client.cookies.set(cookie_name, cookie_val)
     login = _req(wclient, "POST", "/api/auth/worker-login", {"worker_id": wid, "pin": pin})
     assert login.status_code == 200, login.text
     return wclient, wid
@@ -313,7 +316,7 @@ def test_cross_factory_tenancy_isolation():
 
     # Factory B cannot see or mutate Factory A's data
     assert owner_b.get("/api/registers/alpha_stock").status_code == 404
-    assert [r["id"] for r in owner_b.get("/api/registers").json()["registers"]] == ["production"]
+    assert [r["id"] for r in owner_b.get("/api/registers").json()["registers"]] == []  # the built-in production register is hidden from real factories
     assert owner_b.get("/api/stations/alpha-store").status_code == 404
     assert owner_b.get("/api/stations").json()["stations"] == []
     assert owner_b.get("/api/studio/factory").json()["name"] == "Factory Beta"

@@ -194,8 +194,11 @@ def make_device(data: DeviceIn, request: Request, role=Depends(require_role("own
     label = data.label.strip()[:60] or "Shared phone"
     device = accounts.create_device(request.state.factory_id, label, request.state.user_id)
     csrf = tokens.new_nonce()
-    # No csrf in the reply: the signed-in person's own token stays the one in use on this browser.
-    response = JSONResponse(status_code=201, content={"device": {"id": device["id"], "label": device["label"]}})
+    # The owner or supervisor is signed out of this phone (the device cookie stays), so a worker's entries are never
+    # recorded as the owner's.
+    response = JSONResponse(status_code=201, content={"device": {"id": device["id"], "label": device["label"]},
+                                                      "signed_out": True})
+    response.delete_cookie(settings.SESSION_COOKIE, path="/")
     _set_cookie(response, request, settings.DEVICE_COOKIE,
                 tokens.sign("device", {"did": device["id"], "fid": device["factory_id"], "csrf": csrf},
                             settings.DEVICE_SECONDS), settings.DEVICE_SECONDS)
@@ -239,7 +242,8 @@ def worker_login(data: WorkerLoginIn, request: Request,
             return _fail(401, "bad_pin", "Name or PIN is wrong", attempts_left=left)
         return _fail(401, "bad_pin", "Name or PIN is wrong")
     accounts.clear(pin_key)
-    return _session_json(request, worker, {"user": _public_user(worker)})
+    return _session_json(request, worker, {"user": _public_user(worker),
+                                           "factory": _public_factory(accounts.get_factory(worker["factory_id"]))})
 
 
 @router.get("/api/devices")

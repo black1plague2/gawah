@@ -1,4 +1,5 @@
 import { api, fail, h, me, notice, say, signOut } from "/accounts/accounts.js";
+import { afterWorkerLogin } from "/accounts/redirect.js";
 
 const $ = (id) => document.getElementById(id);
 const msg = $("msg");
@@ -15,6 +16,13 @@ function paintDots() {
   [...$("dots").children].forEach((dot, i) => { dot.dataset.on = String(i < digits.length); });
 }
 
+function destination(factory) {
+  let next = null, lastStation = null;
+  try { next = new URLSearchParams(location.search).get("next"); } catch { /* ignore */ }
+  try { lastStation = window.localStorage.getItem("gawah.lastStation"); } catch { /* ignore */ }
+  return afterWorkerLogin({ next, demo: Boolean(factory && factory.demo), lastStation });
+}
+
 async function submit() {
   busy = true;
   const result = await api("POST", "/api/auth/worker-login", { worker_id: chosen.id, pin: digits });
@@ -22,7 +30,7 @@ async function submit() {
   digits = "";
   paintDots();
   if (result.ok) {
-    location.href = "/operator";
+    location.href = destination(result.data && result.data.factory);
     return;
   }
   fail(msg, result);

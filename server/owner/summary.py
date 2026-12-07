@@ -234,8 +234,8 @@ def build_summary(factory_id: str) -> dict[str, Any]:
     needs_attention: list[dict[str, Any]] = []
 
     def push_row_attention(r: dict) -> None:
-        if ("row", r["id"]) in attention_seen:
-            return
+        if ("row", r["id"]) in attention_seen or r.get("review"):
+            return  # a supervisor already approved or rejected it: nothing left to look at
         reasons = []
         if r["temp_out_of_limit"]:
             reasons.append("temp_out_of_limit")
@@ -271,8 +271,8 @@ def build_summary(factory_id: str) -> dict[str, Any]:
         })
 
     def push_entry_attention(e: dict) -> None:
-        if ("entry", e["id"]) in attention_seen:
-            return
+        if ("entry", e["id"]) in attention_seen or e.get("review"):
+            return  # a supervisor already approved or rejected it: nothing left to look at
         witness_bad = [
             (fk, w)
             for fk, w in (e.get("witness") or {}).items()

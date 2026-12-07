@@ -96,7 +96,7 @@ Worker screens redirect to `/worker` on a 401; owner screens to `/signin`.
 | `GET /api/auth/me` | anyone. Returns role, user, factory (`demo` flag) and the CSRF token |
 | `POST /api/auth/signup` | anyone (owner sign-up, makes a factory and its owner) |
 | `POST /api/auth/login`, `POST /api/auth/logout` | anyone (owner and supervisor email + password) |
-| `POST /api/auth/device` | owner, supervisor (turns this phone into a station) |
+| `POST /api/auth/device` | owner, supervisor (turns this phone into a station and signs that person out of it) |
 | `GET /api/auth/workers`, `POST /api/auth/worker-login` | station phone, or any signed-in person of the factory |
 | `GET /api/users`, `POST /api/users` | owner, supervisor (a supervisor can only add workers) |
 | `POST /api/users/{id}/active`, `/pin`, `/unlock` | owner (supervisors and workers), supervisor (workers) |

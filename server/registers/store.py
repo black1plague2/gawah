@@ -43,6 +43,18 @@ def list_registers(factory_id: str) -> list[RegisterTemplate]:
     return [*builtin.BUILTIN.values(), *(_template(r) for r in latest.values())]
 
 
+def visible_registers(factory_id: str) -> list[RegisterTemplate]:
+    """What pickers and listings show. A real (non-demo) factory does not see the built-in `production` register: its
+    templates include their own production log, and two "Production log" entries confuse owners. The register still
+    works for anything that already uses it. The demo factory, and any factory not in the accounts table, see it."""
+    from ..store import accounts  # late import: accounts does not depend on registers
+    listed = list_registers(factory_id)
+    factory = accounts.get_factory(factory_id)
+    if factory is None or factory["demo"]:
+        return listed
+    return [t for t in listed if t.id != builtin.PRODUCTION_ID]
+
+
 class RegisterError(ValueError):
     pass
 
@@ -84,7 +96,9 @@ def get_station(factory_id: str, station_id: str) -> dict | None:
     rows = db.query("SELECT * FROM stations WHERE factory_id = ? AND id = ?", (factory_id, station_id))
     if rows:
         r = rows[0]
-        return {"id": r["id"], "name": r["name"], "name_hi": r["name_hi"], "machines": json.loads(r["machines_json"]),
+        # A station with no machines listed is its own single machine, so a required Machine field can still be filled.
+        machines = json.loads(r["machines_json"]) or [{"name": r["name"], "name_hi": r["name_hi"]}]
+        return {"id": r["id"], "name": r["name"], "name_hi": r["name_hi"], "machines": machines,
                 "register_ids": json.loads(r["register_ids_json"]), "legacy": False}
     if factory_id == DEFAULT_FACTORY and station_id in config.STATIONS:
         return _legacy_station(config.STATIONS[station_id])

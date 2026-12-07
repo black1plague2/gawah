@@ -291,6 +291,8 @@ stationForm.addEventListener("submit", async (event) => {
     .map((s) => s.trim())
     .filter(Boolean)
     .map((m) => ({ name: m, name_hi: "" }));
+  // Left blank: the station is its own single machine, so the Machine field has something to pick.
+  if (!machines.length && name) machines.push({ name, name_hi });
 
   let bad = false;
   if (!name) { setErr(errStName, "Enter station name. / स्टेशन का नाम लिखें।"); bad = true; }

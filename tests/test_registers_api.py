@@ -193,3 +193,17 @@ def test_the_original_rows_flow_still_works_next_to_entries(client):
     assert first.status_code == 201 and first.json()["id"] == 6
     assert real.get("/api/rows").json()["rows"][0]["id"] == 6
     assert real.get("/api/seal/verify").json()["ok"] is True
+
+
+def test_station_without_machines_is_its_own_single_machine(client):
+    made = client.post("/api/stations", json={"id": "bare", "name": "Bare Press", "register_ids": ["production"]},
+                       headers=FACTORY)
+    assert made.status_code == 201
+    for view in (made.json(), client.get("/api/stations/bare", headers=FACTORY).json()):
+        assert [m["name"] for m in view["machines"]] == ["Bare Press"]
+    body = {"register_id": "production", "station_id": "bare", "source": "typed",
+            "values": {"batch_no": 5, "machine": "Bare Press", "temperature_c": 180, "rejects": 0}}
+    saved = client.post("/api/entries", json=body, headers=FACTORY)
+    assert saved.status_code == 201, saved.text
+    wrong = client.post("/api/entries", json={**body, "values": {**body["values"], "machine": "Other"}}, headers=FACTORY)
+    assert wrong.status_code == 422
