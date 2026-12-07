@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F3EC">
+  <title>गवाह · Gawah</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/worker-ui/worker.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <main class="wk" id="main">
+    <header class="wk-top">
+      <a class="wk-brand" href="/worker"><span class="hi" lang="hi">गवाह</span> <span>· Gawah</span></a>
+      <button type="button" class="wk-net" id="net" data-dot="green" aria-live="polite" aria-haspopup="dialog">
+        <span class="wk-dot" aria-hidden="true"></span><span id="net-text"></span>
+      </button>
+      <button type="button" class="btn wk-lang" id="lang-toggle" aria-label="Language / भाषा"></button>
+    </header>
+
+    <p class="wk-load" id="load-msg" role="status" data-t="loading"></p>
+
+    <section class="wk-app" id="app" hidden>
+      <section class="wk-card" aria-labelledby="station-name">
+        <h1 id="station-name"></h1>
+        <p class="wk-sub" id="station-sub"></p>
+        <div class="wk-registers" id="registers" role="group" aria-label="Register" hidden></div>
+      </section>
+
+      <h2 class="wk-h"><span data-t="record_voice"></span></h2>
+
+      <button type="button" class="wk-mic" id="mic" data-state="idle" aria-describedby="mic-note" disabled>
+        <span class="wk-mic-disc" aria-hidden="true"><svg viewBox="0 0 24 24" class="wk-mic-icon"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
+        <span class="wk-mic-text"><span class="wk-mic-title" id="mic-title"></span><small id="mic-note"></small></span>
+      </button>
+
+      <section class="wk-heard" id="heard-box" aria-live="polite" hidden>
+        <p class="wk-heard-label" data-t="heard"></p>
+        <p class="wk-heard-text" id="heard"></p>
+        <p class="wk-reply" id="reply"></p>
+        <ul class="wk-lines" id="draft-lines"></ul>
+        <div class="wk-yesno" id="yesno" hidden>
+          <p class="wk-q" data-t="confirm_q"></p>
+          <button type="button" class="btn btn--primary" id="yes"><span data-t="yes"></span></button>
+          <button type="button" class="btn" id="no"><span data-t="no"></span></button>
+        </div>
+      </section>
+
+      <div class="wk-two">
+        <button type="button" class="btn wk-big" id="dial-photo"><span data-t="take_photo"></span></button>
+        <button type="button" class="btn wk-big" id="manual-open"><span data-t="manual_entry"></span></button>
+      </div>
+      <input type="file" id="dial-file" accept="image/*" capture="environment" hidden>
+      <p class="wk-photo-msg" id="witness-message" role="status" aria-live="polite" hidden></p>
+
+      <section class="wk-result" id="result" data-tone="ok" role="status" aria-live="assertive" hidden>
+        <p class="wk-result-text" id="result-text"></p>
+        <ul class="wk-lines" id="result-lines"></ul>
+      </section>
+
+      <p class="wk-count" id="count" role="status"></p>
+
+      <button type="button" class="btn btn--ghost wk-scan" id="scan-open" aria-haspopup="dialog"><span data-t="scan_machine"></span></button>
+    </section>
+
+    <dialog id="manual-dialog" aria-labelledby="manual-title">
+      <div class="dialog-head"><h2 id="manual-title" lang="hi">हाथ से भरें <small lang="en">Manual entry</small></h2></div>
+      <p class="note" id="manual-why" role="status" hidden></p>
+      <form id="manual-form" novalidate>
+        <div class="manual-fields" id="manual-fields"></div>
+        <p class="note bad" id="manual-error" role="alert" hidden></p>
+        <div class="manual-actions">
+          <button type="submit" class="btn manual-save" id="manual-save"><span class="label-main" lang="hi">सेव करें</span><small class="label-gloss" lang="en">Save</small></button>
+          <button type="button" class="btn" id="manual-cancel"><span data-t="cancel"></span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="scan-dialog" aria-labelledby="scan-title">
+      <div class="dialog-head"><h2 id="scan-title"><span data-t="scan_machine"></span></h2></div>
+      <p class="note" id="scan-hint" role="status"></p>
+      <div class="wk-video"><video id="scan-video" playsinline muted autoplay aria-label="Camera"></video></div>
+      <canvas id="scan-canvas" hidden></canvas>
+      <button type="button" class="btn" id="scan-cancel"><span data-t="cancel"></span></button>
+    </dialog>
+
+    <dialog id="unsent-dialog" aria-labelledby="unsent-title">
+      <div class="dialog-head"><h2 id="unsent-title"><span data-t="unsent_title"></span></h2></div>
+      <p class="note" data-t="unsent_note"></p>
+      <ul class="wk-unsent" id="unsent-list"></ul>
+      <div class="wk-two">
+        <button type="button" class="btn btn--primary" id="unsent-retry"><span data-t="send_now"></span></button>
+        <button type="button" class="btn" id="unsent-close"><span data-t="close"></span></button>
+      </div>
+    </dialog>
+  </main>
+  <script src="/shared/auth.js"></script>
+  <script type="module" src="/worker-ui/worker.js"></script>
+</body>
+</html>

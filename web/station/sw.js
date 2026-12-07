@@ -1,7 +1,7 @@
 // Service worker for the operator page. It is served at /sw.js so it can cover the whole site, but it
 // only touches the operator page, its scripts, styles, fonts and /api/config. Everything else, above
 // all every POST, goes straight to the network: saving records is the outbox's job, not ours.
-const CACHE = "gawah-operator-v2";
+const CACHE = "gawah-operator-v3";
 const SHELL = [
   "/operator",
   "/shared/auth.js", "/shared/tokens.css", "/shared/base.css", "/shared/components.css", "/shared/favicon.svg", "/shared/instrument.js",
@@ -12,6 +12,7 @@ const SHELL = [
   "/shared/fonts/kalam-devanagari-400-normal.woff2", "/shared/fonts/kalam-latin-400-normal.woff2",
   "/shared/fonts/kalam-devanagari-700-normal.woff2", "/shared/fonts/kalam-latin-700-normal.woff2",
   "/shared/fonts/patrick-hand-latin-400-normal.woff2",
+  "/worker-ui/index.html", "/worker-ui/worker.js", "/worker-ui/state.js", "/worker-ui/worker.css", "/vendor/jsqr.js",
   "/api/config",
 ];
 const NETWORK_WAIT_MS = 4000; // on a weak signal, show the saved copy rather than wait forever
@@ -25,7 +26,27 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-const isShellPath = (path) => path === "/operator" || path.startsWith("/shared/") || path.startsWith("/station/");
+const isShellPath = (path) => path === "/operator" || path.startsWith("/shared/") || path.startsWith("/station/")
+  || path.startsWith("/worker-ui/") || path === "/vendor/jsqr.js";
+
+// A machine sticker opens /s/<id>. Every station shares one page, so one saved copy serves them all offline. The
+// copy is kept only from a real answer: a sign-in redirect or a "not found" page is never saved as the worker page.
+const WORKER_PAGE = "/s/";
+async function workerPage(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const fresh = await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("slow")), NETWORK_WAIT_MS)),
+    ]);
+    if (fresh.ok && !fresh.redirected) cache.put(WORKER_PAGE, fresh.clone());
+    return fresh;
+  } catch (err) {
+    const saved = await cache.match(WORKER_PAGE);
+    if (saved) return saved;
+    throw err;
+  }
+}
 
 async function networkFirst(request, key) {
   const cache = await caches.open(CACHE);
@@ -60,6 +81,8 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate" && url.pathname === "/operator") {
     // The page itself, with any ?station=... query: fall back to the saved copy of /operator.
     event.respondWith(networkFirst(request, "/operator").catch(() => caches.match("/operator")));
+  } else if (request.mode === "navigate" && /^\/s\/[^/]+\/?$/.test(url.pathname)) {
+    event.respondWith(workerPage(request));
   } else if (url.pathname === "/api/config") {
     event.respondWith(networkFirst(request, "/api/config"));
   } else if (url.pathname.startsWith("/shared/fonts/")) {
