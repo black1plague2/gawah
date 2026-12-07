@@ -1,3 +1,9 @@
-# The recorded upstream hashes cover LF bytes, including on Windows checkouts.
-tools/cldr/release-49/*.xml text eol=lf
-server/domain/lang/numbers_*.json text eol=lf
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.wav binary
+*.xlsx binary
+*.ico binary
+*.webp binary
+*.pdf binary
