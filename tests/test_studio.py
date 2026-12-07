@@ -413,7 +413,8 @@ def test_qr_sheet_is_eight_per_a4_page_with_station_url_and_both_names():
     css = (config.WEB_DIR / "setup" / "qr.css").read_text(encoding="utf-8")
     assert "STICKERS_PER_PAGE = 8" in js
     assert "/s/${encodeURIComponent(station.id)}" in js and "location.origin" in js
-    assert "station.name_hi" in js and "station.name" in js
+    names = (config.WEB_DIR / "setup" / "qr-names.js").read_text(encoding="utf-8")
+    assert "names.hi" in js and "names.en" in js and "station.name_hi" in names and "station.name" in names
     assert "repeat(2" in css and "repeat(4" in css  # 2 x 4 = 8 stickers
     assert "size: A4" in css and "break-after: page" in css
 

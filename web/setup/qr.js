@@ -1,3 +1,5 @@
+import { stickerNames } from "/setup/qr-names.js";
+
 const L = window.GawahLang;
 const p = (en, hi) => L.pick(en, hi);
 let stationsCache = null;
@@ -58,6 +60,7 @@ function makeQrSvg(text) {
 
 function buildSticker(station) {
   const url = `${location.origin}/s/${encodeURIComponent(station.id)}`;
+  const names = stickerNames(station);
   const box = el("div", { class: "qr-box" }, makeQrSvg(url));
   const owner = brand.name || brand.logo_url
     ? el("span", { class: "qr-factory" },
@@ -69,8 +72,8 @@ function buildSticker(station) {
     { class: "qr-meta" },
     owner,
     el("span", { class: "qr-brand" }, "गवाह · Gawah"),
-    el("span", { class: "qr-hi", lang: "hi" }, station.name_hi || station.name),
-    el("span", { class: "qr-en" }, station.name),
+    names.hi ? el("span", { class: "qr-hi", lang: "hi" }, names.hi) : null,
+    el("span", { class: "qr-en" }, names.en),
     el("span", { class: "qr-url" }, url)
   );
   return el("article", { class: "qr-sticker" }, box, meta);
