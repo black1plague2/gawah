@@ -39,6 +39,7 @@ USAGE_DB_NAME = "usage.db"
 SHUTDOWN_TIMEOUT_S = 8  # Cloud Run gives a stopping container about 10 seconds
 KEEP_RESTORE_CANDIDATES = 5  # newest snapshots tried before giving up
 PHOTO_NAME = re.compile(r"^[0-9a-f]{32}\.(jpg|png|webp)$")
+DIAL_REF_REL = re.compile(r"^[a-zA-Z0-9_-]+/[0-9a-f]{32}\.(jpg|png|webp)$")
 
 _lock = threading.Lock()  # one backup or restore at a time
 _warned = False
@@ -188,10 +189,42 @@ def _photo_names() -> list[str]:
     return sorted(p.name for p in root.iterdir() if PHOTO_NAME.match(p.name)) if root.is_dir() else []
 
 
+def _dial_refs_dir() -> Path:
+    return config.data_dir() / "accuracy_dial_refs"
+
+
+def _dial_ref_names() -> list[str]:
+    root = _dial_refs_dir()
+    if not root.is_dir():
+        return []
+    found = []
+    for factory_dir in root.iterdir():
+        if not factory_dir.is_dir():
+            continue
+        for p in factory_dir.iterdir():
+            if p.is_file():
+                rel = f"{factory_dir.name}/{p.name}"
+                if DIAL_REF_REL.match(rel):
+                    found.append(rel)
+    return sorted(found)
+
+
+def _upload_missing_files(storage: Storage, local_root: Path, remote_prefix: str, names: list[str]) -> int:
+    if not names:
+        return 0
+    have = {n[len(remote_prefix):] for n in storage.list_names(remote_prefix) if n.startswith(remote_prefix)}
+    uploaded = 0
+    for name in names:
+        if name not in have:
+            storage.upload_file(local_root / name, remote_prefix + name)
+            uploaded += 1
+    return uploaded
+
+
 def backup_once() -> dict:
-    """One backup pass. Returns {"ok", "uploaded", "snapshot", "photos", "skipped"}; never raises."""
+    """One backup pass. Returns {"ok", "uploaded", "snapshot", "photos", "dial_refs", "skipped"}; never raises."""
     global _last_digest
-    result = {"ok": False, "uploaded": False, "snapshot": None, "photos": 0, "skipped": None}
+    result = {"ok": False, "uploaded": False, "snapshot": None, "photos": 0, "dial_refs": 0, "skipped": None}
     if not config.backup_bucket():
         result["skipped"] = "no_bucket"
         return result
@@ -217,13 +250,11 @@ def backup_once() -> dict:
                     files = {}
                     break
                 files[name] = {"path": copy, "sha256": _sha256(copy), "bytes": copy.stat().st_size}
-            photos = _photo_names()
-            if photos:
-                have = {n.rsplit("/", 1)[-1] for n in storage.list_names(prefix + "photos/")}
-                for name in photos:
-                    if name not in have:
-                        storage.upload_file(_photos_dir() / name, prefix + "photos/" + name)
-                        result["photos"] += 1
+            result["photos"] = _upload_missing_files(storage, _photos_dir(), prefix + "photos/", _photo_names())
+            # Dial reference photos are backed up; accuracy_audio/ is NEVER backed up for privacy.
+            result["dial_refs"] = _upload_missing_files(
+                storage, _dial_refs_dir(), prefix + "accuracy_dial_refs/", _dial_ref_names()
+            )
             digest = hashlib.sha256(json.dumps({n: f["sha256"] for n, f in files.items()}, sort_keys=True).encode()).hexdigest()
             if files and digest != _last_digest:
                 stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -243,7 +274,7 @@ def backup_once() -> dict:
             _status.update(last_backup_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                            last_backup_ok=True, last_error=None)
             obs.log_event(log, logging.INFO, "backup_done", uploaded=result["uploaded"], photos=result["photos"],
-                          skipped=result["skipped"])
+                          dial_refs=result["dial_refs"], skipped=result["skipped"])
         except Exception as error:  # a failed backup must never stop the app; it is retried on the next tick
             _status.update(last_backup_ok=False, last_error=type(error).__name__)
             obs.log_event(log, logging.ERROR, "backup_failed", error=type(error).__name__)
@@ -339,6 +370,16 @@ def _restore_snapshot(storage: Storage, prefix: str, manifest_name: str) -> None
         base = remote.rsplit("/", 1)[-1]
         if PHOTO_NAME.match(base) and not (photos / base).exists():
             storage.download_file(remote, photos / base)
+    # Dial reference photos: restore any that are missing so dial_knowledge paths stay valid.
+    dial_refs = _dial_refs_dir()
+    dial_prefix = prefix + "accuracy_dial_refs/"
+    for remote in storage.list_names(dial_prefix):
+        rel = remote[len(dial_prefix):] if remote.startswith(dial_prefix) else ""
+        if DIAL_REF_REL.match(rel):
+            target = dial_refs / rel
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                storage.download_file(remote, target)
     enable_wal()
 
 

@@ -296,3 +296,30 @@ def test_lifespan_purges_expired_audio_on_timer_even_without_bucket(monkeypatch,
     asyncio.run(run())
     assert not clip_file.exists()
     assert consent.list_audio("f1") == []
+
+
+def test_dial_reference_photos_are_backed_up_and_restored_while_audio_is_never_backed_up(env):
+    from server.accuracy import consent, dial
+
+    bucket, switch_dir = env
+    with plain_client() as client:
+        save_row(client, batch=111)
+    ref_bytes = b"\x89PNG\r\n\x1a\n" + b"dialref"
+    dk = dial.save_reference_photo("factory-a", "production", "temperature_c", ref_bytes, "image/png", "png", 180)
+    consent.set_consent("factory-a", enabled=True, retention_days=30, agreed_by="Owner")
+    clip = consent.save_audio("factory-a", b"WAVBYTES", mime_type="audio/wav")
+    assert clip is not None
+
+    result = backup.backup_once()
+    assert result["ok"] and result["uploaded"] and result["dial_refs"] == 1
+    names = bucket.list_names("t/")
+    assert f"t/{dk['reference_photo_path']}" in names
+    assert not any("accuracy_audio" in name for name in names)
+    assert backup.backup_once()["dial_refs"] == 0
+
+    switch_dir("dial-restore")
+    outcome = backup.restore_if_needed()
+    assert outcome["restored"]
+    restored_dk = dial.get_knowledge("factory-a", "production", "temperature_c")
+    assert dial.load_reference_bytes(restored_dk) == (ref_bytes, "image/png", 180)
+    assert not (config.data_dir() / "accuracy_audio").exists()
