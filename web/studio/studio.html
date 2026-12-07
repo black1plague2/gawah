@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gawah · Studio</title>
+  <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <link rel="stylesheet" href="/studio/studio.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="band">
+    <div class="desk-nav desk">
+      <a class="brand" href="/">Gawah <span class="hi" lang="hi">गवाह</span></a>
+      <nav aria-label="Pages">
+        <a href="/studio" aria-current="page">Studio</a>
+        <a href="/setup">Setup</a>
+        <a href="/setup/qr">QR</a>
+        <a href="/team">Team</a>
+        <a href="/dashboard">Dashboard</a>
+      </nav>
+      <span class="grow"></span>
+      <span class="muted" id="who"></span>
+    </div>
+  </header>
+
+  <main class="studio-wrap" id="main">
+    <div class="studio-head">
+      <div>
+        <h1 lang="hi">गवाह स्टूडियो <small lang="en">Register builder for owners</small></h1>
+      </div>
+      <div class="studio-actions">
+        <button class="btn btn--quiet" type="button" id="new-blank-btn">+ Blank register · नया रजिस्टर</button>
+      </div>
+    </div>
+
+    <p class="notice" id="studio-msg" role="alert" hidden></p>
+
+    <section class="card" aria-labelledby="reg-list-h">
+      <h2 id="reg-list-h"><span lang="hi">आपके रजिस्टर</span> <span class="meta">Factory registers</span></h2>
+      <div class="picker-list" id="register-list"></div>
+      <div class="rule-box">
+        <h4>Start from a template · टेम्पलेट से शुरू करें</h4>
+        <div class="tpl-grid" id="template-list"></div>
+      </div>
+    </section>
+
+    <div class="studio-grid" id="editor-area">
+      <div class="studio-col">
+        <section class="card" aria-labelledby="meta-h">
+          <h2 id="meta-h">
+            <span lang="hi">रजिस्टर विवरण</span>
+            <span class="meta" id="editor-version-badge">Draft</span>
+          </h2>
+          <p class="notice" id="builtin-note" hidden>Built-in register cannot be edited directly. Make a factory copy to customise it. / मूल रजिस्टर सीधे नहीं बदलता, कॉपी बनाएँ।</p>
+          <div id="builtin-copy-wrap" hidden>
+            <button class="btn btn--primary btn--quiet" type="button" id="copy-builtin-btn">Copy &amp; edit · कॉपी बनाएँ</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="fld">
+              <label for="reg-id">Register ID · कोड (a-z, 0-9, _)</label>
+              <input id="reg-id" type="text" maxlength="40" placeholder="e.g. production_log" autocomplete="off">
+              <p class="fld-err" id="err-reg-id" hidden></p>
+            </div>
+            <div class="fld">
+              <label for="reg-name-en">Name (English) · अंग्रेज़ी नाम</label>
+              <input id="reg-name-en" type="text" maxlength="80" placeholder="Production log">
+              <p class="fld-err" id="err-reg-name-en" hidden></p>
+            </div>
+            <div class="fld">
+              <label for="reg-name-hi">Name (Hindi) · हिन्दी नाम</label>
+              <input id="reg-name-hi" type="text" maxlength="80" placeholder="उत्पादन रजिस्टर" dir="auto">
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="fields-h">
+          <h2 id="fields-h"><span lang="hi">खाने व नियम</span> <span class="meta">Fields &amp; review rules</span></h2>
+          <p class="fld-err" id="err-reg-fields" hidden></p>
+          <div class="studio-col" id="fields-list"></div>
+          <div>
+            <button class="btn btn--quiet" type="button" id="add-field-btn">+ Add field · नया खाना जोड़ें</button>
+          </div>
+        </section>
+
+        <div class="studio-actions">
+          <button class="btn btn--primary" type="button" id="publish-btn">Publish to stations · लागू करें</button>
+        </div>
+      </div>
+
+      <aside class="studio-col preview-sticky" aria-labelledby="preview-h">
+        <section class="card">
+          <h2 id="preview-h"><span lang="hi">मोबाइल पूर्वावलोकन</span> <span class="meta">Worker manual form preview</span></h2>
+          <form class="preview-phone" id="preview-form" novalidate>
+            <h3 id="preview-title">Register preview</h3>
+            <div class="studio-col" id="preview-fields"></div>
+            <button class="btn btn--primary btn--quiet" type="submit">Test form · जाँच करें</button>
+            <p class="notice" id="preview-result" hidden></p>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog class="studio-dialog" id="publish-dialog" aria-labelledby="publish-dialog-title">
+    <h2 id="publish-dialog-title">Publish register? · रजिस्टर लागू करें?</h2>
+    <p id="publish-dialog-body"></p>
+    <div class="dialog-acts">
+      <button class="btn btn--quiet" type="button" id="publish-cancel">Cancel · रद्द</button>
+      <button class="btn btn--primary btn--quiet" type="button" id="publish-confirm">Publish · पक्का करें</button>
+    </div>
+  </dialog>
+
+  <script src="/shared/auth.js"></script>
+  <script type="module" src="/studio/studio.js"></script>
+</body>
+</html>
