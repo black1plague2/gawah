@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from .. import config
-from ..store import db
+from ..store import db, seal
 from ..tenancy import DEFAULT_FACTORY
 
 MIN_DIAL_SAMPLES = 2
@@ -222,35 +222,29 @@ def record_dial_example(
     reviewer: str = "",
 ) -> dict[str, Any]:
     """Save a supervisor-resolved dial review as a labelled example."""
-    now_iso = db.iso(db.now())
-    saved = db.transaction(
-        lambda tx: tx.execute(
-            "INSERT INTO dial_examples "
-            "(factory_id, register_id, field_key, station_id, machine, entry_id, row_id, "
-            "spoken_value, dial_reading, witness_status, decision, labelled_reading, "
-            "photo_url, photo_sha256, reviewer, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
-            (
-                factory_id,
-                register_id,
-                field_key,
-                station_id,
-                machine or "",
-                entry_id,
-                row_id,
-                spoken_value,
-                dial_reading,
-                witness_status,
-                decision,
-                labelled_reading,
-                photo_url,
-                photo_sha256,
-                (reviewer or "")[:60],
-                now_iso,
-            ),
+    values = {
+        "factory_id": factory_id, "register_id": register_id, "field_key": field_key, "station_id": station_id,
+        "machine": machine or "", "entry_id": entry_id, "row_id": row_id, "spoken_value": spoken_value,
+        "dial_reading": dial_reading, "witness_status": witness_status, "decision": decision,
+        "labelled_reading": labelled_reading, "photo_url": photo_url, "photo_sha256": photo_sha256,
+        "reviewer": (reviewer or "")[:60], "created_at": db.iso(db.now()),
+    }
+
+    def save(tx):
+        if entry_id is not None:
+            # Checked under the write lock, so two supervisors cannot both resolve the same entry.
+            if tx.execute("SELECT id FROM dial_examples WHERE factory_id = ? AND entry_id = ?",
+                          (factory_id, entry_id)):
+                raise EntryReviewError(409, "This entry has already been reviewed")
+            # A decision on a register entry joins the factory's seal chain, like a legacy row review does.
+            values["prev_hash"], values["seal_hash"] = seal.stamp(tx.conn, "dial_examples", values)
+        columns = tuple(values)
+        return tx.execute(
+            f"INSERT INTO dial_examples ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *",
+            tuple(values.values()),
         )[0]
-    )
-    return dict(saved)
+
+    return dict(db.transaction(save))
 
 
 def list_dial_examples(factory_id: str, *, limit: int = 50) -> list[dict[str, Any]]:

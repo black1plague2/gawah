@@ -139,6 +139,48 @@ def _insert(conn: sqlite3.Connection, station: dict | None, fields: dict, create
     return cur.lastrowid
 
 
+REVIEW_SEAL_TABLES = (("entry_reviews", "1 = 1"), ("dial_examples", "entry_id IS NOT NULL"))
+
+
+def _seal_old_entry_reviews(conn, postgres: bool) -> None:
+    """One-time migration for a database made before entry reviews were chained: add the two hash columns, then
+    chain the decisions already stored, oldest first, at the end of their factory's chain. Runs only when a column
+    had to be added (a new table already has them), inside the caller's write lock. If a factory's chain is already
+    broken the stamp refuses, and that review is left unsealed so /api/seal/verify reports it."""
+    mark = "%s" if postgres else "?"
+    migrated = []
+    for table, where in REVIEW_SEAL_TABLES:  # every column first: the stamp reads both tables
+        if postgres:
+            if conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+                            "AND table_name = %s AND column_name = 'seal_hash'", (table,)).fetchone():
+                continue
+            for name in ("prev_hash", "seal_hash"):
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} TEXT")
+        else:
+            have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+            if "seal_hash" in have and "prev_hash" in have:
+                continue
+            for name in ("prev_hash", "seal_hash"):
+                if name not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} TEXT")
+        migrated.append((table, where))
+    for table, where in migrated:
+        last_id = 0
+        while True:  # one row at a time, so a stamp sees the previous one
+            row = conn.execute(f"SELECT * FROM {table} WHERE {where} AND id > {mark} ORDER BY id LIMIT 1",
+                               (last_id,)).fetchone()
+            if not row:
+                break
+            values = dict(row)
+            last_id = values["id"]
+            try:
+                values["prev_hash"], values["seal_hash"] = seal.stamp(conn, table, values)
+            except ValueError:
+                continue
+            conn.execute(f"UPDATE {table} SET prev_hash = {mark}, seal_hash = {mark} WHERE id = {mark}",
+                         (values["prev_hash"], values["seal_hash"], values["id"]))
+
+
 def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(config.data_dir() / "bolo.db", isolation_level=None)  # autocommit outside BEGIN
     conn.row_factory = sqlite3.Row
@@ -159,6 +201,7 @@ def _connect() -> sqlite3.Connection:
     for table in FACTORY_TABLES:
         if "factory_id" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN factory_id {FACTORY_COLUMN}")
+    _seal_old_entry_reviews(conn, False)
     for ddl in register_schema.INDEXES:
         conn.execute(ddl)
     for ddl in accuracy_schema.ACCURACY_INDEXES:
@@ -234,6 +277,7 @@ def _pg(work):
                         conn.execute(ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"))
                     for table in FACTORY_TABLES:
                         conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS factory_id {FACTORY_COLUMN}")
+                    _seal_old_entry_reviews(conn, True)
                     for ddl in register_schema.INDEXES:
                         conn.execute(ddl)
                     for ddl in accuracy_schema.ACCURACY_INDEXES:
