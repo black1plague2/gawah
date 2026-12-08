@@ -25,7 +25,7 @@ def test_owner_pages_share_one_language_switch():
 def test_owner_page_navs_point_at_the_new_screens_not_the_old_dashboard():
     for page in NAV_PAGES:
         html = read(page)
-        nav = re.search(r"<nav aria-label=\"Pages\">(.*?)</nav>", html, re.S).group(1)
+        nav = re.search(r"<nav[^>]*aria-label=\"Pages\"[^>]*>(.*?)</nav>", html, re.S).group(1)
         assert 'href="/owner"' in nav, page
         assert 'href="/dashboard"' not in nav, page
 

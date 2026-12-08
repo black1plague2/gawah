@@ -104,6 +104,12 @@ function reasonText(code) {
 }
 
 /* ---- cards ---- */
+/* a tile can say "ok" (green dot) or "warn" (orange dot + warm tile) next to its status line; null clears it */
+function setKpiState(tile, state) {
+  tile.classList.toggle("kpi--ok", state === "ok");
+  tile.classList.toggle("kpi--warn", state === "warn");
+}
+
 function renderCards(data) {
   const rec = $("kpi-records-today");
   if (data.records_today == null) {
@@ -115,6 +121,7 @@ function renderCards(data) {
   }
 
   const rejEl = $("kpi-rejection-rate");
+  setKpiState($("kpi-rejection-tile"), null);
   if (!data.rejection_rate) {
     rejEl.textContent = NO_DATA();
     $("kpi-rejection-sub").textContent = p("Against your target", "आपके लक्ष्य के मुक़ाबले");
@@ -123,6 +130,7 @@ function renderCards(data) {
     rejEl.textContent = `${rr.pct}%`;
     const target = rr.target_max != null ? p(`target ≤ ${rr.target_max}`, `लक्ष्य ≤ ${rr.target_max}`) : p("no target set", "लक्ष्य तय नहीं");
     $("kpi-rejection-sub").textContent = p(`${rr.over_target_count} of ${rr.records} over limit · ${target}`, `${rr.records} में से ${rr.over_target_count} सीमा से ऊपर · ${target}`);
+    if (rr.target_max != null) setKpiState($("kpi-rejection-tile"), Number(rr.pct) <= Number(rr.target_max) ? "ok" : "warn");
   }
 
   const downEl = $("kpi-downtime");
@@ -138,21 +146,25 @@ function renderCards(data) {
   const tile = $("kpi-pending-tile");
   if (data.pending_reviews == null) {
     pendEl.textContent = NO_DATA();
-    tile.classList.remove("is-hot");
+    setKpiState(tile, null);
     $("kpi-pending-sub").textContent = p("Waiting for a supervisor", "सुपरवाइज़र की जाँच बाकी");
   } else {
     pendEl.textContent = String(data.pending_reviews);
-    tile.classList.toggle("is-hot", data.pending_reviews > 0);
+    setKpiState(tile, data.pending_reviews > 0 ? "warn" : "ok");
     $("kpi-pending-sub").textContent = data.pending_reviews > 0 ? p("Tap to review", "जाँचने के लिए दबाएँ") : p("All caught up", "सब जाँचा जा चुका");
   }
 
   const accEl = $("kpi-accuracy");
   const acc = data.accuracy;
+  const accBar = $("kpi-accuracy-bar");
+  accBar.hidden = true;
   if (!acc || !acc.has_data || acc.first_try_accuracy == null) {
     accEl.textContent = NO_DATA();
     $("kpi-accuracy-sub").textContent = p("Open accuracy page →", "सटीकता पेज खोलें →");
   } else {
     accEl.textContent = `${(Number(acc.first_try_accuracy) * 100).toFixed(1)}%`;
+    accBar.value = Math.round(Number(acc.first_try_accuracy) * 100);
+    accBar.hidden = false;
     $("kpi-accuracy-sub").textContent = p(`${acc.first_try_count} of ${acc.total_attempts} right the first time →`, `${acc.total_attempts} में से ${acc.first_try_count} पहली बार सही →`);
   }
   for (const v of document.querySelectorAll(".kpi-val")) v.classList.toggle("is-empty", v.textContent === NO_DATA());
@@ -161,6 +173,7 @@ function renderCards(data) {
 function renderMachines(machines) {
   const host = $("by-machine-list");
   host.replaceChildren();
+  $("machine-count").textContent = machines && machines.length ? p(`${machines.length} machines`, `${machines.length} मशीनें`) : "";
   if (!machines || !machines.length) {
     host.append(node("p", NO_DATA(), "empty-note"));
     return;
@@ -170,8 +183,10 @@ function renderMachines(machines) {
   for (const m of machines) {
     const row = node("div", null, "machine-row");
     const head = node("div", null, "machine-row-head");
+    const active = m.today > 0;
     head.append(
       node("span", m.label, "machine-name"),
+      node("span", active ? p("Logging today", "आज दर्ज हो रहा") : p("Idle today", "आज कोई एंट्री नहीं"), active ? "pill pill--ok" : "pill pill--idle"),
       node("span", p(`Today ${m.today} · Week ${m.week}`, `आज ${m.today} · हफ़्ता ${m.week}`), "machine-counts"),
     );
     const pair = node("div", null, "bar-pair");
@@ -210,6 +225,7 @@ function photoLinks(item, photo, linkText) {
 function renderAttention(items, hasData) {
   const host = $("attention-list");
   host.replaceChildren();
+  $("attention-count").textContent = items && items.length ? p(`${items.length} to look at`, `${items.length} देखने हैं`) : "";
   if (!items || !items.length) {
     host.append(node("p", hasData ? p("Nothing out of limit today.", "आज कुछ भी सीमा से बाहर नहीं।") : NO_DATA(), "empty-note"));
     return;
@@ -240,6 +256,8 @@ const nameFromLogin = () => Boolean(me && me.authenticated && me.user);
 function renderReviewQueue(queue, hasData) {
   const host = $("owner-review-list");
   host.replaceChildren();
+  host.classList.toggle("panel--review", Boolean(queue && queue.length)); // warm only when something is waiting
+  $("review-count").textContent = queue && queue.length ? p(queue.length === 1 ? "1 entry" : `${queue.length} entries`, `${queue.length} एंट्री`) : "";
   if (!queue || !queue.length) {
     host.append(node("p", hasData ? p("Nothing is waiting for review.", "जाँच के लिए कुछ बाकी नहीं।") : NO_DATA(), "empty-note"));
     return;
@@ -283,7 +301,7 @@ function renderReviewQueue(queue, hasData) {
           ["reject", p("Reject", "अस्वीकार"), false],
         ];
     for (const [decision, text, primary] of choices) {
-      const btn = node("button", text, primary ? "btn btn--primary" : "btn btn--quiet");
+      const btn = node("button", text, primary ? "btn btn--primary" : "btn");
       btn.type = "submit";
       btn.name = "decision";
       btn.value = decision;

@@ -1,4 +1,4 @@
-/* Paper, fonts, type scale, focus ring and the shared component classes. Colours come from tokens.css only. */
+/* Page ground, fonts, type scale, focus ring and the shared component classes. Colours come from tokens.css only. */
 @font-face { font-family: "Kalam"; font-weight: 400; font-display: swap;
   src: url("./fonts/kalam-devanagari-400-normal.woff2") format("woff2");
   unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
@@ -15,8 +15,8 @@
   src: url("./fonts/patrick-hand-latin-400-normal.woff2") format("woff2"); }
 
 :root {
-  --font-hand: "Kalam", "Patrick Hand", cursive;          /* titles, banners, buttons, key values */
-  --font-note: "Patrick Hand", "Kalam", cursive;          /* notes and body; Devanagari falls back to Kalam */
+  --font-hand: var(--font-ui);          /* titles, banners, buttons, key values */
+  --font-note: var(--font-ui);          /* notes and body; Devanagari falls back to Kalam */
   --fs-note: 18px;   /* at most four sizes on a screen */
   --fs-body: 20px;
   --fs-title: 30px;
@@ -32,9 +32,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   background-color: var(--paper);
-  background-image: radial-gradient(circle, var(--dot) 1.3px, transparent 1.5px);
-  background-size: 26px 26px;
-  font-family: var(--font-note);
+  font-family: var(--font-ui);
   font-size: var(--fs-body);
   line-height: 1.35;
 }
@@ -43,24 +41,24 @@ button, input { font: inherit; color: inherit; }
 
 .title { font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-title); line-height: 1.15; }
 .hero { font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-hero); line-height: 1.05; }
-.note { color: var(--notes); font-size: var(--fs-note); }
+.note { color: var(--ink-3); font-size: var(--fs-note); }
 
-/* Section title on a yellow ribbon with notched ends. */
+/* Section title on a soft tinted label. */
 .banner {
   display: inline-block;
   font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-title); line-height: 1.2;
   padding: 0.15em 1.1em;
-  background: var(--yellow);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
+  background: var(--voice-tint);
+  border-radius: var(--r-1);
 }
 
 /* Boxes get their hand-drawn outline and shadow from sketchBox(); the plain border is the no-JS fallback. */
-.card, .value-box, .btn { position: relative; isolation: isolate; background: var(--paper); border-radius: var(--radius); }
+.card, .value-box, .btn { position: relative; isolation: isolate; background: var(--surface); border-radius: var(--radius); }
 .card { padding: 16px 18px; }
-.card:not(.sketched), .value-box:not(.sketched), .btn:not(.sketched) { border: 2px solid var(--ink); }
+.card:not(.sketched), .value-box:not(.sketched), .btn:not(.sketched) { border: 1px solid var(--rule); }
 .value-box { display: grid; gap: 2px; justify-items: start; padding: 12px 14px; min-width: 0; }
 .value-box .value { font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-hero); line-height: 1; }
-.value-box .label { color: var(--notes); font-size: var(--fs-note); }
+.value-box .label { color: var(--ink-3); font-size: var(--fs-note); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -68,10 +66,10 @@ button, input { font: inherit; color: inherit; }
   font-family: var(--font-hand); font-weight: 700; font-size: var(--fs-body);
 }
 .btn:active { transform: translate(2px, 2px); }
-.btn[disabled] { cursor: not-allowed; color: var(--notes); }
+.btn[disabled] { cursor: not-allowed; color: var(--ink-3); }
 
-/* Focus: a yellow marker ring plus a 2px ink outline. */
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; box-shadow: 0 0 0 8px var(--yellow); }
+/* Focus: a clear 3px accent ring. */
+:focus-visible { outline: 3px solid var(--voice); outline-offset: 2px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 

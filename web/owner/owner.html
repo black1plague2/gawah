@@ -13,131 +13,167 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="band">
-    <div class="desk-nav desk">
-      <a class="brand" href="/" id="home-link">Gawah <span class="hi" lang="hi">गवाह</span></a>
-      <nav aria-label="Pages">
-        <a href="/owner" aria-current="page" data-en="Owner" data-hi="मालिक"></a>
-        <a href="/studio" data-en="Studio" data-hi="स्टूडियो"></a>
-        <a href="/setup" data-en="Setup" data-hi="सेटअप"></a>
-        <a href="/setup/qr" data-en="QR stickers" data-hi="QR स्टीकर"></a>
-        <a href="/team" data-en="Team" data-hi="टीम"></a>
-        <a href="/audit" data-en="Register" data-hi="रजिस्टर"></a>
+  <div class="app-shell">
+    <aside class="side-nav">
+      <a class="side-brand" href="/" id="home-link">
+        <span class="brand-mark" aria-hidden="true" lang="hi">ग</span>
+        <span class="side-brand-text"><b>Gawah</b><small id="factory-label" data-shell-factory></small></span>
+      </a>
+      <nav class="side-links" aria-label="Pages">
+        <a class="side-link" href="/owner" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-en="Dashboard" data-hi="डैशबोर्ड"></span></a>
+        <a class="side-link" href="/studio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M9 9h6M9 13h6"/></svg><span data-en="Registers" data-hi="रजिस्टर"></span></a>
+        <a class="side-link" href="/setup/qr">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h.01"/></svg><span data-en="Machines &amp; QR" data-hi="मशीन और QR"></span></a>
+        <a class="side-link" href="/team">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.5 3.5 5"/></svg><span data-en="Team" data-hi="टीम"></span></a>
+        <a class="side-link" href="/setup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span data-en="Setup" data-hi="सेटअप"></span></a>
+        <a class="side-link" href="/audit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15 10.5"/></svg><span data-en="Audit register" data-hi="ऑडिट रजिस्टर"></span></a>
       </nav>
-      <span class="grow"></span>
-      <span class="pill pill--pending" id="owner-status" role="status" data-en="Loading…" data-hi="लोड हो रहा है…"></span>
-      <span data-lang-toggle></span>
-    </div>
-  </header>
-
-  <main class="desk owner-layout" id="main">
-    <div class="page-head">
-      <div class="page-title">
-        <h1><span data-en="Owner dashboard" data-hi="मालिक डैशबोर्ड"></span></h1>
-        <p class="lede"><span id="factory-label"></span></p>
-      </div>
-    </div>
-
-    <p class="owner-error" id="owner-error" role="alert" hidden></p>
-
-    <section class="owner-kpis" aria-labelledby="kpi-h">
-      <h2 class="sr" id="kpi-h" data-en="Today at a glance" data-hi="आज एक नज़र में"></h2>
-      <div class="owner-kpi">
-        <span class="kpi-label" data-en="Today's records" data-hi="आज के रिकॉर्ड"></span>
-        <b class="kpi-val" id="kpi-records-today"></b>
-        <small class="muted" id="kpi-records-sub"></small>
-      </div>
-      <div class="owner-kpi">
-        <span class="kpi-label" data-en="Rejection rate" data-hi="रिजेक्ट दर"></span>
-        <b class="kpi-val" id="kpi-rejection-rate"></b>
-        <small class="muted" id="kpi-rejection-sub"></small>
-      </div>
-      <div class="owner-kpi">
-        <span class="kpi-label" data-en="Downtime" data-hi="डाउनटाइम"></span>
-        <b class="kpi-val" id="kpi-downtime"></b>
-        <small class="muted" id="kpi-downtime-sub"></small>
-      </div>
-      <a class="owner-kpi owner-kpi--link" href="#review-queue-section" id="kpi-pending-tile">
-        <span class="kpi-label" data-en="Waiting for review" data-hi="जाँच बाकी"></span>
-        <b class="kpi-val" id="kpi-pending-reviews"></b>
-        <small class="muted" id="kpi-pending-sub"></small>
-      </a>
-      <a class="owner-kpi owner-kpi--link" href="/accuracy">
-        <span class="kpi-label" data-en="Voice accuracy" data-hi="आवाज़ सटीकता"></span>
-        <b class="kpi-val" id="kpi-accuracy"></b>
-        <small class="muted" id="kpi-accuracy-sub"></small>
-      </a>
-    </section>
-
-    <div class="header-actions">
-      <button class="btn btn--quiet" id="refresh-owner" type="button" data-en="Refresh" data-hi="ताज़ा करें"></button>
-      <a class="btn btn--quiet" href="/api/rows.xlsx" download data-en="Export Excel" data-hi="Excel निकालें"></a>
-      <a class="btn btn--quiet" href="/api/register.html" target="_blank" rel="noopener" data-en="Print register" data-hi="रजिस्टर प्रिंट करें"></a>
-    </div>
-
-    <section class="card" id="review-queue-section" aria-labelledby="review-queue-h">
-      <h2 id="review-queue-h"><span data-en="Waiting for your review" data-hi="आपकी जाँच के लिए"></span></h2>
-      <div id="owner-review-list"></div>
-    </section>
-
-    <section class="owner-two-col">
-      <div class="card" aria-labelledby="by-machine-h">
-        <h2 id="by-machine-h"><span data-en="By machine" data-hi="मशीन के अनुसार"></span></h2>
-        <div id="by-machine-list"></div>
-      </div>
-
-      <div class="card" aria-labelledby="attention-h">
-        <h2 id="attention-h"><span data-en="Needs attention" data-hi="ध्यान दें"></span></h2>
-        <div id="attention-list"></div>
-      </div>
-    </section>
-
-    <section class="owner-two-col">
-      <div class="card" id="daily-summary-section" aria-labelledby="daily-summary-h">
-        <h2 id="daily-summary-h"><span data-en="Daily summary" data-hi="दैनिक सारांश"></span></h2>
-        <p class="muted" id="daily-summary-status" role="status" aria-live="polite"></p>
-        <div class="action-row">
-          <button class="btn btn--primary" id="daily-summary-btn" type="button" data-en="Write today's summary" data-hi="आज का सारांश लिखें"></button>
-          <span class="handover-lang" role="group" data-aria-en="Summary language" data-aria-hi="सारांश की भाषा">
-            <button class="btn btn--quiet" type="button" data-summary-lang="en" aria-pressed="true">English</button>
-            <button class="btn btn--quiet" type="button" data-summary-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
-          </span>
-        </div>
-        <div id="daily-summary-result" hidden>
-          <ol class="summary-lines" id="daily-summary-lines" dir="auto"></ol>
-          <p class="muted" id="daily-summary-source"></p>
-          <button class="btn btn--quiet" id="daily-summary-copy" type="button" data-en="Copy" data-hi="कॉपी करें"></button>
+      <div class="side-foot">
+        <span data-lang-toggle></span>
+        <div class="side-user" hidden>
+          <span class="side-user-dot" aria-hidden="true" data-shell-user-initials></span>
+          <span class="side-user-text"><b data-shell-user-name></b><small data-shell-user-role></small></span>
         </div>
       </div>
+    </aside>
 
-      <div class="card" id="handover" role="group" aria-labelledby="handover-title">
-        <h2 id="handover-title"><span data-en="Shift handover" data-hi="शिफ्ट हैंडओवर"></span></h2>
-        <p class="muted" id="handover-status" role="status" aria-live="polite"></p>
-        <div class="owner-selects">
-          <label for="handover-station"><span data-en="Station" data-hi="स्टेशन"></span>
-            <select id="handover-station"></select>
-          </label>
-          <label for="handover-register"><span data-en="Register" data-hi="रजिस्टर"></span>
-            <select id="handover-register"></select>
-          </label>
+    <main class="app-main" id="main">
+      <div class="app-page">
+        <header class="page-head">
+          <div class="page-title-row">
+            <h1><span data-en="Today" data-hi="आज"></span></h1>
+            <span class="pill pill--pending" id="owner-status" role="status" data-en="Loading…" data-hi="लोड हो रहा है…"></span>
+          </div>
+          <div class="btn-group" role="group" data-aria-en="Daily tools" data-aria-hi="रोज़ के औज़ार">
+            <button type="button" id="refresh-owner" data-en="Refresh" data-hi="ताज़ा करें"></button>
+            <a href="/api/rows.xlsx" download data-en="Export Excel" data-hi="Excel निकालें"></a>
+            <a href="/api/register.html" target="_blank" rel="noopener" data-en="Print register" data-hi="रजिस्टर प्रिंट करें"></a>
+          </div>
+        </header>
+
+        <p class="notice" data-kind="error" id="owner-error" role="alert" hidden></p>
+
+        <section class="group" id="review-queue-section" aria-labelledby="review-queue-h">
+          <div class="group-head">
+            <h2 id="review-queue-h" data-en="Needs your review" data-hi="आपकी जाँच के लिए"></h2>
+            <span class="group-meta group-meta--warn" id="review-count"></span>
+          </div>
+          <div class="panel panel--review" id="owner-review-list"></div>
+        </section>
+
+        <section class="group" aria-labelledby="kpi-h">
+          <div class="group-head"><h2 id="kpi-h" data-en="At a glance" data-hi="एक नज़र में"></h2></div>
+          <div class="kpi-grid">
+            <div class="kpi" id="kpi-records-tile">
+              <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+              <b class="kpi-val" id="kpi-records-today"></b>
+              <span class="kpi-label" data-en="Today's records" data-hi="आज के रिकॉर्ड"></span>
+              <small class="kpi-sub" id="kpi-records-sub"></small>
+            </div>
+            <div class="kpi" id="kpi-rejection-tile">
+              <span class="kpi-icon kpi-icon--seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span>
+              <b class="kpi-val" id="kpi-rejection-rate"></b>
+              <span class="kpi-label" data-en="Rejection rate" data-hi="रिजेक्ट दर"></span>
+              <small class="kpi-sub" id="kpi-rejection-sub"></small>
+            </div>
+            <div class="kpi" id="kpi-downtime-tile">
+              <span class="kpi-icon kpi-icon--idle" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              <b class="kpi-val" id="kpi-downtime"></b>
+              <span class="kpi-label" data-en="Downtime" data-hi="डाउनटाइम"></span>
+              <small class="kpi-sub" id="kpi-downtime-sub"></small>
+            </div>
+            <a class="kpi" href="#review-queue-section" id="kpi-pending-tile">
+              <span class="kpi-icon kpi-icon--warn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/></svg></span>
+              <b class="kpi-val" id="kpi-pending-reviews"></b>
+              <span class="kpi-label" data-en="Waiting for review" data-hi="जाँच बाकी"></span>
+              <small class="kpi-sub" id="kpi-pending-sub"></small>
+            </a>
+            <a class="kpi" href="/accuracy" id="kpi-accuracy-tile">
+              <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+              <b class="kpi-val" id="kpi-accuracy"></b>
+              <span class="kpi-label" data-en="Voice accuracy" data-hi="आवाज़ सटीकता"></span>
+              <progress class="kpi-progress" id="kpi-accuracy-bar" max="100" value="0" hidden data-aria-en="Voice accuracy" data-aria-hi="आवाज़ सटीकता"></progress>
+              <small class="kpi-sub" id="kpi-accuracy-sub"></small>
+            </a>
+          </div>
+        </section>
+
+        <div class="owner-two-col">
+          <section class="group" aria-labelledby="by-machine-h">
+            <div class="group-head">
+              <h2 id="by-machine-h" data-en="Machines" data-hi="मशीनें"></h2>
+              <span class="group-meta" id="machine-count"></span>
+            </div>
+            <div class="panel" id="by-machine-list"></div>
+          </section>
+
+          <section class="group" aria-labelledby="attention-h">
+            <div class="group-head">
+              <h2 id="attention-h" data-en="Needs attention" data-hi="ध्यान दें"></h2>
+              <span class="group-meta" id="attention-count"></span>
+            </div>
+            <div class="panel" id="attention-list"></div>
+          </section>
         </div>
-        <div class="action-row">
-          <button class="btn btn--primary" id="handover-write" type="button" data-en="Write shift handover" data-hi="शिफ्ट हैंडओवर लिखें"></button>
-          <span class="handover-lang" role="group" data-aria-en="Handover language" data-aria-hi="हैंडओवर की भाषा">
-            <button class="btn btn--quiet" type="button" data-handover-lang="en" aria-pressed="true">English</button>
-            <button class="btn btn--quiet" type="button" data-handover-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
-          </span>
-        </div>
-        <div id="handover-result" hidden>
-          <ol class="summary-lines" id="handover-lines" dir="auto"></ol>
-          <p class="muted" id="handover-source"></p>
-          <button class="btn btn--quiet" id="handover-copy" type="button" data-en="Copy" data-hi="कॉपी करें"></button>
+
+        <div class="owner-two-col owner-quiet">
+          <section class="group" id="daily-summary-section" aria-labelledby="daily-summary-h">
+            <div class="group-head"><h2 id="daily-summary-h" data-en="Daily summary" data-hi="दैनिक सारांश"></h2></div>
+            <div class="panel panel--quiet">
+              <p class="muted" id="daily-summary-status" role="status" aria-live="polite"></p>
+              <div class="action-row">
+                <button class="btn btn--primary" id="daily-summary-btn" type="button" data-en="Write today's summary" data-hi="आज का सारांश लिखें"></button>
+                <span class="btn-group" role="group" data-aria-en="Summary language" data-aria-hi="सारांश की भाषा">
+                  <button type="button" data-summary-lang="en" aria-pressed="true">English</button>
+                  <button type="button" data-summary-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+                </span>
+              </div>
+              <div id="daily-summary-result" hidden>
+                <ol class="summary-lines" id="daily-summary-lines" dir="auto"></ol>
+                <p class="muted" id="daily-summary-source"></p>
+                <button class="btn btn--quiet" id="daily-summary-copy" type="button" data-en="Copy" data-hi="कॉपी करें"></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" id="handover" role="group" aria-labelledby="handover-title">
+            <div class="group-head"><h2 id="handover-title" data-en="Shift handover" data-hi="शिफ्ट हैंडओवर"></h2></div>
+            <div class="panel panel--quiet">
+              <p class="muted" id="handover-status" role="status" aria-live="polite"></p>
+              <div class="owner-selects">
+                <label class="field-label" for="handover-station"><span data-en="Station" data-hi="स्टेशन"></span>
+                  <select id="handover-station"></select>
+                </label>
+                <label class="field-label" for="handover-register"><span data-en="Register" data-hi="रजिस्टर"></span>
+                  <select id="handover-register"></select>
+                </label>
+              </div>
+              <div class="action-row">
+                <button class="btn btn--primary" id="handover-write" type="button" data-en="Write shift handover" data-hi="शिफ्ट हैंडओवर लिखें"></button>
+                <span class="btn-group" role="group" data-aria-en="Handover language" data-aria-hi="हैंडओवर की भाषा">
+                  <button type="button" data-handover-lang="en" aria-pressed="true">English</button>
+                  <button type="button" data-handover-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+                </span>
+              </div>
+              <div id="handover-result" hidden>
+                <ol class="summary-lines" id="handover-lines" dir="auto"></ol>
+                <p class="muted" id="handover-source"></p>
+                <button class="btn btn--quiet" id="handover-copy" type="button" data-en="Copy" data-hi="कॉपी करें"></button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
-    </section>
-  </main>
+    </main>
+  </div>
 
   <script src="/shared/auth.js"></script>
+  <script src="/shared/shell.js"></script>
   <script type="module" src="/owner-ui/owner.js"></script>
   <script type="module" src="/dashboard/handover.js"></script>
 </body>

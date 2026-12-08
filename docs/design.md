@@ -4,7 +4,7 @@
 
 Operators use a 375 px phone, often with gloves on a loud, brightly lit factory floor. The owner checks production on a laptop; an auditor reads the printed register. Hindi and Hinglish must remain legible, with large values and touch controls. Browser speech and typed entry remain available when Live is unavailable.
 
-The approved v3 direction is a stamped register and calibrated gauge: paper, near-black ink and ruled lines. Voice blue, seal green and danger brick are reserved for meaning. Mukta, Tiro Devanagari Hindi and IBM Plex Mono are self-hosted with their OFL notices. Shared tokens and components live in `web/shared/`; no framework or build step is needed.
+The visual direction is **C2, "Quiet Panels"**: a cool grey ground, white panels with hairline borders, one accent blue, Mukta for all text. The full spec (tokens, owner shell, worker shell, rules) is in [design-c2.md](design-c2.md). It replaces the earlier ruled-paper / ink-stamp look: there is no ledger texture, no serif display type and no coloured left-border card any more. Shared tokens and components live in `web/shared/` (`tokens.css`, `components.css`, `ui.css`); no framework or build step is needed. Fonts are self-hosted under `web/shared/fonts/` with their OFL notices.
 
 ## Critique and audit
 

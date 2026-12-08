@@ -1,7 +1,7 @@
-/* Gawah design tokens (v2). Drop-in replacement for web/shared/tokens.css (L4).
+/* Gawah design tokens, direction C2 "Quiet Panels" (see docs/design-c2.md).
    THE ONLY FILE THAT MAY CONTAIN COLOUR LITERALS. components.css and every page use var(--token) or currentColor.
-   Contrast ratios (WCAG 2.x) are computed, see DESIGN_DIRECTION.md.
-   v3 colour: paper and ink first. Fonts: self-hosted OFL woff2, latin + devanagari subsets, in ./fonts/ (copy that folder next to this file;
+   Colour is for meaning only: blue = action/voice, green = sealed/OK, brick-orange = needs review / out of limit, grey = idle.
+   Fonts: self-hosted OFL woff2, latin + devanagari subsets, in ./fonts/ (copy that folder next to this file;
    the url() paths below are relative to this CSS file). Licences: fonts/*-OFL.txt. */
 
 @font-face { font-family: "Mukta"; font-weight: 400; font-style: normal; font-display: swap;
@@ -12,87 +12,113 @@
   src: url("fonts/mukta-700.woff2") format("woff2"); }
 @font-face { font-family: "Mukta"; font-weight: 800; font-style: normal; font-display: swap;
   src: url("fonts/mukta-800.woff2") format("woff2"); }
-@font-face { font-family: "Tiro Devanagari Hindi"; font-weight: 400; font-style: normal; font-display: swap;
-  src: url("fonts/tiro-devanagari-hindi-400.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-style: normal; font-display: swap;
   src: url("fonts/plex-mono-500.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-style: normal; font-display: swap;
   src: url("fonts/plex-mono-600.woff2") format("woff2"); }
 
 :root {
-  /* ---- surfaces and ink: paper, ink-black type, ruled lines. Colour is for meaning only, and muted. ---- */
-  --paper:        #F5F3EC; /* page */
-  --surface:      #FFFFFF; /* the sheet: cards, value fields, register */
-  --well:         #ECE9DF; /* empty field, input wells, bar tracks, limit window on the gauge */
-  --ink:          #14171A; /* 16.2:1 on paper */
-  --ink-2:        #454B53; /* 7.9:1 on paper */
-  --ink-3:        #5C626B; /* 5.5:1 on paper, 5.1 on well: smallest allowed text colour */
-  --rule:         #C9C5B8; /* hairlines, decoration only */
-  --ledger:       #E0DCCD; /* ruled-ledger lines in the page texture, decoration only */
-  --rule-strong:  #7E7B70; /* control borders and neutral chart bars, 3.8:1 on paper (>= 3:1 for UI parts) */
-  --on-fill:      #F5F3EC; /* text on --ink fills (paper colour) */
+  /* ---- surfaces and ink: cool grey ground, white panels, hairline borders ---- */
+  --paper:        #EEF1F5; /* page ground */
+  --surface:      #FFFFFF; /* panels, cards, inputs */
+  --well:         #F5F7FA; /* inputs wells, bar tracks, table heads */
+  --ink:          #111827; /* 16.6:1 on white */
+  --ink-2:        #374151; /* 10.3:1 on white */
+  --ink-3:        #5B6472; /* 5.9:1 on white, 5.1 on paper: smallest allowed text colour */
+  --rule:         #E3E7ED; /* hairlines where a line is really needed (decoration) */
+  --rule-soft:    #EEF1F5; /* soft row separators inside panels, same as the ground */
+  --ledger:       #E3E7ED; /* legacy name, same as --rule; no ruled-paper texture any more */
+  --rule-strong:  #C3CAD4; /* quiet control borders (joined buttons, secondary buttons) */
+  --control:      #8A94A3; /* input borders: 3.1:1 on white (>= 3:1 for UI parts) */
+  --on-fill:      #FFFFFF; /* text on --ink / --voice fills */
   --photo-bg:     #2A2F35; /* dial-photo placeholder */
   --photo-fg:     #C5CAD1; /* dial drawing on the placeholder */
 
-  /* ---- ONE ink-blue: your voice / live / drafted. Marks, thin rings, one chart emphasis bar. ---- */
-  --voice:        #22346B; /* 10.7:1 on paper, 11.9 on surface */
-  --voice-deep:   #16224A; /* text on --voice-tint, 12.7:1 */
-  --voice-tint:   #E6E9F1; /* drafted wash (grey-blue), --voice on it 9.8:1 */
+  /* ---- accent blue: action, voice, live, active nav ---- */
+  --voice:        #2457C5; /* 6.6:1 on white */
+  --voice-deep:   #1B3F94; /* text on blue tints, 9:1 */
+  --voice-tint:   #EAF0FB;
 
-  /* ---- tonal scale of the same ink-blue, light to dark. Sections, cards, selected tabs, secondary buttons, state pills.
-     Text on tint-1..tint-4 is --voice-deep (13.9, 12.6, 10.5, 7.2 : 1). Never put --ink-3 on tint-3 or tint-4. ---- */
-  --tint-1:       #F1F3F9; /* quietest wash: a section behind white cards */
-  --tint-2:       #E4E8F2; /* quiet card, secondary button, hover */
-  --tint-3:       #CDD5E8; /* selected row, pressed secondary, active tab on light */
-  --tint-4:       #A3B1D4; /* borders of tinted things, bar tracks (decoration, not text) */
-  --tint-strong:  #4F61A0; /* 5.3:1 on paper, white on it 5.9:1: selected tab fill, progress bars, UI parts */
+  /* ---- tonal scale of the accent, light to dark ---- */
+  --tint-1:       #F4F7FD;
+  --tint-2:       #EAF0FB;
+  --tint-3:       #D6E2F7;
+  --tint-4:       #AFC4EE; /* decoration, not text */
+  --tint-strong:  #2457C5; /* selected fills, progress bars; white on it 6.6:1 */
 
-  /* ---- ONE stamp-ink green: witnessed / verified / match. Only the stamp and verified marks. ---- */
-  --seal:         #2F5D4A; /* 6.8:1 on paper, 7.5 on surface */
-  --seal-ink:     #1F4234; /* 9.3:1 on --seal-tint */
-  --seal-tint:    #E4ECE7; /* verify box wash, --seal on it 6.3:1 */
+  /* ---- sealed / OK / on target ---- */
+  --seal:         #1F7A4D; /* 5.4:1 on white, 4.9 on --seal-tint */
+  --seal-ink:     #145C39; /* 8:1 on --seal-tint */
+  --seal-tint:    #E7F4EC;
 
-  /* ---- alerts (never decoration) ---- */
-  --warn-ink:     #6B4A12; /* needs review; 6.6:1 on --warn-tint */
-  --warn-tint:    #F4E9CB;
-  --warn-mark:    #B58A1F; /* borders and icons only, never text */
-  --danger:       #9A3B2E; /* brick: out of limit, mismatch; 6.2:1 on paper, 6.9 on surface */
-  --danger-ink:   #7A2B20; /* 7.7:1 on --danger-tint */
-  --danger-tint:  #F3E3DE; /* register flagged row; --danger on it 5.6:1 */
+  /* ---- review / out of limit: ONE brick-orange family (warn and danger are the same colour on purpose) ---- */
+  --warn:         #B54708; /* text and icons, 5.4:1 on white, 5.1 on --warn-tint */
+  --warn-ink:     #93370D; /* heading/strong text on the tint, 7.3:1 */
+  --warn-tint:    #FEF6EE; /* the review panel, flagged rows */
+  --warn-mark:    #F7DCC4; /* soft borders and separators on warm panels, never text */
+  --danger:       #B54708;
+  --danger-ink:   #93370D;
+  --danger-tint:  #FEF6EE;
+  --danger-mark:  #F7DCC4;
 
-  /* ---- type ---- */
+  /* ---- true errors only (failed save, rejected, server error): red ---- */
+  --error:        #B42318; /* 6.5:1 on white */
+  --error-ink:    #912018;
+  --error-tint:   #FEF3F2;
+  --error-mark:   #FDA29B;
+
+  /* ---- idle / neutral ---- */
+  --idle:         #8A93A1; /* dots only */
+  --idle-tint:    #EEF0F3;
+
+  /* ---- type: Mukta only (covers Devanagari); mono only for hashes and IDs ---- */
   --font-ui:      "Mukta", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-voice:   "Tiro Devanagari Hindi", "Noto Serif Devanagari", "Nirmala UI", Georgia, serif; /* transcript, reply, headlines, register */
-  --font-num:     "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;           /* every measured value, hashes */
-  /* Scale: 14 / 16 / 18 / 22 / 28 / 40 / 56 / 72 / 88. Body floor is 18; 14 and 16 are for dense data, hashes and print only. */
-  --t-xs:   0.875rem;  /* 14: hashes, tick labels (laptop/print only) */
-  --t-sm:   1rem;      /* 16: dense table cells, chart labels */
-  --t-body: 1.125rem;  /* 18: body floor everywhere */
-  --t-lg:   1.375rem;  /* 22: labels on operator, card titles */
-  --t-xl:   1.75rem;   /* 28: section headings, button labels */
-  --t-2xl:  2.5rem;    /* 40: page title, stat figures */
-  --t-val:  3.5rem;    /* 56: operator value floor */
-  --t-val-xl: 4.5rem;  /* 72: temperature hero value */
-  --t-hero: 5.5rem;    /* 88: savings total (clamped on small screens) */
-  --lh-body: 1.55;     /* Devanagari needs it: matras and conjuncts clip below 1.4 */
-  --lh-tight: 1.15;
+  --font-voice:   var(--font-ui);  /* no serif anywhere; kept so older pages keep working */
+  --font-num:     "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;           /* hashes and IDs only */
+  /* Scale: 14 / 16 / 18 / 22 / 28 / 40 / 56 / 72 / 88. Phone screens keep the big sizes; desk pages use --d-* below. */
+  --t-xs:   0.875rem;  /* 14 */
+  --t-sm:   1rem;      /* 16 */
+  --t-body: 1.125rem;  /* 18: body floor on phone screens */
+  --t-lg:   1.375rem;  /* 22 */
+  --t-xl:   1.75rem;   /* 28 */
+  --t-2xl:  2.5rem;    /* 40 */
+  --t-val:  3.5rem;    /* 56: worker value floor */
+  --t-val-xl: 4.5rem;  /* 72 */
+  --t-hero: 5.5rem;    /* 88 */
+  /* desk (owner / supervisor) pages */
+  --d-micro: 0.75rem;   /* 12: meta, chips, table heads */
+  --d-label: 0.875rem;  /* 14: group labels (sentence case, 600, ink-2) */
+  --d-small: 0.8125rem; /* 13 */
+  --d-body:  0.9375rem; /* 15 (16 for long text) */
+  --d-panel: 1.0625rem; /* 17: panel titles */
+  --d-title: 1.875rem;  /* 30: page titles, 600, letter-spacing -.01em */
+  --d-kpi:   2.125rem;  /* 34: KPI numbers, 600, letter-spacing -.02em, tabular */
+  --lh-body: 1.5;       /* Devanagari needs it: matras and conjuncts clip below 1.4 */
+  --lh-tight: 1.2;
 
   /* ---- space (4 px base), radius, line ---- */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px; --s-9: 96px;
-  --r-1: 4px;   /* chips, inputs, thumbs */
-  --r-2: 6px;   /* cards, value boxes, buttons: a printed form, not a bubble */
-  --r-3: 16px;  /* the talk button only */
-  --r-pill: 999px;
-  --line: 2px;  /* control border */
+  --r-1: 8px;   /* small thumbs, tiny tiles */
+  --r-2: 20px;  /* panels, cards */
+  --r-3: 16px;  /* the worker talk button only */
+  --r-ctl: 14px; /* buttons, joined button groups */
+  --r-input: 12px; /* inputs, selects, textareas */
+  --r-icon: 12px; /* KPI icon tiles, brand mark */
+  --r-pill: 999px; /* chips, context pills, language toggle */
+  --line: 2px;  /* strong control border (worker) */
   --line-hair: 1px;
-  --line-heavy: 3px; /* state borders, card top rule */
-  --tap: 56px;  /* minimum operator target */
-  --ledger-pitch: 32px; /* ruled-ledger line spacing */
+  --line-heavy: 3px;
+  --tap: 56px;  /* worker minimum target */
+  --tap-desk: 44px; /* desk minimum target */
+  --ledger-pitch: 32px; /* line height of the worker transcript */
 
-  /* ---- depth: one soft physical lift, one inset "pressed" ---- */
-  --lift:  0 1px 0 rgb(20 23 26 / .10), 0 6px 14px -6px rgb(20 23 26 / .28);
-  --press: inset 0 3px 6px rgb(20 23 26 / .28);
-  --sheet: 0 2px 0 rgb(20 23 26 / .08), 0 24px 48px -24px rgb(20 23 26 / .35);
+  /* ---- depth: one soft shadow for panels, one inset for pressed ---- */
+  --panel-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 6px 20px rgb(16 24 40 / .06); /* panels have NO border, just this */
+  --ctl-shadow: 0 1px 2px rgb(16 24 40 / .06); /* buttons */
+  --lift:  0 1px 2px rgb(16 24 40 / .06);
+  --press: inset 0 2px 4px rgb(16 24 40 / .16);
+  --sheet: 0 1px 2px rgb(16 24 40 / .06), 0 12px 32px -12px rgb(16 24 40 / .18);
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--voice);
 
   /* ---- motion ---- */
   --ease: cubic-bezier(.16, 1, .3, 1); /* ease-out expo */
