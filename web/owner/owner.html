@@ -36,11 +36,6 @@
         <h1><span data-en="Owner dashboard" data-hi="मालिक डैशबोर्ड"></span></h1>
         <p class="lede"><span id="factory-label"></span></p>
       </div>
-      <div class="header-actions">
-        <button class="btn btn--quiet" id="refresh-owner" type="button" data-en="Refresh" data-hi="ताज़ा करें"></button>
-        <a class="btn btn--quiet" href="/api/rows.xlsx" download data-en="Export Excel" data-hi="Excel निकालें"></a>
-        <a class="btn btn--quiet" href="/api/register.html" target="_blank" rel="noopener" data-en="Print register" data-hi="रजिस्टर प्रिंट करें"></a>
-      </div>
     </div>
 
     <p class="owner-error" id="owner-error" role="alert" hidden></p>
@@ -73,6 +68,12 @@
         <small class="muted" id="kpi-accuracy-sub"></small>
       </a>
     </section>
+
+    <div class="header-actions">
+      <button class="btn btn--quiet" id="refresh-owner" type="button" data-en="Refresh" data-hi="ताज़ा करें"></button>
+      <a class="btn btn--quiet" href="/api/rows.xlsx" download data-en="Export Excel" data-hi="Excel निकालें"></a>
+      <a class="btn btn--quiet" href="/api/register.html" target="_blank" rel="noopener" data-en="Print register" data-hi="रजिस्टर प्रिंट करें"></a>
+    </div>
 
     <section class="card" id="review-queue-section" aria-labelledby="review-queue-h">
       <h2 id="review-queue-h"><span data-en="Waiting for your review" data-hi="आपकी जाँच के लिए"></span></h2>

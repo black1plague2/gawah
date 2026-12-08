@@ -5,6 +5,7 @@
 .page-title h1 { font: 400 var(--t-2xl)/1.15 var(--font-voice); margin: 0; }
 .page-title .lede { margin: var(--s-2) 0 0; color: var(--ink-2); font-size: var(--t-lg); }
 .header-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.header-actions .btn { min-height: 44px; }
 
 .owner-error { padding: var(--s-4) var(--s-5); background: var(--danger-tint); border-inline-start: var(--line-heavy) solid var(--danger); border-radius: var(--r-2); color: var(--danger-ink); font-weight: 700; margin: 0; }
 
@@ -73,8 +74,12 @@ a.owner-kpi:hover { background: var(--tint-3); }
 @media (max-width: 720px) { .owner-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .owner-layout { padding: var(--s-4); gap: var(--s-5); }
-  .owner-kpis, .owner-selects { grid-template-columns: 1fr; }
-  .header-actions .btn { flex: 1 1 100%; }
+  .owner-selects { grid-template-columns: 1fr; }
+  /* phone: two tiles per row, and the one thing to act on (waiting for review) goes first, full width */
+  .owner-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .owner-kpi { padding: var(--s-4); }
+  #kpi-pending-tile { order: -1; grid-column: 1 / -1; }
+  .header-actions .btn { flex: 1 1 auto; }
   .att-item, .rev-item { padding: var(--s-4); }
   .rev-actions .btn, .action-row > .btn--primary { width: 100%; }
 }

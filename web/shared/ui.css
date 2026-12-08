@@ -3,7 +3,7 @@
 
 /* ---- language switch: a two-button segmented control, one language shows at a time ---- */
 .lang-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-pill); background: var(--tint-2); border: var(--line-hair) solid var(--tint-4); }
-.lang-btn { min-height: 40px; min-width: 64px; padding: 0 var(--s-4); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--voice-deep);
+.lang-btn { min-height: 44px; min-width: 64px; padding: 0 var(--s-4); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--voice-deep);
   font: 700 var(--t-sm)/1 var(--font-ui); cursor: pointer; }
 .lang-btn:hover { background: var(--tint-3); }
 .lang-btn[aria-pressed="true"] { background: var(--tint-strong); color: var(--surface); }
@@ -49,5 +49,18 @@ body { background-color: var(--tint-1); }
 }
 
 .desk-nav a:not(.brand) { white-space: nowrap; }
+/* phones: the tab row wraps onto a second line so every tab (Team, Register) is visible, never scrolled out of sight */
+@media (max-width: 900px) {
+  .desk-nav nav { overflow: visible; flex-wrap: wrap; }
+}
+.link-tap { display: inline-flex; align-items: center; min-height: 44px; }
+/* a native file picker is replaced by a 44px label-button; the real input stays focusable but invisible */
+.file-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s-5); border-radius: var(--r-1);
+  background: var(--tint-2); border: var(--line-hair) solid var(--tint-4); color: var(--voice-deep); font: 700 var(--t-body)/1.2 var(--font-ui); cursor: pointer; }
+.file-pick:hover { background: var(--tint-3); }
+.file-pick:focus-within { outline: 3px solid var(--voice); outline-offset: 3px; }
+.file-pick input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.file-name { color: var(--ink-2); font: 500 var(--t-sm)/1.3 var(--font-ui); overflow-wrap: anywhere; }
+.nb { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 .card .btn--primary { font-size: var(--t-lg); }
 [hidden] { display: none !important; }

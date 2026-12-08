@@ -193,6 +193,10 @@ async function draftFromPhoto() {
 }
 
 photoBtn.addEventListener("click", draftFromPhoto);
+photoInput.addEventListener("change", () => {
+  const f = photoInput.files && photoInput.files[0];
+  document.getElementById("photo-name").textContent = f ? f.name : "";
+});
 
 function renderMeta() {
   const locked = draft.builtin || !canEdit;
@@ -381,7 +385,7 @@ function renderFieldCard(f, index) {
     const ruleBox = el(
       "div",
       { class: "rule-box" },
-      el("h4", {}, p("Send to a supervisor when the value is outside this range", "इस सीमा से बाहर होने पर सुपरवाइज़र जाँच")),
+      el("h3", {}, p("Send to a supervisor when the value is outside this range", "इस सीमा से बाहर होने पर सुपरवाइज़र जाँच")),
       el(
         "div",
         { class: "rule-row" },

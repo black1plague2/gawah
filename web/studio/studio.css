@@ -54,7 +54,7 @@
 .btn--mini:hover:not([disabled]) { background: var(--tint-3); }
 
 .rule-box { padding: var(--s-4) var(--s-5); border-radius: var(--r-2); background: var(--tint-2); display: grid; gap: var(--s-4); }
-.rule-box h4 { margin: 0; font: 700 var(--t-sm)/1.4 var(--font-ui); color: var(--voice-deep); }
+.rule-box h3 { margin: 0; font: 700 var(--t-sm)/1.4 var(--font-ui); color: var(--voice-deep); }
 .rule-row { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 
 /* the one big action */

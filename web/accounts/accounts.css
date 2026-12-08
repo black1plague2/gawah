@@ -76,4 +76,3 @@
 /* Factory branding card on /team */
 .brand-logo { display: grid; gap: var(--s-3); justify-items: start; margin-top: var(--s-4); }
 .brand-logo img { max-height: 64px; max-width: 160px; object-fit: contain; background: var(--surface); border-radius: var(--r-1); padding: var(--s-2); }
-.brand-logo input[type=file] { font: 500 var(--t-sm) var(--font-ui); }

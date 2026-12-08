@@ -53,8 +53,9 @@
       </form>
       <div class="brand-logo">
         <img id="brand-logo" alt="" hidden>
-        <label class="brand-file"><span data-en="Logo (PNG, JPG or WebP, up to 200 KB)" data-hi="लोगो (PNG, JPG या WebP, 200 KB तक)"></span>
-          <input id="brand-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <p class="hint" id="brand-file-hint" data-en="Logo (PNG, JPG or WebP, up to 200 KB)" data-hi="लोगो (PNG, JPG या WebP, 200 KB तक)"></p>
+        <label class="file-pick"><span data-en="Choose logo" data-hi="लोगो चुनें"></span>
+          <input id="brand-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="brand-file-hint"></label>
         <button class="btn btn--ghost btn--wide-auto" type="button" id="brand-remove" hidden data-en="Remove logo" data-hi="लोगो हटाएँ"></button>
       </div>
     </section>

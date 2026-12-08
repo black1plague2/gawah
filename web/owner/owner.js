@@ -82,6 +82,17 @@ function friendlySummary(item) {
   }).join(" · ");
 }
 
+/* a summary paragraph where any word with a hyphen (like M-12) is kept in one piece instead of breaking after the hyphen */
+function summaryPara(item) {
+  const para = node("p", null, "muted");
+  for (const part of friendlySummary(item).split(/(\S*-\S*)/)) {
+    if (!part) continue;
+    if (part.includes("-")) para.append(node("span", part, "nb"));
+    else para.append(document.createTextNode(part));
+  }
+  return para;
+}
+
 /* #13: a machine that carries the station's own name is shown once. */
 function whereLabel(item) {
   return item.machine && item.machine !== item.station_name ? `${item.machine} · ${item.station_name}` : (item.station_name || item.machine);
@@ -215,7 +226,7 @@ function renderAttention(items, hasData) {
     const entryLink = node("a", p("View entry →", "एंट्री देखें →"));
     entryLink.href = item.entry_url || "/audit";
     links.append(entryLink);
-    card.append(head, chips, node("p", friendlySummary(item), "muted"), links);
+    card.append(head, chips, summaryPara(item), links);
     const photo = safePhotoUrl(item.photo_url);
     if (photo) card.append(photoLinks(item, photo, p("Open dial photo →", "डायल फ़ोटो खोलें →")));
     list.append(card);
@@ -241,7 +252,7 @@ function renderReviewQueue(queue, hasData) {
       node("strong", `${item.register_label} · ${whereLabel(item)}`),
       node("span", p("Needs review", "जाँच चाहिए"), "pill pill--review"),
     );
-    row.append(head, node("p", friendlySummary(item), "muted"));
+    row.append(head, summaryPara(item));
 
     const photo = safePhotoUrl(item.photo_url);
     if (photo) row.append(photoLinks(item, photo, p("Open dial photo →", "डायल फ़ोटो खोलें →")));
