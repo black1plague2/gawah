@@ -92,6 +92,10 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     for name, value in SECURITY_HEADERS.items():
         response.headers[name] = value
+    # Without this, browsers guess how long to keep pages, scripts and styles, so after an update a phone can mix
+    # new pages with old styles. "no-cache" still keeps the copy, but checks it first (a cheap 304 when unchanged).
+    if "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 

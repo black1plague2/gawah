@@ -29,3 +29,14 @@ def test_pilot_pages_include_auth_helper_without_new_inline_scripts(path):
     page = client.get(path)
     assert page.status_code == 200
     assert '<script src="/shared/auth.js"></script>' in page.text
+
+
+@pytest.mark.parametrize("path", ["/operator", "/shared/ui.css", "/shared/auth.js", "/api/config"])
+def test_pages_and_files_are_rechecked_after_an_update(path):
+    # Browsers must not guess a cache time, or a phone mixes new pages with old styles after a deploy.
+    assert client.get(path).headers.get("cache-control") == "no-cache"
+
+
+def test_a_route_that_sets_its_own_cache_rule_keeps_it():
+    assert client.get("/sw.js").headers.get("cache-control") == "no-cache"
+    assert client.get("/signin").headers.get("cache-control") in ("no-store", "no-cache")
