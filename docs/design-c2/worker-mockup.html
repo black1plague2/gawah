@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction C2 · Worker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2457C5}a:hover{color:#1A3F8F}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;overflow:hidden;box-sizing:border-box;background:#EEF1F5;padding:20px 16px 12px;display:flex;flex-direction:column;font-family:'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif;font-size:15px;line-height:1.5;color:#101828;font-variant-numeric:tabular-nums">
+
+  <header style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06);padding:14px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div aria-hidden="true" style="width:44px;height:44px;border-radius:14px;background:#EAF0FB;color:#2457C5;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 9V6h5v3M7 17v3M17 17v3M16 13h2"/></svg>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:22px;font-weight:700;letter-spacing:-0.01em;line-height:1.2">Press 1A</div>
+      <div style="font-size:13px;color:#5B6472;margin-top:2px;line-height:1.3">Moulding log</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+      <span style="font-size:13px;font-weight:600;background:#EEF1F5;padding:3px 12px;border-radius:999px;line-height:1.4">Mahesh</span>
+      <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#1F7A4D;font-weight:500;line-height:1.3"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#1F7A4D;display:inline-block"></span>Online · <span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif">ऑनलाइन</span></span>
+    </div>
+  </header>
+
+  <ol aria-label="Steps" style="list-style:none;margin:16px 0 0;padding:0 4px;display:flex;align-items:flex-start;flex-shrink:0">
+    <li style="display:flex;flex-direction:column;align-items:center;gap:4px;width:84px">
+      <span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:#1F7A4D;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>
+      <span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:14px;font-weight:600;line-height:1.3">बोलें</span>
+      <span style="font-size:12px;color:#5B6472;line-height:1.2">Speak</span>
+    </li>
+    <li aria-hidden="true" style="flex:1;height:2px;border-radius:2px;background:#1F7A4D;margin-top:13px"></li>
+    <li aria-current="step" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:84px">
+      <span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:#2457C5;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #D6E2F8">2</span>
+      <span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:14px;font-weight:600;color:#2457C5;line-height:1.3">जाँचें</span>
+      <span style="font-size:12px;color:#2457C5;font-weight:600;line-height:1.2">Check</span>
+    </li>
+    <li aria-hidden="true" style="flex:1;height:2px;border-radius:2px;background:#D5D9DF;margin-top:13px"></li>
+    <li style="display:flex;flex-direction:column;align-items:center;gap:4px;width:84px">
+      <span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #D5D9DF;box-sizing:border-box;color:#5B6472;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">3</span>
+      <span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:14px;color:#5B6472;line-height:1.3">सेव</span>
+      <span style="font-size:12px;color:#5B6472;line-height:1.2">Saved</span>
+    </li>
+  </ol>
+
+  <section aria-labelledby="heard" style="background:#EAF0FB;border-radius:20px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06);padding:16px 18px;margin-top:16px;flex-shrink:0">
+    <h2 id="heard" style="margin:0 0 8px;font-size:13px;font-weight:600;color:#1A3F8F;display:flex;align-items:center;gap:8px">
+      <span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;background:#2457C5;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <span><span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:14px">गवाह ने सुना</span> · Gawah heard</span>
+    </h2>
+    <p lang="hi" style="margin:0;font-family:'Noto Sans Devanagari',sans-serif;font-size:22px;line-height:1.45;font-weight:600;color:#101828">बैच 71, बैरल टेम्प 230 डिग्री, मोल्ड M-12</p>
+    <dl style="margin:12px 0 0;padding:0;border-top:1px solid #C9D8F5">
+      <div style="display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:1px solid #D3E0F7"><dt style="font-size:14px;color:#3D4756">Batch</dt><dd style="margin:0;font-size:18px;font-weight:600">71</dd></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:1px solid #D3E0F7"><dt style="font-size:14px;color:#3D4756">Barrel temp</dt><dd style="margin:0;font-size:18px;font-weight:600">230 °C</dd></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;min-height:44px"><dt style="font-size:14px;color:#3D4756">Mould</dt><dd style="margin:0;font-size:18px;font-weight:600">M-12</dd></div>
+    </dl>
+  </section>
+
+  <div style="flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0">
+    <div lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:26px;font-weight:700;line-height:1.3">सही है?</div>
+    <div style="font-size:14px;color:#5B6472">Is this right?</div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px;flex-shrink:0">
+    <button type="button" style="width:100%;height:60px;border:0;border-radius:16px;background:#2457C5;color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 1px 2px rgba(16,24,40,.15),0 6px 16px rgba(36,87,197,.25)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>
+      <span style="display:flex;flex-direction:column;align-items:flex-start"><span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:18px;font-weight:700;line-height:1.3">हाँ, सेव करें</span><span style="font-size:13px;font-weight:500;line-height:1.1">Yes, save</span></span>
+    </button>
+    <button type="button" style="width:100%;height:60px;border:0;border-radius:16px;background:#fff;color:#101828;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06)">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span style="display:flex;flex-direction:column;align-items:flex-start"><span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:18px;font-weight:700;line-height:1.3">फिर से बोलें</span><span style="font-size:13px;font-weight:500;color:#3D4756;line-height:1.1">Say again</span></span>
+    </button>
+  </div>
+
+  <div style="text-align:center;flex-shrink:0">
+    <a href="#" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 16px;font-size:15px;font-weight:600;text-decoration:none"><span lang="hi" style="font-family:'Noto Sans Devanagari',sans-serif;font-size:18px">हाथ से भरें</span>&nbsp;·&nbsp;Type instead</a>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

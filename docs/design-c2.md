@@ -2,8 +2,25 @@
 
 Garv picked this direction on 2026-12-08. It replaces the ruled-paper / ink-stamp look.
 Visual reference (open in a browser, they are plain HTML with inline styles):
-- `C:\Users\GARV BANSAL\Documents\gawah-lanes\ui-directions\project\C2-Owner.dc.html` — owner pages
-- `C:\Users\GARV BANSAL\Documents\gawah-lanes\ui-directions\project\C2-Worker.dc.html` — worker phone screens
+- [design-c2/owner-mockup.html](design-c2/owner-mockup.html) — owner pages
+- [design-c2/worker-mockup.html](design-c2/worker-mockup.html) — worker phone screens
+
+All the directions Garv compared (A Formal Ledger, B Control Room, C Quiet Panels, C2) are on the design canvas
+"Gawah pilot — UI directions" (a claude.ai artifact, private to Garv).
+
+## Status (2026-12-08, paused by Garv)
+| Area | State |
+|---|---|
+| Tokens, buttons, panels, chips, forms, sidebar shell (`web/shared/*`) | Done |
+| Plus Jakarta Sans for English, Mukta for Hindi (self-hosted, OFL; offline cache v6) | Done |
+| Owner dashboard (`web/owner/*`) | Done |
+| Studio, setup wizard, pack import, QR stickers | Not started: old layout with the new colours |
+| Team, sign-in, sign-up, forbidden, worker picker, audit register, accuracy | Not started: old layout with the new colours |
+| Worker station phone screen (`web/worker/*`, `web/station/station.css`) | Not started: old layout with the new colours |
+
+To resume: start one agent per "not started" row, each with [restyle-wave2.md](restyle-wave2.md) as its brief
+(scope, rules and the class cheat-sheet). They own separate files, so they can run in parallel. Then run the full
+suite and check every page at 1280 and 375 px before merging into `claude/pilot-merge`.
 
 ## What Garv asked for
 Formal, not informal. Easy on the eye. Clear groupings. Less content. Each group and each status clearly

@@ -135,3 +135,22 @@
 - Rows, downtime, reviews and events carry `factory_id`; each factory has its own seal chain, now covering entries too.
 - Live tools and the dial photo check are register-driven for stations that are not the original production ones.
 - Suite: 1515 passed before; the new register tests are in `tests/test_registers_*.py` (see the final report for the count).
+
+## 2026-12-08 pilot: UI audit fixes (merged into claude/pilot-merge)
+- UI audit of every pilot page at 375 and 1280 px: contrast all passing, no sideways scroll; six fixes made.
+- Fixes: language switch 44 px tall; owner dashboard shows "Waiting for review" first on phones; owner tabs wrap
+  instead of hiding Team; 44 px upload buttons on /team and /studio and a 44 px import link on /setup; Studio rule
+  headings are h3; values like "M-12" no longer split across lines.
+- Server: every page, script and style is sent with `Cache-Control: no-cache` when a route sets none, so phones
+  re-check files after an update instead of mixing new pages with old styles.
+- Suite: 2009 passed, 18 skipped.
+
+## 2026-12-08 pilot: new look, direction C2 (branch claude/pilot-ui-c, paused)
+- Garv compared three directions on a design canvas (A Formal Ledger, B Control Room, C Quiet Panels) and chose C,
+  sharpened into C2, then softened: rounded panels without outlines, soft shadows, sentence-case group labels.
+- Spec: docs/design-c2.md (with status table); page-agent brief: docs/restyle-wave2.md; mockups: docs/design-c2/.
+- Done: shared tokens, buttons, panels, chips, forms and the sidebar shell; owner dashboard; Plus Jakarta Sans
+  (OFL, self-hosted) for English with Mukta for Hindi; offline cache bumped to v6.
+- Not done (Garv paused the work): studio/setup/import/QR, team/sign-in/audit/accuracy, worker station screen.
+  These pages still work and pick up the new colours, but keep their old layout.
+- Suite after the foundation commit: 2008 passed, 1 fixed test (nav markup match loosened), 18 skipped.

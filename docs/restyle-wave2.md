@@ -7,7 +7,7 @@ Read first:
 1. docs/design-c2.md (the spec, including the 2026-12-08 "smooth, rounded" update at the top).
 2. The top-of-file cheat-sheet comment in web/shared/ui.css and web/shared/components.css (class names to use).
 3. web/owner/owner.html: the finished reference page. Copy its shell markup (sidebar, page-head, groups) exactly.
-4. Visual target: C:\Users\GARV BANSAL\Documents\gawah-lanes\ui-directions\project\C2-Owner.dc.html and C2-Worker.dc.html.
+4. Visual target: docs/design-c2/owner-mockup.html and docs/design-c2/worker-mockup.html.
 
 Cheat-sheet summary:
 - Shell: .app-shell > aside.side-nav + main.app-main > .app-page. Sidebar: a.side-brand (.brand-mark "ग"), nav.side-links

@@ -1,5 +1,17 @@
 # Gawah handoff
 
+## Factory pilot (as of 2026-12-08)
+
+The pilot lives on `claude/*` branches and never merges into `gawah/integration` or `main`.
+- `claude/pilot-merge`: the working pilot (register engine, accounts, offline, owner dashboard, studio, factory
+  pack, intake workbook, branding, 21 templates, UI audit fixes, no-cache headers). Suite: 2009 passed, 18 skipped.
+- `claude/pilot-ui-c`: the new look (direction C2) on top of pilot-merge. Shared styles, sidebar and owner dashboard
+  done; other pages paused. Status table and how to resume: [design-c2.md](design-c2.md).
+- Runbooks: [pilot-runbook.md](pilot-runbook.md), [pilot-ops.md](pilot-ops.md),
+  [customise-a-client.md](customise-a-client.md), [factory-pack.md](factory-pack.md).
+- Garv's open items: try photo-to-register with a real photo, decide Rule L, approve voice prompts, set up the
+  deploy (bucket, IAM, Secret Manager) and run `deploy-pilot.ps1`, real phone test and site visit.
+
 ## Live state
 
 L0 has built the foundation on `gawah/l0`, created from `gawah/plan` in the main checkout. The branch tip is the L0 handoff commit; the lead must audit it before creating the other lane worktrees. Local verification evidence is recorded below.
