@@ -3,3 +3,5 @@ Fonts fetched 2026-12-04 from the google/fonts GitHub repository (https://github
   ofl/tirodevanagarihindi/TiroDevanagariHindi-Regular.ttf
   ofl/ibmplexmono/IBMPlexMono-{Medium,SemiBold}.ttf
 Converted with fontTools pyftsubset to woff2, subset to Basic Latin, Latin-1, general punctuation, rupee sign, arrows, triangle and Devanagari blocks. All SIL Open Font License 1.1 (see the *-OFL.txt files).
+
+Plus Jakarta Sans (variable, weights 400-700): plus-jakarta-sans-latin.woff2 and plus-jakarta-sans-latin-ext.woff2 (latin-ext covers the rupee sign U+20B9), added 2026-12-08 for the C2 UI. SIL Open Font License 1.1, see plus-jakarta-sans-OFL.txt. Latin text uses it; Devanagari falls through to Mukta.

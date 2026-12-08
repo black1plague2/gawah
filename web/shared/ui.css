@@ -129,3 +129,6 @@ a.kpi:hover { background: var(--well); color: var(--ink); }
 [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; scroll-behavior: auto !important; } }
+
+/* Hindi never gets a line box tighter than 1.5 (matras and conjuncts clip below it) */
+[lang="hi"] { line-height: 1.5; }

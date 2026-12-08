@@ -1,13 +1,14 @@
 // Service worker for the operator page. It is served at /sw.js so it can cover the whole site, but it
 // only touches the operator page, its scripts, styles, fonts and /api/config. Everything else, above
 // all every POST, goes straight to the network: saving records is the outbox's job, not ours.
-const CACHE = "gawah-operator-v5";
+const CACHE = "gawah-operator-v6";
 const SHELL = [
   "/operator",
   "/shared/auth.js", "/shared/tokens.css", "/shared/base.css", "/shared/components.css", "/shared/favicon.svg", "/shared/instrument.js",
   "/station/station.css", "/station/station.js", "/station/outbox.js", "/station/offline.js", "/station/manual.js",
   "/station/register-schema.js", "/station/speech.js", "/station/live.js", "/station/witness.js", "/station/camera.js",
   "/station/pcm-worklet.js",
+  "/shared/fonts/plus-jakarta-sans-latin.woff2", "/shared/fonts/plus-jakarta-sans-latin-ext.woff2",
   "/shared/fonts/mukta-400.woff2", "/shared/fonts/mukta-500.woff2", "/shared/fonts/mukta-700.woff2", "/shared/fonts/mukta-800.woff2",
   "/shared/fonts/kalam-devanagari-400-normal.woff2", "/shared/fonts/kalam-latin-400-normal.woff2",
   "/shared/fonts/kalam-devanagari-700-normal.woff2", "/shared/fonts/kalam-latin-700-normal.woff2",
